@@ -103,10 +103,10 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro sec_highlights(detail, primary=false) %}
+{% macro sec_highlights(detail, primary=false, lead=false) %}
 	{% if detail and (detail.diff_lines or detail.highlights) %}
 	<div class="mt-8">
-	<h2 class="font-serif {% if primary %}text-2xl{% else %}text-xl{% endif %} font-bold mb-3">Highlights</h2>
+	<h2 class="font-serif {% if lead %}text-3xl{% elif primary %}text-2xl{% else %}text-xl{% endif %} font-bold mb-3">Highlights</h2>
 	{% if detail.highlights_style == 'diff' %}
 	<ul class="bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 space-y-2 font-mono text-sm max-w-2xl mt-4 list-none">
 	{% for _line in detail.diff_lines %}
@@ -720,7 +720,7 @@
 					{% for _section in _focus_order %}
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
-						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) or (_focus_detail.highlights_style == 'diff') %}{{ sec_highlights(_focus_detail, _hl_primary) }}
+						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) or (_focus_detail.highlights_style == 'diff') %}{% set _hl_lead = (_section == _focus_detail.order[0]) if _focus_detail.order else false %}{{ sec_highlights(_focus_detail, _hl_primary, _hl_lead) }}
 						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title, _display_w) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count) }}
@@ -820,7 +820,7 @@
 				{% elif _cta_style == 'bubble' %}
 				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
 				{% endif %}
-				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl md:text-4xl font-bold tracking-tight{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}{% endif %}">
+				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl md:text-4xl font-bold tracking-tight{% elif _cta_style == 'terminal' %}font-serif text-2xl font-bold text-neutral-100{% elif _cta_style == 'band' %}font-serif text-2xl font-bold{% elif _cta_style == 'bubble' %}font-serif text-xl font-bold{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% endif %}">
 					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
 				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
