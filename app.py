@@ -173,6 +173,7 @@ PROJECT_DETAILS = {
         "closing": "Ship the message, keep the flow.",
         "cta": "Want a tool like this for your team?",
         "cta_body": "I build developer tools that remove busywork from the terminal.",
+        "cta_button": {"label": "Let's talk", "href": "mailto:contact@ollayor.uz"},
         "real_caption": "aicom, real terminal run",
         "real_alt": "aicom terminal committing feat(greet): add greet function",
         "cover_alt": "Diagram of a staged diff becoming a conventional commit message",
@@ -219,6 +220,7 @@ PROJECT_DETAILS = {
         "closing": "New essays land here first.",
         "cta": "Want the same quiet corner for your writing?",
         "cta_body": "I build publishing sites that stay out of your way — writing first, everything else second.",
+        "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
         "real_alt": "ollayor.uz blog index with numbered essay list",
@@ -275,6 +277,11 @@ PROJECT_DETAILS = {
         "closing": "Your next stranger is one click away.",
         "cta": "Want real-time magic in your product?",
         "cta_body": "I build real-time web apps that connect people in the browser.",
+        "cta_button": {
+            "label": "Try the live demo",
+            "href": "https://xcall.ollayor.uz",
+            "external": True,
+        },
         "real_caption": "xCall, real app (abstract test feeds)",
         "real_alt": (
             "xCall connected call with two abstract test feeds, "
@@ -337,6 +344,11 @@ PROJECT_DETAILS = {
         "closing": "Class is in session — in chat.",
         "cta": "Want learning inside Telegram?",
         "cta_body": "I build learning experiences inside the apps people already use.",
+        "cta_button": {
+            "label": "Open the bot",
+            "href": "https://t.me/porlabot",
+            "external": True,
+        },
         "real_caption": (
             "Porla bot welcome message (Uzbek): 'Welcome to Porla "
             "freelancing courses — press Start to begin.'"
@@ -399,8 +411,13 @@ PROJECT_DETAILS = {
         "closing": "Conflicts proposed, not fought.",
         "cta": "Want fewer merge headaches?",
         "cta_body": "I build tools that turn manual chores into reviewed automation.",
-        "real_caption": "Terminal: conflict proposed and resolved (local path redacted)",
-        "real_alt": "Terminal showing a merge conflict, AI proposal applied, and resolved prompt; local path redacted",
+        "cta_button": {
+            "label": "Star on GitHub",
+            "href": "https://github.com/olllayor/aimerge",
+            "external": True,
+        },
+        "real_caption": "Terminal transcript: conflict proposed and resolved (path shortened)",
+        "real_alt": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",

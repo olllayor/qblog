@@ -4,6 +4,7 @@
 
 {% set _focus_slug = (focus_project.title | slugify) if focus_project else '' %}
 {% set _focus_detail = project_details.get(_focus_slug) if _focus_slug else none %}
+{% set _first_detail = project_details.get(projects[0].title | slugify) if projects else none %}
 {% if focus_project and _focus_detail %}
 	{% set page_title = _focus_detail.tagline ~ ' · Ollayor' %}
 	{% set page_description = (_focus_detail.claim ~ ' ' ~ _focus_detail.why) | sentence_truncate(160) %}
@@ -99,7 +100,7 @@
 {% macro sec_highlights(detail) %}
 	{% if detail and (detail.diff_lines or detail.highlights) %}
 	<div class="mt-8">
-	<h2 class="font-serif text-2xl font-bold mb-3">Highlights</h2>
+	<h2 class="font-serif text-xl font-bold mb-3">Highlights</h2>
 	{% if detail.highlights_style == 'diff' %}
 	<ul class="bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 space-y-2 font-mono text-sm max-w-2xl mt-4 list-none">
 	{% for _line in detail.diff_lines %}
@@ -777,11 +778,13 @@
 				<p class="text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed">
 					{% if focus_project and _focus_detail and _focus_detail.cta_body %}{{ _focus_detail.cta_body }}{% else %}I take on freelance builds — web apps, bots, and developer tools.{% endif %}
 				</p>
+				{% set _cta_button = _focus_detail.cta_button if _focus_detail and _focus_detail.cta_button else none %}
 				<a
-					href="mailto:contact@ollayor.uz"
+					href="{{ _cta_button.href if _cta_button else 'mailto:contact@ollayor.uz' }}"
+					{% if _cta_button and _cta_button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
 					class="inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium transition-transform duration-200 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
 				>
-					Let's talk {{ icon('arrow-right', 'w-4 h-4') }}
+					{% if _cta_button %}{{ _cta_button.label }}{% else %}Let's talk{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
 				</a>
 			</section>
 			{% else %}
@@ -817,7 +820,7 @@
 						id="project-dialog-image"
 						src="{{ _dialog_src }}"
 						loading="lazy"
-						alt="Project cover"
+						alt="{{ _first_detail.cover_alt or 'Project cover' }}"
 						width="1024"
 						height="640"
 						decoding="async"
