@@ -69,14 +69,17 @@
 
 {% macro sec_problem(detail) %}
 	{% if detail and detail.problem %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">The problem</h2>
+	<div class="mt-10">
+	<h2 class="font-serif text-2xl font-bold mb-3">The problem</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.problem }}</p>
+	</div>
 	{% endif %}
 {% endmacro %}
 
 {% macro sec_process(detail) %}
 	{% if detail and (detail.process_steps or detail.process) %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">How it works</h2>
+	<div class="mt-10">
+	<h2 class="font-serif text-2xl font-bold mb-3">How it works</h2>
 	{% if detail.process_steps %}
 	<ol class="max-w-2xl space-y-3 mt-4 list-none">
 	{% for _step in detail.process_steps %}
@@ -89,12 +92,14 @@
 	{% else %}
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.process }}</p>
 	{% endif %}
+	</div>
 	{% endif %}
 {% endmacro %}
 
 {% macro sec_highlights(detail) %}
 	{% if detail and (detail.diff_lines or detail.highlights) %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Highlights</h2>
+	<div class="mt-10">
+	<h2 class="font-serif text-2xl font-bold mb-3">Highlights</h2>
 	{% if detail.highlights_style == 'diff' %}
 	<ul class="bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 space-y-2 font-mono text-sm max-w-2xl mt-4 list-none">
 	{% for _line in detail.diff_lines %}
@@ -133,19 +138,29 @@
 	{% endfor %}
 	</ul>
 	{% endif %}
+	</div>
 	{% endif %}
 {% endmacro %}
 
 {% macro sec_run(detail) %}
 	{% if detail and detail.run %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Run it</h2>
+	<div class="mt-10">
+	<h2 class="font-serif text-2xl font-bold mb-3">Run it</h2>
 	<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ detail.run | join('\n') }}</pre>
+	</div>
 	{% endif %}
 {% endmacro %}
 
 {% macro sec_real(detail, real, title) %}
 	{% if real and real.src %}
-	<figure class="{{ detail.figure_class if detail and detail.figure_class else 'mt-8 max-w-2xl' }}">
+	<figure
+		class="{{ detail.figure_class if detail and detail.figure_class else 'mt-8' }}"
+		{% if detail and detail.breakout %}
+		style="width:min({{ detail.real_width if detail and detail.real_width else 672 }}px, calc(100vw - 3rem))"
+		{% else %}
+		style="max-width:{{ detail.real_width if detail and detail.real_width else 672 }}px"
+		{% endif %}
+	>
 		<img
 			src="{{ real.src }}"
 			srcset="{{ real.srcset }}"
@@ -165,7 +180,7 @@
 
 {% macro sec_outcome(detail, slug, outcome_text, essay_count) %}
 	{% if outcome_text %}
-	<div class="mt-8 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
+	<div class="mt-10 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
 	<h2 class="font-serif text-2xl font-bold">Outcome</h2>
 	{% if detail and detail.stats %}
 	{% if detail.stats | length == 1 %}
@@ -195,13 +210,18 @@
 {% endmacro %}
 
 {% macro sec_stack(detail, techs, focus_project) %}
+	<div class="mt-10">
 	{% if detail %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Stack</h2>
+	<h2 class="font-serif text-2xl font-bold mb-3">Stack</h2>
 	{% endif %}
 	{{ tech_chips(techs, 'full') }}
+	{% if detail and detail.merge_constraints and detail.constraints %}
+	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-4">{{ detail.constraints }}</p>
+	{% endif %}
 	{% if focus_project.date_added and focus_project.date_added.strftime %}
 	<p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Shipped {{ focus_project.date_added.strftime('%b %Y') }}</p>
 	{% endif %}
+	</div>
 {% endmacro %}
 
 {% macro sec_constraints(detail) %}
@@ -215,14 +235,20 @@
 
 {% macro sec_next(detail) %}
 	{% if detail and detail.next %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">What's next</h2>
+	<div class="mt-10">
+	<h2 class="font-serif text-2xl font-bold mb-3">What's next</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
+	{% if detail.merge_learnings and detail.learnings %}
+	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.learnings }}</p>
+	{% endif %}
+	</div>
 	{% endif %}
 {% endmacro %}
 
 {% macro sec_learnings(detail) %}
 	{% if detail and detail.learnings %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Learnings</h2>
+	<div class="mt-10">
+	<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>
 	{% if detail.learnings_style == 'quote' %}
 	<blockquote><p class="font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto mt-6 before:content-['“'] before:block before:font-serif before:text-5xl before:leading-none before:text-gray-400 dark:before:text-gray-600">{{ detail.learnings }}</p></blockquote>
 	{% else %}
@@ -230,6 +256,7 @@
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.learnings }}</p>
 	</div>
 	{% endif %}
+	</div>
 	{% endif %}
 {% endmacro %}
 
@@ -656,6 +683,9 @@
 						{% elif _section == 'learnings' %}{{ sec_learnings(_focus_detail) }}
 						{% endif %}
 					{% endfor %}
+					{% if _focus_detail and _focus_detail.closing %}
+					<p class="font-serif italic text-xl text-center mt-14">{{ _focus_detail.closing }}</p>
+					{% endif %}
 				</div>
 			{% else %}
 				<div class="reveal" style="--i: 1">
