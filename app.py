@@ -161,6 +161,13 @@ PROJECT_DETAILS = {
         "stats": [
             {"value": "2,300+", "label": "downloads on npm"},
         ],
+        "diff_lines": [
+            "- hand-written messages at 6pm",
+            "+ feat: conventional format, every time",
+            "+ approved by you before it lands",
+            "+ atomic: one command, one commit",
+        ],
+        "real_width": 672,
         "highlights_style": "diff",
         "accent": "#34d399",
         "figure_class": "mt-8 max-w-2xl",
@@ -170,7 +177,6 @@ PROJECT_DETAILS = {
         "order": [
             "problem",
             "process",
-            "run",
             "highlights",
             "real",
             "outcome",
@@ -201,10 +207,15 @@ PROJECT_DETAILS = {
         "next": "Publish consistently and keep the page fast.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "You get the essay, not the platform around it.",
+        "outcome": (
+            "One deploy ships the whole site — essays, projects, and books "
+            "from the same repo."
+        ),
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
+        "real_width": 672,
+        "highlights_style": "rows",
         "accent": "#f59e0b",
         "figure_class": "mt-8 max-w-2xl sm:translate-x-6",
         "real_caption": "ollayor.uz blog — essay index",
@@ -245,10 +256,12 @@ PROJECT_DETAILS = {
         "problem": "WebRTC demos usually mean testing yourself in two tabs. Real random pairing hits NAT problems fast — most restrictive networks need a TURN server or the call never connects.",
         "process": "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks.",
         "highlights": [
-            "Random pairing, no accounts",
-            "Peer-to-peer media, no media server",
-            "Works in the browser tab you already have",
+            "One click pairs you with a stranger",
+            "Your camera stays off until you allow it",
+            "The tab closes and the call ends",
         ],
+        "highlights_style": "checks",
+        "real_width": 576,
         "next": "Turn controls and simple moderation.",
         "outcome": "Share the link, skip the setup, talk.",
         "process_steps": [
@@ -296,10 +309,14 @@ PROJECT_DETAILS = {
         "problem": "Course platforms ask students to juggle another app, another login, and another notification stream. Attendance and homework feedback fall through the cracks between them.",
         "process": "Lessons, quizzes, and progress live inside the Telegram chat itself. Students tap through inline buttons, while mentors get progress and webinar tooling in the same flow.",
         "highlights": [
-            "Courses delivered as chat lessons",
-            "Quizzes with instant feedback",
-            "Progress visible to students and mentors",
+            {"text": "Courses delivered as chat lessons", "side": "incoming"},
+            {"text": "Quizzes with instant feedback", "side": "incoming"},
+            {
+                "text": "Progress visible to students and mentors",
+                "side": "outgoing",
+            },
         ],
+        "real_width": 576,
         "next": "Richer lesson formats without leaving chat.",
         "outcome": (
             "Mentors check scores in the same thread — no exports, no screenshots."
@@ -353,6 +370,7 @@ PROJECT_DETAILS = {
             "Review cycles shrink from marker-editing sessions to a single "
             "approval prompt."
         ),
+        "real_width": 896,
         "highlights_style": "hunks",
         "accent": "#a78bfa",
         "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
@@ -397,6 +415,7 @@ def inject_globals():
         "icon": render_icon,
         "render_icon": render_icon,
         "project_details": PROJECT_DETAILS,
+        "cover_display_px": 672,
     }
 
 
@@ -574,8 +593,7 @@ def image_dims(image_url):
 def real_image(slug):
     """Src/srcset/sizes/dims for ``{slug}-real.webp`` (+ ``-real-sm.webp``).
 
-    Candidates dedupe by width (porla's std and sm are both 672w, so it
-    gets a single candidate). Returns {} when the std file is missing.
+    Candidates dedupe by width. Returns {} when the std file is missing.
     """
     if not slug or not re.fullmatch(r"[a-z0-9-]+", str(slug)):
         return {}
@@ -596,14 +614,8 @@ def real_image(slug):
             continue
         seen_widths.add(dims[0])
         candidates.append(f"{static_versioned(f'projects/{url_name}')} {dims[0]}w")
-    figure_class = (PROJECT_DETAILS.get(slug) or {}).get("figure_class", "")
-    if "56rem" in figure_class or "breakout" in figure_class:
-        max_width = "896px"
-    elif "max-w-xl" in figure_class:
-        max_width = "576px"
-    else:
-        max_width = "672px"
-    sizes = f"(max-width: 767px) 100vw, {max_width}"
+    real_width = (PROJECT_DETAILS.get(slug) or {}).get("real_width", 672)
+    sizes = f"(max-width: 767px) 100vw, {real_width}px"
     return {
         "src": static_versioned(f"projects/{slug}-real.webp"),
         "srcset": ", ".join(candidates),
