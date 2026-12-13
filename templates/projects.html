@@ -449,7 +449,6 @@
 			{% set _focus_dm = focus_project.live_demo_link or '' %}
 			{% set _focus_lbl = namespace(demo_label='', github_label='', github_btn_label='', pill_label='') %}
 			{{ link_labels(focus_project.title, _focus_gh, _focus_dm, _focus_lbl) }}
-			{% set _real_dims = {'aicom': [1200, 525], 'xcall': [1200, 750], 'qblog': [1200, 750], 'porla': [672, 601], 'aimerge': [957, 449]} %}
 			{% set _focus_is_local_cover = focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
 			{% set _focus_std_url = focus_project.image_url | cover_url if _focus_is_local_cover else '' %}
 			<div class="reveal" style="--i: 1">
@@ -494,46 +493,49 @@
 					</ul>
 					{% endif %}
 					{% if _focus_slug in ['qblog', 'aimerge', 'porla', 'aicom', 'xcall'] and _focus_is_local_cover %}
+					{% set r = _focus_slug | real_image %}
+					{% if r %}
 					<figure class="mt-8 max-w-2xl">
-						{% set _real_dim = _real_dims.get(_focus_slug, [1200, 750]) %}
 						<img
-							src="{{ focus_project.image_url | cover_url("-real") }}"
-							srcset="{{ focus_project.image_url | cover_url("-real-sm") }} 672w, {{ focus_project.image_url | cover_url("-real") }} {{ _real_dim[0] }}w"
-							sizes="(max-width: 767px) 100vw, 672px"
+							src="{{ r.src }}"
+							srcset="{{ r.srcset }}"
+							sizes="{{ r.sizes }}"
 							alt="Real {{ focus_project.title }} screenshot"
-							width="{{ _real_dim[0] }}"
-							height="{{ _real_dim[1] }}"
+							width="{{ r.width }}"
+							height="{{ r.height }}"
 							loading="lazy"
 							decoding="async"
 							class="w-full rounded-2xl"
 							onerror="this.remove()"
 						/>
-						<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if _focus_slug == 'porla' %}Porla bot welcome message (Uzbek): 'Welcome to Porla freelancing courses — press Start to begin.'{% else %}{{ focus_project.title }}, real app{% endif %}</figcaption>
+						<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if _focus_slug == 'porla' %}Porla bot welcome message (Uzbek): 'Welcome to Porla freelancing courses — press Start to begin.'{% elif _focus_slug == 'aicom' %}aicom on GitHub{% else %}{{ focus_project.title }}, real app{% endif %}</figcaption>
 					</figure>
+					{% endif %}
 					{% endif %}
 					{% if _focus_detail and _focus_detail.run %}
 					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Run it</h2>
 					<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ _focus_detail.run | join('\n') }}</pre>
 					{% endif %}
 					{% if _focus_outcome_text %}
-					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Outcome</h2>
+					<div class="mt-8 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6">
+					<h2 class="font-serif text-2xl font-bold">Outcome</h2>
 					{% if _focus_detail and _focus_detail.stats %}
-					<div class="grid grid-cols-3 gap-4 max-w-2xl mt-4">
+					<div class="grid grid-cols-1 min-[480px]:grid-cols-3 gap-4 mt-4">
 					{% for _stat in _focus_detail.stats %}
 					<div>
 					{% set _stat_value = _stat.value %}
 					{% if _focus_slug == 'qblog' and _stat.value == '{essays}' %}{% set _stat_value = (essay_count | string) if essay_count else '—' %}{% endif %}
-					<p class="font-serif text-3xl font-bold">{{ _stat_value }}</p>
+					<p class="font-serif text-2xl min-[480px]:text-3xl font-bold">{{ _stat_value }}</p>
 					<p class="text-xs text-gray-600 dark:text-gray-400 mt-1">{{ _stat.label }}</p>
 					</div>
 					{% endfor %}
 					</div>
 					{% endif %}
-					<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mt-4">{{ _focus_outcome_text }}</p>
+					<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mt-4">{{ _focus_outcome_text }}</p>
+					</div>
 					{% endif %}
-					{% if _focus_detail and _focus_detail.role %}
-					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Stack &amp; role</h2>
-					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ _focus_detail.role }}</p>
+					{% if _focus_detail %}
+					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Stack</h2>
 					{% endif %}
 					{{ tech_chips(_focus_techs, 'full') }}
 					{% if focus_project.date_added and focus_project.date_added.strftime %}

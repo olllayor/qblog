@@ -154,7 +154,6 @@ PROJECT_DETAILS = {
             "Works from the terminal you already use",
             "Approval before anything is committed",
         ],
-        "role": "Solo project — CLI design, implementation, and publishing.",
         "next": "Broader diff awareness and message-template styles.",
         "outcome": "2,300+ downloads on npm",
         "stats": [
@@ -186,7 +185,6 @@ PROJECT_DETAILS = {
             "Self-hosted subsetted fonts and dark mode",
             "RSS feed and sitemap generated from the same data",
         ],
-        "role": "Solo project — this entire site.",
         "next": "Publish consistently and keep the page fast.",
         # Fallback only: templates/projects.html substitutes the live
         # essay count (_qblog_evidence) on the focus page and in the dialog.
@@ -220,13 +218,15 @@ PROJECT_DETAILS = {
             "Peer-to-peer media, no media server",
             "Works in the browser tab you already have",
         ],
-        "role": "Solo build — real-time media and UI.",
         "next": "Turn controls and simple moderation.",
-        "outcome": "Live at xcall.ollayor.uz",
+        "outcome": (
+            "Open xcall.ollayor.uz and you are in a call with a stranger "
+            "in seconds — no signup, no install."
+        ),
         "stats": [
+            {"value": "2", "label": "video tiles"},
+            {"value": "4", "label": "call controls"},
             {"value": "0", "label": "accounts needed"},
-            {"value": "P2P", "label": "media, no media server"},
-            {"value": "WebRTC", "label": "real-time transport"},
         ],
         "constraints": (
             "Browsers require HTTPS and media permissions before any call. "
@@ -236,7 +236,8 @@ PROJECT_DETAILS = {
         "learnings": "Most bugs were connection-state bugs, not media bugs — reconnection and ICE restart matter more than video quality.",
         "run": [
             "$ open https://xcall.ollayor.uz",
-            "→ camera on, stranger connected",
+            "→ Allow camera, then press Start",
+            "Stranger connected",
         ],
         "evidence": "Live at xcall.ollayor.uz",
     },
@@ -251,13 +252,15 @@ PROJECT_DETAILS = {
             "Quizzes with instant feedback",
             "Progress visible to students and mentors",
         ],
-        "role": "Built for a freelancing-course program.",
         "next": "Richer lesson formats without leaving chat.",
-        "outcome": "Live bot on Telegram",
+        "outcome": (
+            "Students finish lessons and quizzes without leaving the "
+            "chat they open every day."
+        ),
         "stats": [
-            {"value": "0", "label": "extra apps to install"},
-            {"value": "Inline", "label": "button-driven lessons"},
-            {"value": "Live", "label": "on Telegram today"},
+            {"value": "Telegram-native", "label": "no new app to learn"},
+            {"value": "Bot API", "label": "aiogram + Django"},
+            {"value": "Uzbek-first", "label": "course content"},
         ],
         "constraints": (
             "The Telegram Bots API limits message formats and send rates. "
@@ -280,15 +283,17 @@ PROJECT_DETAILS = {
         "highlights": [
             "Review, edit, or skip each AI suggestion",
             "Works per conflict, file by file",
-            "API key from the GEMINI_API_KEY environment variable",
+            "Bring your own Gemini key",
         ],
-        "role": "Solo tool — CLI and AI integration.",
         "next": "More conflict shapes and safer auto-apply rules.",
-        "outcome": "Open source on GitHub",
+        "outcome": (
+            "Conflicts become proposals you approve in seconds, instead "
+            "of editing conflict markers by hand."
+        ),
         "stats": [
-            {"value": "0", "label": "silent writes"},
-            {"value": "Per-hunk", "label": "AI proposals"},
-            {"value": "Gemini", "label": "proposal engine"},
+            {"value": "Per hunk", "label": "proposal with approval"},
+            {"value": "Terminal", "label": "where you already work"},
+            {"value": "GEMINI_API_KEY", "label": "your own key"},
         ],
         "constraints": (
             "Conflicts spanning renames or binary files do not reduce to "
@@ -437,6 +442,65 @@ def cover_srcset(image_url, kind="std"):
         f"{static_versioned(f'projects/{name}-md.webp')} 1024w, "
         f"{static_versioned(f'projects/{name}.webp')} 1600w"
     )
+
+
+def _webp_dims(path):
+    """(width, height) from the WebP header, or None. No PIL at runtime."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read(32)
+    except OSError:
+        return None
+    if len(data) < 30 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        return None
+    kind = data[12:16]
+    if kind == b"VP8X" and len(data) >= 30:
+        width = int.from_bytes(data[24:27], "little") + 1
+        height = int.from_bytes(data[27:30], "little") + 1
+        return width, height
+    if kind == b"VP8L" and len(data) >= 25:
+        bits = int.from_bytes(data[21:25], "little")
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    if kind == b"VP8 " and len(data) >= 30:
+        width = int.from_bytes(data[26:28], "little") & 0x3FFF
+        height = int.from_bytes(data[28:30], "little") & 0x3FFF
+        return width, height
+    return None
+
+
+@app.template_filter("real_image")
+def real_image(slug):
+    """Src/srcset/sizes/dims for ``{slug}-real.webp`` (+ ``-real-sm.webp``).
+
+    Candidates dedupe by width (porla's std and sm are both 672w, so it
+    gets a single candidate). Returns {} when the std file is missing.
+    """
+    if not slug or not re.fullmatch(r"[a-z0-9-]+", str(slug)):
+        return {}
+    static_dir = Path(app.static_folder or "static") / "projects"
+    std_path = static_dir / f"{slug}-real.webp"
+    std_dims = _webp_dims(std_path) if std_path.is_file() else None
+    if std_dims is None:
+        return {}
+    candidates = []
+    seen_widths = set()
+    sm_path = static_dir / f"{slug}-real-sm.webp"
+    sm_dims = _webp_dims(sm_path) if sm_path.is_file() else None
+    for url_name, dims in (
+        (f"{slug}-real-sm.webp", sm_dims),
+        (f"{slug}-real.webp", std_dims),
+    ):
+        if dims is None or dims[0] in seen_widths:
+            continue
+        seen_widths.add(dims[0])
+        candidates.append(f"{static_versioned(f'projects/{url_name}')} {dims[0]}w")
+    return {
+        "src": static_versioned(f"projects/{slug}-real.webp"),
+        "srcset": ", ".join(candidates),
+        "sizes": "(max-width: 767px) 100vw, 672px",
+        "width": std_dims[0],
+        "height": std_dims[1],
+    }
 
 
 @app.template_filter("has_hero_variant")

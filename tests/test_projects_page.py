@@ -970,7 +970,7 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     assert "Project detail" not in html
 
     section = html.split('id="main-content"', 1)[1].split(
-        '<div class="grid grid-cols-1', 1
+        '<div class="grid grid-cols-1 md:grid-cols-2', 1
     )[0]
     assert re.search(r"<h1[^>]*>\s*aicom\s*</h1>", section, re.S)
     assert (
@@ -1306,7 +1306,9 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert "data-initial-slug" not in html
     assert "Project detail" not in html
     assert "A random stranger, an instant video call." in main
-    assert "Live at xcall.ollayor.uz" in main
+    assert (
+        "Open xcall.ollayor.uz and you are in a call with a stranger in seconds" in main
+    )
     figure_img = re.search(r'<img[^>]*alt="xCall project cover"[^>]*>', main, re.S)
     assert figure_img is not None
     # Detail LCP: the focus figure loads eager at high priority even
@@ -1495,7 +1497,9 @@ def test_focus_excluded_from_all_grid_loops_both_cases(app):
         assert f'data-slug="{slug}"' in html
     assert "<title>xCall — instant random video chat · Ollayor</title>" in html
     assert "A random stranger, an instant video call." in html
-    assert "Live at xcall.ollayor.uz" in html
+    assert (
+        "Open xcall.ollayor.uz and you are in a call with a stranger in seconds" in html
+    )
     assert 'id="project-dialog-evidence"' in html
     assert "Recent work" in html
     assert "3 more projects" in html
@@ -1551,7 +1555,7 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
         essay_count=13,
     )
     section = focus_html.split('id="main-content"', 1)[1].split(
-        '<div class="grid grid-cols-1', 1
+        '<div class="grid grid-cols-1 md:grid-cols-2', 1
     )[0]
     assert "13 essays published so far" in section
 
@@ -1976,7 +1980,7 @@ def test_print_reveal_project_details_and_excluded_source(app):
 
 def _focus_section(html):
     main = html.split('id="main-content"', 1)[1]
-    return main.split('<div class="grid grid-cols-1', 1)[0]
+    return main.split('<div class="grid grid-cols-1 md:grid-cols-2', 1)[0]
 
 
 def test_focus_claim_sentence_once_and_description_removed_known(app):
@@ -2122,7 +2126,7 @@ def test_dialog_open_page_link_hint_and_description_toggle(app):
     )
 
 
-def test_focus_highlights_role_next_and_full_chips(app):
+def test_focus_highlights_stack_next_and_full_chips(app):
     cases = [
         (
             "aicom",
@@ -2178,8 +2182,9 @@ def test_focus_highlights_role_next_and_full_chips(app):
         section = _focus_section(html)
         assert ">Highlights</h2>" in section, title
         assert highlight in section, title
-        assert ">Stack &amp; role</h2>" in section, title
-        assert role in section, title
+        assert ">Stack</h2>" in section, title
+        assert "Stack &amp; role" not in section, title
+        assert role not in section, title
         assert ">What's next</h2>" in section, title
         assert nxt in section, title
         # Full chip mode: every tech plain, no card expand affordance.
@@ -2187,14 +2192,11 @@ def test_focus_highlights_role_next_and_full_chips(app):
             assert tech in section, title
         assert 'class="tech-extra' not in section, title
         assert 'class="tech-more-btn' not in section, title
-        # Heading order: h1 focus, then Highlights, Stack & role, What's next.
+        # Heading order: h1 focus, then Highlights, Outcome, Stack, What's next.
         assert section.index("<h1") < section.index(">Highlights</h2>")
-        assert section.index(">Highlights</h2>") < section.index(
-            ">Stack &amp; role</h2>"
-        )
-        assert section.index(">Stack &amp; role</h2>") < section.index(
-            ">What's next</h2>"
-        )
+        assert section.index(">Highlights</h2>") < section.index(">Outcome</h2>")
+        assert section.index(">Outcome</h2>") < section.index(">Stack</h2>")
+        assert section.index(">Stack</h2>") < section.index(">What's next</h2>")
 
     # Index page renders no focus detail sections.
     plain = render_projects(app, [make_project(title="aicom")])
@@ -2300,19 +2302,19 @@ def test_focus_problem_process_run_outcome_sections(app):
             "xCall",
             "WebRTC demos usually mean testing yourself in two tabs. Real random pairing hits NAT problems fast — most restrictive networks need a TURN server or the call never connects.",
             "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks, and the call UI is deliberately just two tiles and four controls.",
-            "Live at xcall.ollayor.uz",
+            "Open xcall.ollayor.uz and you are in a call with a stranger in seconds — no signup, no install.",
         ),
         (
             "porla",
             "Course platforms ask students to juggle another app, another login, and another notification stream. Attendance and homework feedback fall through the cracks between them.",
             "Lessons, quizzes, and progress live inside the Telegram chat itself. Students tap through inline buttons, while mentors get progress and webinar tooling in the same flow.",
-            "Live bot on Telegram",
+            "Students finish lessons and quizzes without leaving the chat they open every day.",
         ),
         (
             "aimerge",
             "Merge conflicts demand holding two versions of a file in your head while the rest of your day waits. Resolving them by hand is slow, and under time pressure it is where mistakes creep in.",
             "aimerge extracts each conflict hunk, sends both sides to Gemini, and proposes the merged line in the terminal. In interactive mode, nothing is written until you approve the proposal — the model drafts, you decide.",
-            "Open source on GitHub",
+            "Conflicts become proposals you approve in seconds, instead of editing conflict markers by hand.",
         ),
     ]
     for title, problem, process, outcome in cases:
@@ -2341,7 +2343,7 @@ def test_focus_problem_process_run_outcome_sections(app):
         # No standalone evidence paragraph on slug pages (the outcome
         # line replaces it); the dialog keeps its own evidence element.
         assert 'id="project-dialog-evidence"' in html
-        # Terminal card after Highlights, before Stack & role.
+        # Terminal card after Highlights, before Stack.
         pre = re.search(r"<pre[^>]*>(.*?)</pre>", section, re.S)
         assert pre is not None, title
         assert "font-mono" in pre.group(0)
@@ -2354,7 +2356,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             section.index(">Run it</h2>"),
             section.index("<pre"),
             section.index(">Outcome</h2>"),
-            section.index(">Stack &amp; role</h2>"),
+            section.index(">Stack</h2>"),
             section.index(">Constraints</h2>"),
             section.index(">What's next</h2>"),
             section.index(">Learnings</h2>"),
@@ -2387,7 +2389,11 @@ def test_focus_terminal_run_lines_per_slug(app):
             "$ uv run python app.py",
             "→ running on http://localhost:4200",
         ],
-        "xcall": ["$ open https://xcall.ollayor.uz", "→ camera on, stranger connected"],
+        "xcall": [
+            "$ open https://xcall.ollayor.uz",
+            "→ Allow camera, then press Start",
+            "Stranger connected",
+        ],
         "porla": [
             "$ open https://t.me/porlabot",
             "&gt; /start",
@@ -2560,7 +2566,7 @@ def test_focus_problem_process_learnings_outcome_headings_all_slugs(app):
             ">The problem</h2>",
             ">How it works</h2>",
             ">Highlights</h2>",
-            ">Stack &amp; role</h2>",
+            ">Stack</h2>",
             ">What's next</h2>",
             ">Outcome</h2>",
             ">Learnings</h2>",
@@ -2575,7 +2581,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 750),
-        ("xCall", "xcall", 1200, 750),
+        ("xCall", "xcall", 1200, 686),
         ("porla", "porla", 672, 601),
         ("aimerge", "aimerge", 957, 449),
     ]
@@ -2589,7 +2595,11 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         assert img is not None, slug
         tag = img.group(0)
         assert f"/static/projects/{slug}-real-sm.webp?v=" in tag, slug
-        assert " 672w," in tag, slug
+        if slug == "porla":
+            # std and sm are both 672w: filter dedupes to one candidate.
+            assert tag.count("672w") == 1, slug
+        else:
+            assert " 672w," in tag, slug
         assert f"/static/projects/{slug}-real.webp?v=" in tag, slug
         assert f" {width}w" in tag, slug
         assert 'sizes="(max-width: 767px) 100vw, 672px"' in tag, slug
@@ -2601,6 +2611,8 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
                 "Porla bot welcome message (Uzbek): 'Welcome to Porla freelancing "
                 "courses — press Start to begin.'" in section
             )
+        elif slug == "aicom":
+            assert ">aicom on GitHub</figcaption>" in section, slug
         else:
             assert f">{title}, real app</figcaption>" in section, slug
         assert ">Run it</h2>" in section, slug
@@ -2705,15 +2717,21 @@ def test_project_details_stats_and_constraints_shape():
         "label": "essays published",
     }
     assert details["xcall"]["stats"] == [
+        {"value": "2", "label": "video tiles"},
+        {"value": "4", "label": "call controls"},
         {"value": "0", "label": "accounts needed"},
-        {"value": "P2P", "label": "media, no media server"},
-        {"value": "WebRTC", "label": "real-time transport"},
     ]
     assert details["porla"]["stats"][0] == {
-        "value": "0",
-        "label": "extra apps to install",
+        "value": "Telegram-native",
+        "label": "no new app to learn",
     }
-    assert details["aimerge"]["stats"][0] == {"value": "0", "label": "silent writes"}
+    assert details["aimerge"]["stats"][0] == {
+        "value": "Per hunk",
+        "label": "proposal with approval",
+    }
+    # Role copy removed: Stack section renders tech chips only.
+    for slug, detail in details.items():
+        assert "role" not in detail, slug
 
 
 def test_focus_stats_tiles_constraints_and_section_order(app):
@@ -2729,28 +2747,34 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
             "0",
         ],
         "xcall": [
+            "2",
+            "4",
             "0",
-            "P2P",
-            "WebRTC",
         ],
         "porla": [
-            "0",
-            "Inline",
-            "Live",
+            "Telegram-native",
+            "Bot API",
+            "Uzbek-first",
         ],
         "aimerge": [
-            "0",
-            "Per-hunk",
-            "Gemini",
+            "Per hunk",
+            "Terminal",
+            "GEMINI_API_KEY",
         ],
     }
     import app as app_module
 
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug, essay_count=13)
-        assert "grid grid-cols-3" in section, slug
+        assert "grid-cols-1 min-[480px]:grid-cols-3 gap-4" in section, slug
+        # Outcome renders as a distinct band, not the old evidence line.
+        assert (
+            "rounded-2xl border border-gray-200 dark:border-white/10 "
+            "bg-gray-50 dark:bg-white/5 p-6" in section
+        ), slug
         values = re.findall(
-            r'<p class="font-serif text-3xl font-bold">([^<]+)</p>', section
+            r'<p class="font-serif text-2xl min-\[480px\]:text-3xl font-bold">([^<]+)</p>',
+            section,
         )
         assert values == expected_stats[slug], (slug, values)
         labels = re.findall(
@@ -2773,7 +2797,7 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
             section.index(f"/static/projects/{slug}-real.webp"),
             section.index(">Run it</h2>"),
             section.index(">Outcome</h2>"),
-            section.index(">Stack &amp; role</h2>"),
+            section.index(">Stack</h2>"),
             section.index(">Constraints</h2>"),
             section.index(">What's next</h2>"),
             section.index(">Learnings</h2>"),
@@ -2784,7 +2808,8 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
     # qblog stat value falls back to an em dash without a live count.
     _, fallback = _slug_focus_html(app, "qblog", "qblog", essay_count=None)
     values = re.findall(
-        r'<p class="font-serif text-3xl font-bold">([^<]+)</p>', fallback
+        r'<p class="font-serif text-2xl min-\[480px\]:text-3xl font-bold">([^<]+)</p>',
+        fallback,
     )
     assert values[0] == "—", values
 
@@ -2874,3 +2899,45 @@ def test_og_dims_default_for_external_cover(app):
     assert '<meta property="og:image:width" content="1200" />' in html
     assert '<meta property="og:image:height" content="630" />' in html
     assert '<meta property="og:image:width" content="1600" />' not in html
+
+
+def test_outcome_tiles_not_duplicated_in_highlights():
+    import app as app_module
+
+    for slug, detail in app_module.PROJECT_DETAILS.items():
+        highlights = [h.lower() for h in detail["highlights"]]
+        for stat in detail["stats"]:
+            value = stat["value"].lower()
+            for highlight in highlights:
+                assert value not in highlight, (slug, stat, highlight)
+
+
+def test_outcome_prefixes_not_evidence_style_for_new_slugs():
+    import app as app_module
+
+    for slug in ("xcall", "porla", "aimerge"):
+        outcome = app_module.PROJECT_DETAILS[slug]["outcome"]
+        for prefix in ("Live at", "Live bot", "Open source"):
+            assert not outcome.startswith(prefix), (slug, outcome)
+
+
+def test_real_image_filter_dedupes_porla_and_xcall_dims(app):
+    with app.test_request_context("/projects"):
+        real_image = app.jinja_env.filters["real_image"]
+        # porla std and sm are both 672w: single srcset candidate.
+        porla = real_image("porla")
+        assert porla["width"] == 672 and porla["height"] == 601
+        assert porla["src"].startswith("/static/projects/porla-real.webp?v=")
+        assert len([c for c in porla["srcset"].split(", ") if c]) == 1
+        assert porla["srcset"].endswith(" 672w")
+        # xcall recropped below the header: height under the old 750.
+        xcall = real_image("xcall")
+        assert xcall["width"] == 1200
+        assert xcall["height"] < 750
+        assert " 672w, " in xcall["srcset"]
+        assert xcall["srcset"].endswith(" 1200w")
+        assert real_image("no-such-slug") == {}
+        assert real_image("../etc") == {}
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "_real_dims" not in source
+    assert "real_image" in source
