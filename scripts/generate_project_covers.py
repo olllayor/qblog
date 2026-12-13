@@ -262,7 +262,7 @@ def cover_aicom(w, h, detail="full"):
     elif hero:
         fracs = [0.12, 0.34, 0.56, 0.80]
     else:
-        fracs = [0.14, 0.34, 0.54, 0.74]
+        fracs = [0.16, 0.38, 0.60, 0.82]
     for frac, (s, col, kind) in zip(fracs, lines, strict=True):
         y = ct + int(ch * frac)
         if kind == "check":
