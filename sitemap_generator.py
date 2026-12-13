@@ -1,8 +1,15 @@
+import re
 from datetime import datetime
 
 from flask import url_for
 
 from books import BOOK_SECTIONS
+
+
+def _project_slug(title):
+    # Mirror app._project_slug (kept local to avoid a circular import:
+    # app imports this module lazily, and this module must stay standalone).
+    return re.sub(r"[^a-z0-9]+", "-", (title or "").lower()).strip("-")
 
 
 def generate_sitemap(app, articles=None, projects=None):
@@ -60,6 +67,27 @@ def generate_sitemap(app, articles=None, projects=None):
                         "priority": "0.7",
                     }
                 )
+
+    if projects:
+        for project in projects:
+            date_added = getattr(project, "date_added", None)
+            lastmod = (
+                date_added.strftime("%Y-%m-%d")
+                if date_added is not None and hasattr(date_added, "strftime")
+                else datetime.now().strftime("%Y-%m-%d")
+            )
+            pages.append(
+                {
+                    "url": url_for(
+                        "project_detail",
+                        slug=_project_slug(getattr(project, "title", "")),
+                        _external=True,
+                    ),
+                    "lastmod": lastmod,
+                    "changefreq": "monthly",
+                    "priority": "0.7",
+                }
+            )
 
     return pages
 

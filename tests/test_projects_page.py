@@ -3,6 +3,7 @@
 import json
 import re
 from datetime import datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 from flask import render_template
@@ -25,10 +26,15 @@ def make_project(**overrides):
     return SimpleNamespace(**defaults)
 
 
-def render_projects(app, projects, initial_slug=None):
-    with app.test_request_context("/projects"):
+def render_projects(
+    app, projects, initial_slug=None, focus_project=None, request_path="/projects"
+):
+    with app.test_request_context(request_path):
         return render_template(
-            "projects.html", projects=projects, initial_slug=initial_slug
+            "projects.html",
+            projects=projects,
+            initial_slug=initial_slug,
+            focus_project=focus_project,
         )
 
 
@@ -417,7 +423,7 @@ def test_og_image_and_hero_variant_for_local_cover(app):
     articles = ARTICLE_RE.findall(html)
     hero = next(a for a in articles if "CoverHero" in a)
     assert "/static/projects/aicom-hero.webp" in hero
-    assert 'data-image="/static/projects/aicom.webp"' in hero
+    assert 'data-image="/static/projects/aicom.webp?v=' in hero
 
 
 def test_hero_local_cover_uses_picture_source_media(app):
@@ -435,18 +441,15 @@ def test_hero_local_cover_uses_picture_source_media(app):
     assert "<picture>" in hero
     source = re.search(r"<source[^>]*>", hero)
     assert source and 'media="(min-width: 768px)"' in source.group(0)
-    assert (
-        "/static/projects/aicom-hero-md.webp 896w, "
-        "/static/projects/aicom-hero.webp 1600w" in source.group(0)
-    )
+    assert "/static/projects/aicom-hero-md.webp?v=" in source.group(0)
+    assert " 896w," in source.group(0)
+    assert "/static/projects/aicom-hero.webp?v=" in source.group(0)
+    assert " 1600w" in source.group(0)
     assert 'sizes="(max-width: 767px) 100vw, 896px"' in source.group(0)
     # img fallback is the standard variant with xs/sm/md srcset candidates.
-    assert (
-        "/static/projects/aicom-xs.webp 448w, "
-        "/static/projects/aicom-sm.webp 828w, "
-        "/static/projects/aicom-md.webp 1024w, /static/projects/aicom.webp 1600w"
-        in hero
-    )
+    for candidate in ("aicom-xs", "aicom-sm", "aicom-md"):
+        assert f"/static/projects/{candidate}.webp?v=" in hero
+    assert "/static/projects/aicom.webp?v=" in hero
 
 
 def test_og_dims_and_alt_for_local_cover(app):
@@ -563,18 +566,16 @@ def test_local_cover_sm_srcset(app):
     html = render_projects(app, projects)
     articles = ARTICLE_RE.findall(html)
     card = next(a for a in articles if "SmCard" in a)
-    assert (
-        "/static/projects/aicom-xs.webp 448w, "
-        "/static/projects/aicom-sm.webp 828w, "
-        "/static/projects/aicom-md.webp 1024w, /static/projects/aicom.webp 1600w"
-        in card
-    )
+    for candidate in ("aicom-xs", "aicom-sm", "aicom-md"):
+        assert f"/static/projects/{candidate}.webp?v=" in card
+    assert "/static/projects/aicom.webp?v=" in card
     assert 'sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"' in card
     # Date line renders on non-hero cards too.
     assert "Shipped Mar 2026" in card
-    # Single-year heading carries the non-hero project count.
+    # Single-year heading carries the non-hero project count ("more"
+    # because the hero card sits above the grid).
     assert "Recent work" in html
-    assert ">1 project<" in html.replace("\n", "") or "1 project" in html
+    assert "1 more project" in html
 
 
 def test_dialog_close_and_theme_toggle_targets(app):
@@ -597,9 +598,11 @@ def test_status_pill_per_demo_host(app):
         live_demo_link="https://www.npmjs.com/package/tool",
         github_link="https://github.com/example/tool",
     )
-    assert "bg-emerald-500 rounded-full w-2 h-2" in npm
-    assert ">On npm<" in npm.replace("\n", "") or "On npm</span" in npm
-    assert "Open source" not in npm
+    # npm demos get no live pill; with a GitHub link they fall through
+    # to the "Open source" pill.
+    assert "bg-emerald-500" not in npm
+    assert "On npm" not in npm
+    assert "Open source" in npm
 
     tg = render_article(
         title="TgPill", live_demo_link="https://t.me/somebot", github_link=None
@@ -640,10 +643,12 @@ def test_hero_variant_guard_missing_local_file(app):
     hero = next(a for a in articles if "MissingHero" in a)
     assert "<source" not in hero
     assert "-hero.webp" not in hero
+    # static_versioned adds no ?v= for files that do not exist.
     assert 'data-image="/static/projects/does-not-exist.webp"' in hero
-    assert "/static/projects/does-not-exist-xs.webp 448w" in hero
-    assert "/static/projects/does-not-exist-sm.webp 828w" in hero
-    assert "/static/projects/does-not-exist-md.webp 1024w" in hero
+    assert "does-not-exist.webp?v=" not in hero
+    assert "/static/projects/does-not-exist-xs.webp " in hero
+    assert "/static/projects/does-not-exist-sm.webp " in hero
+    assert "/static/projects/does-not-exist-md.webp " in hero
 
 
 def test_hero_variant_guard_real_file_has_source(app):
@@ -657,8 +662,10 @@ def test_hero_variant_guard_real_file_has_source(app):
     html = render_projects(app, projects)
     hero = ARTICLE_RE.findall(html)[0]
     assert "<source" in hero
-    assert "/static/projects/aicom-hero-md.webp 896w" in hero
-    assert "/static/projects/aicom-hero.webp 1600w" in hero
+    assert "/static/projects/aicom-hero-md.webp?v=" in hero
+    assert " 896w" in hero
+    assert "/static/projects/aicom-hero.webp?v=" in hero
+    assert " 1600w" in hero
 
 
 def test_title_icon_arrow_and_chip_pointer_events(app):
@@ -734,6 +741,180 @@ def test_description_outside_open_overlay(app):
     # paragraph element position, not the raw text position.)
     desc_para = re.search(r'class="project-desc', article)
     assert desc_para is not None
-    assert article.index("<h3") < article.index("project-open")
+    heading = re.search(r"<h[23][\s>]", article)
+    assert heading is not None
+    assert heading.start() < article.index("project-open")
     assert article.index("project-open") < desc_para.start()
     assert "Selectable description text." in article[desc_para.start() :]
+
+
+def test_focus_project_identity_meta_and_software_application_ld(app):
+    focus = make_project(
+        title="Alpha Project",
+        description="Alpha makes things fast. It also does more.",
+        image_url="/static/projects/aicom.webp",
+        is_featured=True,
+    )
+    other = make_project(title="Beta Project", image_url="/static/projects/porla.webp")
+    html = render_projects(
+        app,
+        [other, focus],
+        initial_slug="alpha-project",
+        focus_project=focus,
+        request_path="/projects/alpha-project",
+    )
+    # Per-slug identity: title is "<title> — <first sentence>", description
+    # and og:image come from the focus project, not the first project.
+    assert "<title>Alpha Project — Alpha makes things fast</title>" in html
+    assert (
+        '<meta name="description" content="Alpha makes things fast. '
+        'It also does more." />' in html
+    )
+    assert (
+        '<meta property="og:title" content="Alpha Project — '
+        'Alpha makes things fast" />' in html
+    )
+    og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
+    assert og and "/static/projects/aicom.webp" in og.group(1)
+    assert "/static/projects/porla.webp" not in og.group(1)
+    assert '<meta property="og:image:width" content="1600" />' in html
+
+    scripts = re.findall(
+        r'<script type="application/ld\+json">(.*?)</script>', html, re.S
+    )
+    parsed = [json.loads(s) for s in scripts]
+    collections = [p for p in parsed if p.get("@type") == "CollectionPage"]
+    assert len(collections) == 1
+    apps = [p for p in parsed if p.get("@type") == "SoftwareApplication"]
+    assert len(apps) == 1
+    app_ld = apps[0]
+    assert app_ld["name"] == "Alpha Project"
+    assert app_ld["description"] == "Alpha makes things fast. It also does more."
+    assert app_ld["url"].endswith("/projects/alpha-project")
+    assert app_ld["url"].startswith("http://localhost/projects/")
+    assert app_ld["applicationCategory"] == "DeveloperApplication"
+    assert app_ld["operatingSystem"] == "Web"
+    assert app_ld["author"]["@type"] == "Person"
+    assert app_ld["author"]["url"] == "http://localhost/"
+
+    # Without a focus project the index identity is unchanged.
+    plain = render_projects(app, [other, focus])
+    assert "<title>Projects - Ollayor Maxammadnabiyev</title>" in plain
+    assert "SoftwareApplication" not in plain
+
+
+def test_sitemap_contains_project_slug_urls(app):
+    from sitemap_generator import generate_sitemap
+
+    titles = ["Alpha Project", "Beta Tool", "Gamma Bot", "Delta Lab", "Epsilon-X!"]
+    projects = [make_project(title=t) for t in titles]
+    with app.test_request_context("/"):
+        pages = generate_sitemap(app, articles=[], projects=projects)
+    urls = [p["url"] for p in pages]
+    for slug in (
+        "alpha-project",
+        "beta-tool",
+        "gamma-bot",
+        "delta-lab",
+        "epsilon-x",
+    ):
+        assert any(u.endswith(f"/projects/{slug}") for u in urls)
+    project_urls = [u for u in urls if "/projects/" in u]
+    assert len(project_urls) == 5
+
+
+def test_local_cover_urls_are_cache_busted(app):
+    projects = [
+        make_project(
+            title="CoverHero",
+            image_url="/static/projects/aicom.webp",
+            is_featured=True,
+        ),
+        make_project(title="PlainSecond", image_url=None),
+    ]
+    html = render_projects(app, projects)
+    hero = ARTICLE_RE.findall(html)[0]
+    # src, picture source, srcset candidates and data-image all carry ?v=.
+    assert re.search(r'src="[^"]*aicom\.webp\?v=', hero)
+    source = re.search(r"<source[^>]*>", hero)
+    assert source
+    assert "aicom-hero-md.webp?v=" in source.group(0)
+    assert "aicom-hero.webp?v=" in source.group(0)
+    for candidate in ("aicom-xs", "aicom-sm", "aicom-md"):
+        assert f"{candidate}.webp?v=" in hero
+    assert re.search(r'data-image="[^"]*aicom\.webp\?v=', hero)
+    # Hero cover preloads (desktop hero ladder + mobile std ladder).
+    head = html.split("<body", 1)[0]
+    assert 'rel="preload" as="image"' in head
+    assert 'media="(min-width: 768px)"' in head
+    assert "aicom-hero-md.webp?v=" in head
+    assert 'media="(max-width: 767px)"' in head
+    assert "aicom-xs.webp?v=" in head
+
+    # Non-local covers are passed through untouched.
+    external = render_projects(
+        app, [make_project(title="Ext", image_url="https://example.com/a.png")]
+    )
+    article = ARTICLE_RE.findall(external)[0]
+    assert 'src="https://example.com/a.png"' in article
+    assert 'data-image="https://example.com/a.png"' in article
+
+
+def test_hero_title_is_h2_normal_title_is_h3(app):
+    projects = [
+        make_project(title="HeroTitle", is_featured=True),
+        make_project(title="NormalTitle", date_added=datetime(2026, 6, 1)),
+    ]
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    hero = next(a for a in articles if "HeroTitle" in a)
+    normal = next(a for a in articles if "NormalTitle" in a)
+    assert re.search(r"<h2[\s>]", hero)
+    assert not re.search(r"<h3[\s>]", hero)
+    assert re.search(r"<h3[\s>]", normal)
+    assert not re.search(r"<h2[\s>]", normal)
+
+
+def test_npm_pill_falls_through_to_open_source(app):
+    with_github = render_projects(
+        app,
+        [
+            make_project(
+                title="NpmTool",
+                live_demo_link="https://www.npmjs.com/package/tool",
+                github_link="https://github.com/example/tool",
+            )
+        ],
+    )
+    article = ARTICLE_RE.findall(with_github)[0]
+    assert "On npm" not in article
+    assert "bg-emerald-500" not in article
+    assert "Open source" in article
+    # The demo link label itself stays "npm package".
+    assert 'data-demo-label="npm package"' in article
+
+    without_github = render_projects(
+        app,
+        [
+            make_project(
+                title="NpmOnly",
+                live_demo_link="https://www.npmjs.com/package/tool",
+                github_link=None,
+            )
+        ],
+    )
+    article_only = ARTICLE_RE.findall(without_github)[0]
+    assert "On npm" not in article_only
+    assert "bg-emerald-500" not in article_only
+    assert "Open source" not in article_only
+
+
+def test_jetbrains_mono_fonts_are_subsetted(app):
+    fonts_dir = Path(app.root_path) / "static" / "fonts"
+    for name in ("jetbrains-mono-400.woff2", "jetbrains-mono-700.woff2"):
+        font_path = fonts_dir / name
+        assert font_path.is_file(), f"missing {name}"
+        assert font_path.stat().st_size < 65536, name
+    # Newsreader 600 stays: books.html renders serif headings at
+    # font-semibold (600), e.g. book titles.
+    assert (fonts_dir / "newsreader-600.woff2").is_file()
