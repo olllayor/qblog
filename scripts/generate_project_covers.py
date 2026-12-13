@@ -399,20 +399,27 @@ def cover_qblog(w, h, detail="full"):
     ct += 14
     ch = y1 - ct
     x = x0 + 90
-    d.text(
-        (x, ct + int(ch * (0.13 if hero else 0.16))),
-        "hey! i'm ollayor",
-        font=serif_bold(76 if hero else 92),
-        fill=TEXT,
-        anchor="lm",
-    )
-    if not xs:
+    headline_lines = ["Thoughts on design,", "technology & life."]
+    head_size = 58 if hero else 84
+    f_head = serif_bold(head_size)
+    head_y0 = ct + int(ch * (0.09 if hero else 0.12))
+    head_pitch = int(head_size * 1.18)
+    for i, line in enumerate(headline_lines):
         d.text(
-            (x, ct + int(ch * (0.27 if hero else 0.31))),
-            "i break things, fix them, then break them better.",
+            (x, head_y0 + i * head_pitch),
+            line,
+            font=f_head,
+            fill=TEXT,
+            anchor="lm",
+        )
+    if not xs:
+        sub = "A collection of essays and observations on the things that matter."
+        d.text(
+            (x, head_y0 + head_pitch + (52 if hero else 72)),
+            sub,
             font=fit_font(
                 d,
-                "i break things, fix them, then break them better.",
+                sub,
                 lambda s: sans(s),
                 (x1 - 90) - x,
                 34 if hero else 38,
@@ -426,7 +433,7 @@ def cover_qblog(w, h, detail="full"):
     ]
     row_h = 84 if hero else 96
     gap = max(24, int(ch * (0.045 if hero else 0.06)))
-    ry = ct + int(ch * (0.40 if hero else 0.46))
+    ry = ct + int(ch * (0.44 if hero else 0.46))
     for title, date in rows:
         f = fit_font(
             d,
