@@ -12,7 +12,7 @@
 {% set _focus_slug = (focus_project.title | slugify) if focus_project else '' %}
 {% set _focus_detail = PROJECT_DETAILS.get(_focus_slug) if _focus_slug else none %}
 {% if focus_project and _focus_detail %}
-	{% set page_title = _focus_detail.tagline ~ ' — Ollayor Maxammadnabiyev' %}
+	{% set page_title = _focus_detail.tagline ~ ' · Ollayor' %}
 	{% set page_description = (_focus_detail.claim ~ ' ' ~ _focus_detail.why) | truncate(160) %}
 {% elif focus_project %}
 	{% set _fallback_claim = ((focus_project.description or '').split('.')[0] | trim | truncate(60)) %}
@@ -32,7 +32,7 @@
 {% else %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
 	{% for _p in _og_candidates %}
-	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/') %}{% set page_image_ns.url = url_for('static', filename=_p.image_url[8:], _external=True) %}{% if _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.alt = _p.title ~ ' project cover' %}{% endif %}{% endif %}
+	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/') %}{% set page_image_ns.url = request.url_root.rstrip('/') + static_versioned(_p.image_url[8:]) %}{% if _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.alt = _p.title ~ ' project cover' %}{% endif %}{% endif %}
 {% endfor %}
 {% endif %}
 {% set page_image = page_image_ns.url %}
@@ -67,6 +67,8 @@
 					data-title="{{ project.title }}"
 					data-description="{{ project.description or '' }}"
 					data-why="{{ (PROJECT_DETAILS.get(project.title | slugify) or {}).get('why', '') }}"
+					data-claim="{{ (PROJECT_DETAILS.get(project.title | slugify) or {}).get('claim', '') }}"
+					data-evidence="{{ (PROJECT_DETAILS.get(project.title | slugify) or {}).get('evidence', '') }}"
 					data-image="{{ std_md_url if is_local_cover else (project.image_url or '') }}"
 					data-github="{{ gh }}"
 					data-github-label="{{ github_btn_label }}"
@@ -145,7 +147,7 @@
 						<{{ title_tag }}
 							class="font-serif {% if wide %}text-3xl md:text-4xl{% else %}text-2xl md:text-[1.7rem]{% endif %} font-bold leading-tight inline-flex items-start gap-1"
 						>
-							<span>{{ project.title }}</span>
+							<a class="project-title-link relative z-10" href="{{ url_for('project_detail', slug=project.title | slugify) }}">{{ project.title }}</a>
 							<span aria-hidden="true"
 								>{{ icon('arrow-right', 'w-5 h-5 mt-1 shrink-0 text-gray-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-gray-900 dark:group-hover:text-white') }}</span
 							>
@@ -247,23 +249,23 @@
 
 {% block head_extra %}
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ static_versioned('fonts/newsreader-700.woff2') }}" />
-{% set preload_ns = namespace(project=none) %}
 {% if focus_project %}
-	{% set preload_ns.project = focus_project %}
+{% if focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
+<link rel="preload" as="image" fetchpriority="high" href="{{ static_versioned(focus_project.image_url[8:].replace('.webp', '-md.webp')) }}" />
+{% endif %}
 {% else %}
+{% set preload_ns = namespace(project=none) %}
 	{% for _p in projects or [] %}
 		{% if not preload_ns.project and _p.is_featured %}{% set preload_ns.project = _p %}{% endif %}
 	{% endfor %}
 	{% if not preload_ns.project and projects %}{% set preload_ns.project = (projects or [])[0] %}{% endif %}
-{% endif %}
 {% if preload_ns.project and preload_ns.project.image_url and preload_ns.project.image_url.startswith('/static/projects/') %}
 {% set _preload_rel = preload_ns.project.image_url[8:] %}
 {% if preload_ns.project.image_url | has_hero_variant %}
 <link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" imagesrcset="{{ static_versioned(_preload_rel.replace('.webp', '-hero-md.webp')) }} 896w, {{ static_versioned(_preload_rel.replace('.webp', '-hero.webp')) }} 1600w" imagesizes="(max-width: 767px) 100vw, 896px" href="{{ static_versioned(_preload_rel.replace('.webp', '-hero-md.webp')) }}" />
-{% elif focus_project %}
-<link rel="preload" as="image" media="(min-width: 768px)" imagesrcset="{{ static_versioned(_preload_rel.replace('.webp', '-xs.webp')) }} 448w, {{ static_versioned(_preload_rel.replace('.webp', '-sm.webp')) }} 828w, {{ static_versioned(_preload_rel.replace('.webp', '-md.webp')) }} 1024w, {{ static_versioned(_preload_rel) }} 1600w" imagesizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px" href="{{ static_versioned(_preload_rel.replace('.webp', '-md.webp')) }}" />
 {% endif %}
 <link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ static_versioned(_preload_rel.replace('.webp', '-xs.webp')) }} 448w, {{ static_versioned(_preload_rel.replace('.webp', '-sm.webp')) }} 828w, {{ static_versioned(_preload_rel.replace('.webp', '-md.webp')) }} 1024w, {{ static_versioned(_preload_rel) }} 1600w" imagesizes="(max-width: 767px) 100vw, 448px" href="{{ static_versioned(_preload_rel.replace('.webp', '-xs.webp')) }}" />
+{% endif %}
 {% endif %}
 {% if not focus_project %}
 {% set ld_ns = namespace(items=[]) %}
@@ -388,24 +390,15 @@
 		{% if project.date_added.year not in group_ns.years %}{% set _ = group_ns.years.append(project.date_added.year) %}{% endif %}
 	{% endif %}
 {% endfor %}
-		<main id="main-content" data-initial-slug="{{ initial_slug or '' }}" class="w-full max-w-4xl mx-auto px-6 flex-grow py-12">
+		<main id="main-content" class="w-full max-w-4xl mx-auto px-6 flex-grow py-12">
 			<section class="mb-10">
 				<div class="reveal" style="--i: 0">
 					<h1
 						class="font-serif text-5xl md:text-7xl font-bold tracking-tight leading-[1.05] mb-4"
 					>
-						Projects
+						{% if focus_project %}{{ focus_project.title }}{% else %}Projects{% endif %}
 					</h1>
 				</div>
-				<div class="reveal" style="--i: 1">
-					<p class="text-lg text-gray-700 dark:text-gray-300 max-w-xl leading-relaxed">
-						Shipped products and experiments — from a CLI with 1,000+ downloads to a classroom inside Telegram.
-					</p>
-					<p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
-						{{ projects | length }} project{% if projects | length != 1 %}s{% endif %}{% if ns.featured %} · {{ ns.featured }} featured{% endif %}{% if ns.year_min %}{% if ns.year_min != ns.year_max %} · {{ ns.year_min }}—{{ ns.year_max }}{% else %} · {{ ns.year_min }}{% endif %}{% endif %}
-					</p>
-				</div>
-			</section>
 			{% if focus_project %}
 			{% set _focus_techs = [] %}
 			{% for _tech in focus_project.technologies or [] %}
@@ -416,38 +409,68 @@
 			{% set _focus_demo_label = 'npm package' if 'npmjs.com' in _focus_dm else ('Open in Telegram' if 't.me' in _focus_dm else ('Launch post' if 'x.com' in _focus_dm or 'twitter.com' in _focus_dm else ('Live site' if 'ollayor.uz' in _focus_dm else 'Live demo'))) %}
 			{% set _focus_github_label = 'GitHub repository for ' ~ focus_project.title if 'github.com' in _focus_gh else 'Repository for ' ~ focus_project.title %}
 			{% set _focus_github_btn_label = 'GitHub' if 'github.com' in _focus_gh else 'Repository' %}
-			<section class="reveal mb-12" style="--i: 2">
-				<p class="text-sm text-gray-500 dark:text-gray-400 mb-3">Project detail</p>
-				<h2 class="font-serif text-3xl md:text-4xl font-bold tracking-tight leading-tight mb-4">{{ focus_project.title }}</h2>
-				{% if _focus_claim_text %}
-					<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">{{ _focus_claim_text }}</p>
-				{% endif %}
-				{% if _focus_why_text %}
-					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ _focus_why_text }}</p>
-				{% endif %}
-				{% if _focus_techs %}
-					<div class="flex flex-wrap gap-2 mt-5">
-					{% for _tech in _focus_techs %}
-						<span class="inline-flex items-center text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10">{{ _tech }}</span>
-					{% endfor %}
-					</div>
-				{% endif %}
-				{% if _focus_evidence_text %}
-					<p class="text-sm text-gray-500 dark:text-gray-400 mt-4">{{ _focus_evidence_text }}</p>
-				{% endif %}
-				{% if _focus_gh or _focus_dm %}
-					<div class="flex flex-wrap items-center gap-3 mt-4">
-					{% if _focus_gh %}
-						<a href="{{ _focus_gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _focus_github_label }}" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white">{{ icon('github', 'w-4 h-4') }}<span>{{ _focus_github_btn_label }}</span></a>
+			{% set _focus_is_local_cover = focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
+			{% set _focus_local_rel = focus_project.image_url[8:] if _focus_is_local_cover else '' %}
+			{% set _focus_std_url = static_versioned(_focus_local_rel) if _focus_is_local_cover else '' %}
+			{% set _focus_std_xs_url = static_versioned(_focus_local_rel.replace('.webp', '-xs.webp')) if _focus_is_local_cover else '' %}
+			{% set _focus_std_sm_url = static_versioned(_focus_local_rel.replace('.webp', '-sm.webp')) if _focus_is_local_cover else '' %}
+			{% set _focus_std_md_url = static_versioned(_focus_local_rel.replace('.webp', '-md.webp')) if _focus_is_local_cover else '' %}
+			{% set _hero_slug = (projects[hero_ns.index].title | slugify) if hero_ns.index >= 0 and projects else '' %}
+				<div class="reveal" style="--i: 1">
+					{% if _focus_claim_text %}
+						<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">{{ _focus_claim_text }}</p>
 					{% endif %}
-					{% if _focus_dm %}
-						<a href="{{ _focus_dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _focus_demo_label }} for {{ focus_project.title }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"><span>{{ _focus_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
+					{% if _focus_why_text %}
+						<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ _focus_why_text }}</p>
 					{% endif %}
-					</div>
-				{% endif %}
-			</section>
+					{% if _focus_is_local_cover %}
+						<figure class="mt-6 aspect-[16/10] w-full max-w-2xl overflow-hidden rounded-2xl">
+							<img
+								src="{{ _focus_std_url }}"
+								srcset="{{ _focus_std_xs_url }} 448w, {{ _focus_std_sm_url }} 828w, {{ _focus_std_md_url }} 1024w, {{ _focus_std_url }} 1600w"
+								sizes="(max-width: 767px) 100vw, 672px"
+								alt="{{ focus_project.title }} project cover"
+								width="800"
+								height="500"
+								loading="{{ 'eager' if _focus_slug == _hero_slug else 'lazy' }}"
+								decoding="async"
+								class="h-full w-full object-cover"
+								onerror="this.remove()"
+							/>
+						</figure>
+					{% endif %}
+					{% if _focus_techs %}
+						<div class="flex flex-wrap gap-2 mt-5">
+						{% for _tech in _focus_techs %}
+							<span class="inline-flex items-center text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10">{{ _tech }}</span>
+						{% endfor %}
+						</div>
+					{% endif %}
+					{% if _focus_evidence_text %}
+						<p class="text-sm text-gray-500 dark:text-gray-400 mt-4">{{ _focus_evidence_text }}</p>
+					{% endif %}
+					{% if _focus_gh or _focus_dm %}
+						<div class="flex flex-wrap items-center gap-3 mt-4">
+						{% if _focus_gh %}
+							<a href="{{ _focus_gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _focus_github_label }}" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white">{{ icon('github', 'w-4 h-4') }}<span>{{ _focus_github_btn_label }}</span></a>
+						{% endif %}
+						{% if _focus_dm %}
+							<a href="{{ _focus_dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _focus_demo_label }} for {{ focus_project.title }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"><span>{{ _focus_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
+						{% endif %}
+						</div>
+					{% endif %}
+				</div>
+			{% else %}
+				<div class="reveal" style="--i: 1">
+					<p class="text-lg text-gray-700 dark:text-gray-300 max-w-xl leading-relaxed">
+						Shipped products and experiments — from a CLI with 1,000+ downloads to a classroom inside Telegram.
+					</p>
+					<p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
+						{{ projects | length }} project{% if projects | length != 1 %}s{% endif %}{% if ns.featured %} · {{ ns.featured }} featured{% endif %}{% if ns.year_min %}{% if ns.year_min != ns.year_max %} · {{ ns.year_min }}—{{ ns.year_max }}{% else %} · {{ ns.year_min }}{% endif %}{% endif %}
+					</p>
+				</div>
 			{% endif %}
-
+			</section>
 			{% if projects %}
 			{% set first_image_project = (projects | selectattr('image_url') | first) %}
 			{% if hero_ns.index >= 0 %}
@@ -549,7 +572,6 @@
 				>
 					<img
 						id="project-dialog-image"
-						src=""
 						alt=""
 						width="800"
 						height="500"
@@ -571,10 +593,15 @@
 						class="font-serif text-3xl font-bold leading-tight mb-3"
 					></h2>
 					<p
+						id="project-dialog-claim"
+						class="text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4"
+					></p>
+					<p id="project-dialog-why" class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6"></p>
+					<p
 						id="project-dialog-description"
 						class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6"
 					></p>
-					<p id="project-dialog-why" class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6"></p>
+					<p id="project-dialog-evidence" class="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6"></p>
 					<div id="project-dialog-technologies" class="flex flex-wrap gap-2 mb-6"></div>
 					<div class="flex flex-wrap items-center gap-3 mb-6">
 						<a
@@ -641,8 +668,10 @@
 				var dialogImageWrap = document.getElementById('project-dialog-image-wrap');
 				var dialogImage = document.getElementById('project-dialog-image');
 				var dialogTitle = document.getElementById('project-dialog-title');
+				var dialogClaim = document.getElementById('project-dialog-claim');
 				var dialogDescription = document.getElementById('project-dialog-description');
 				var dialogWhy = document.getElementById('project-dialog-why');
+				var dialogEvidence = document.getElementById('project-dialog-evidence');
 				var dialogFeatured = document.getElementById('project-dialog-featured');
 				var dialogDate = document.getElementById('project-dialog-date');
 				var dialogTechnologies = document.getElementById('project-dialog-technologies');
@@ -654,6 +683,7 @@
 				var dialogNav = document.getElementById('project-dialog-nav');
 				var current = 0;
 				var suppressClose = false;
+				// Deep-link initial entry: ownsEntry=false, history.state is null.
 				var ownsEntry = false;
 
 				if (total < 2 && dialogNav) dialogNav.style.display = 'none';
@@ -687,16 +717,18 @@
 					ensureDialogOpen();
 				}
 
-				function navigateToProject(index) {
+				function navigateToProject(index, source) {
 					if (!total) return;
-					var wasOpen = dialog.open;
+					var wasOpen = dialog.open || source === 'nav';
 					showProject(index);
 					var slug = slugForIndex(current);
 					if (!slug) return;
+					var slugUrl = '/projects/' + slug;
 					if (wasOpen) {
-						history.replaceState({ dialog: slug }, '', '/projects/' + slug);
+						history.pushState({ dialog: slug, owns: false }, '', slugUrl);
+						ownsEntry = false;
 					} else {
-						history.pushState({ dialog: slug }, '', '/projects/' + slug);
+						history.pushState({ dialog: slug, owns: true }, '', slugUrl);
 						ownsEntry = true;
 					}
 				}
@@ -710,11 +742,17 @@
 					if (data.image) {
 						dialogImage.src = data.image;
 						dialogImage.alt = data.title ? data.title + ' project preview' : '';
+					} else {
+						dialogImage.removeAttribute('src');
 					}
 					dialogTitle.textContent = data.title || '';
-					dialogDescription.textContent = data.description || '';
+					dialogClaim.textContent = data.claim || data.description || '';
+					dialogClaim.style.display = dialogClaim.textContent ? '' : 'none';
 					dialogWhy.textContent = data.why || '';
 					dialogWhy.style.display = data.why ? '' : 'none';
+					dialogDescription.textContent = data.description || '';
+					dialogEvidence.textContent = data.evidence || '';
+					dialogEvidence.style.display = data.evidence ? '' : 'none';
 					dialogFeatured.style.display = data.featured === 'true' ? '' : 'none';
 					dialogDate.textContent = data.date ? 'Shipped ' + data.date : '';
 					dialogDate.style.display = data.date ? '' : 'none';
@@ -750,9 +788,18 @@
 				cards.forEach(function (card) {
 					card.querySelectorAll('.project-open').forEach(function (button) {
 						button.addEventListener('click', function () {
-							navigateToProject(parseInt(card.dataset.index, 10));
+							navigateToProject(parseInt(card.dataset.index, 10), 'closed');
 						});
 					});
+				});
+
+				document.addEventListener('click', function (event) {
+					var link = event.target.closest ? event.target.closest('.project-title-link') : null;
+					if (!link) return;
+					var card = link.closest('.project-card');
+					if (!card) return;
+					event.preventDefault();
+					navigateToProject(parseInt(card.dataset.index, 10), 'closed');
 				});
 
 				document.querySelectorAll('.tech-more-btn').forEach(function (btn) {
@@ -777,12 +824,12 @@
 				document
 					.getElementById('project-dialog-prev')
 					.addEventListener('click', function () {
-						navigateToProject(current - 1);
+						navigateToProject(current - 1, 'nav');
 					});
 				document
 					.getElementById('project-dialog-next')
 					.addEventListener('click', function () {
-						navigateToProject(current + 1);
+						navigateToProject(current + 1, 'nav');
 					});
 				dialog.addEventListener('click', function (event) {
 					if (event.target === dialog) dialog.close();
@@ -790,11 +837,11 @@
 				dialog.addEventListener('keydown', function (event) {
 					if (event.key === 'ArrowRight') {
 						event.preventDefault();
-						navigateToProject(current + 1);
+						navigateToProject(current + 1, 'nav');
 					}
 					if (event.key === 'ArrowLeft') {
 						event.preventDefault();
-						navigateToProject(current - 1);
+						navigateToProject(current - 1, 'nav');
 					}
 				});
 				dialog.addEventListener('close', function () {
@@ -805,6 +852,7 @@
 					}
 					if (ownsEntry && history.state && history.state.dialog) {
 						history.back();
+						ownsEntry = false;
 						return;
 					}
 					if (location.pathname.indexOf('/projects/') === 0) {
@@ -819,7 +867,7 @@
 					var idx = slug ? indexForSlug(slug) : -1;
 					if (idx >= 0) {
 						showProject(idx);
-						ownsEntry = ownsEntry && !!(history.state && history.state.dialog);
+						ownsEntry = !!(history.state && history.state.owns);
 						return;
 					}
 					if (dialog.open) {
@@ -828,15 +876,6 @@
 					}
 					ownsEntry = false;
 				});
-				/* Open the project named by a /projects/<slug> deep link, no push. */
-				(function () {
-					if (!total) return;
-					var host = document.querySelector('[data-initial-slug]');
-					var initialSlug = host ? host.dataset.initialSlug || '' : '';
-					var idx = indexForSlug(initialSlug);
-					if (idx >= 0) { showProject(idx); ownsEntry = false; }
-				})();
-
 				/* Scroll reveal */
 				var revealEls = document.querySelectorAll('.reveal');
 				try {

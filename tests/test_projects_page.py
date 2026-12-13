@@ -3,6 +3,7 @@
 import json
 import re
 from datetime import datetime
+from html import unescape
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -426,6 +427,7 @@ def test_og_image_and_hero_variant_for_local_cover(app):
     html = render_projects(app, projects)
     og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
     assert og and "/static/projects/aicom.webp" in og.group(1)
+    assert "?v=" in og.group(1)
     articles = ARTICLE_RE.findall(html)
     hero = next(a for a in articles if "CoverHero" in a)
     assert "/static/projects/aicom-hero.webp" in hero
@@ -715,7 +717,7 @@ def test_aiogram_alias_lowercase_chip(app):
     assert "Aiogram" not in article
 
 
-def test_data_slug_and_initial_slug_attributes(app):
+def test_data_slug_attributes_no_auto_open_hook(app):
     projects = [
         make_project(title="xCall Pro!", is_featured=True),
         make_project(title="Alpha Project"),
@@ -723,10 +725,12 @@ def test_data_slug_and_initial_slug_attributes(app):
     html = render_projects(app, projects)
     assert 'data-slug="xcall-pro"' in html
     assert 'data-slug="alpha-project"' in html
-    assert 'data-initial-slug=""' in html
+    assert "data-initial-slug" not in html
+    assert "initialSlug" not in html
 
     html_detail = render_projects(app, projects, initial_slug="alpha-project")
-    assert 'data-initial-slug="alpha-project"' in html_detail
+    assert "data-initial-slug" not in html_detail
+    assert "initialSlug" not in html_detail
 
 
 def test_description_outside_open_overlay(app):
@@ -931,7 +935,7 @@ def test_jetbrains_mono_fonts_are_subsetted(app):
     assert (fonts_dir / "newsreader-600.woff2").is_file()
 
 
-def test_focus_block_known_slug_only_with_focus(app):
+def test_focus_detail_merged_into_hero_known_slug(app):
     focus = make_project(
         title="aicom",
         description="DB description that detail copy replaces.",
@@ -949,16 +953,14 @@ def test_focus_block_known_slug_only_with_focus(app):
         focus_project=focus,
         request_path="/projects/aicom",
     )
-    assert (
-        "<title>aicom — automated commit messages — "
-        "Ollayor Maxammadnabiyev</title>" in html
-    )
+    assert "<title>aicom — automated commit messages · Ollayor</title>" in html
     assert "Commit messages without thinking about them." in html
+    assert "Project detail" not in html
 
-    section = html.split("Project detail", 1)[1].split(
+    section = html.split('id="main-content"', 1)[1].split(
         '<div class="grid grid-cols-1', 1
     )[0]
-    assert ">aicom</h2>" in section
+    assert re.search(r"<h1[^>]*>\s*aicom\s*</h1>", section, re.S)
     assert "Losing flow to hand-written commit messages killed momentum" in section
     # All stack chips render in the focus block, not just the card's first 3.
     for tech in ("Python", "PostgreSQL", "Redis", "Docker"):
@@ -966,6 +968,16 @@ def test_focus_block_known_slug_only_with_focus(app):
     assert "1,000+ downloads on npm" in section
     assert 'href="https://github.com/example/aicom"' in section
     assert 'aria-label="npm package for aicom"' in section
+    # Focus cover figure sits in the top (hero) section; focus is the hero
+    # project here, so it loads eager.
+    figure_img = re.search(r'<img[^>]*alt="aicom project cover"[^>]*>', section, re.S)
+    assert figure_img is not None
+    assert 'loading="eager"' in figure_img.group(0)
+    assert 'width="800"' in figure_img.group(0)
+    assert 'height="500"' in figure_img.group(0)
+    for candidate in ("aicom-xs", "aicom-sm", "aicom-md"):
+        assert f"/static/projects/{candidate}.webp?v=" in figure_img.group(0)
+    assert "/static/projects/aicom.webp?v=" in figure_img.group(0)
 
     scripts = re.findall(
         r'<script type="application/ld\+json">(.*?)</script>', html, re.S
@@ -973,9 +985,7 @@ def test_focus_block_known_slug_only_with_focus(app):
     assert len(scripts) == 1
     graph = json.loads(scripts[0])["@graph"]
     assert [node["@type"] for node in graph] == ["WebPage", "SoftwareApplication"]
-    assert graph[0]["name"] == (
-        "aicom — automated commit messages — Ollayor Maxammadnabiyev"
-    )
+    assert graph[0]["name"] == "aicom — automated commit messages · Ollayor"
     assert graph[0]["url"] == "http://localhost/projects/aicom"
     assert graph[1]["name"] == "aicom"
     assert graph[1]["description"].startswith(
@@ -1012,7 +1022,7 @@ def test_focus_block_qblog_uses_essay_count(app):
         request_path="/projects/qblog",
         essay_count=13,
     )
-    assert "qblog — blog &amp; projects — Ollayor Maxammadnabiyev" in html
+    assert "qblog — blog &amp; projects · Ollayor" in html
     assert "This website — blog, projects, and notes in one place." in html
     assert "13 essays published so far" in html
 
@@ -1042,7 +1052,7 @@ def test_data_why_known_unknown_and_dialog_element(app):
     assert "dialogWhy.textContent = data.why" in html
 
 
-def test_focus_og_versioned_and_preload_resolves_focus_xcall(app):
+def test_focus_og_versioned_and_preload_is_focus_md_only(app):
     hero = make_project(
         title="aicom",
         image_url="/static/projects/aicom.webp",
@@ -1068,13 +1078,16 @@ def test_focus_og_versioned_and_preload_resolves_focus_xcall(app):
     head = html.split("<body", 1)[0]
     preloads = re.findall(r'<link rel="preload" as="image"[^>]*>', head)
     joined = " ".join(preloads)
-    assert "xcall-hero-md.webp?v=" in joined
-    assert "xcall-xs.webp?v=" in joined
+    # Slug routes preload only the focus -md cover: one high-priority link,
+    # no srcset, and no list-hero (aicom-hero) preload.
+    assert len(preloads) == 1
+    assert 'href="/static/projects/xcall-md.webp?v=' in preloads[0]
+    assert 'fetchpriority="high"' in preloads[0]
+    assert "imagesrcset" not in preloads[0]
     assert "aicom" not in joined
-    assert any(
-        'media="(min-width: 768px)"' in tag and "xcall-hero-md" in tag
-        for tag in preloads
-    )
+    assert "-hero" not in joined
+    # The preloaded file is actually used on the page (card data-image).
+    assert 'data-image="/static/projects/xcall-md.webp?v=' in html
 
 
 def test_history_js_navigate_structure_light(app):
@@ -1082,23 +1095,43 @@ def test_history_js_navigate_structure_light(app):
     # real browser, which this suite does not drive.
     html = render_projects(app, [make_project(title="One"), make_project(title="Two")])
     nav = re.search(
-        r"function navigateToProject\(index\) \{(.*?)function renderProject",
+        r"function navigateToProject\(index, source\) \{(.*?)function renderProject",
         html,
         re.S,
     )
     assert nav is not None
     body = nav.group(1)
-    assert "var wasOpen = dialog.open;" in body
-    assert "if (wasOpen)" in body
-    assert body.count("history.pushState") == 1
-    assert body.count("history.replaceState") == 1
-    assert html.count("history.pushState") == 1
-    assert "history.back()" in html
-    pop = re.search(
-        r"addEventListener\('popstate'.*?(?=Open the project named)", html, re.S
+    assert "var wasOpen = dialog.open || source === 'nav';" in body
+    assert "history.pushState({ dialog: slug, owns: false }, '', slugUrl)" in body
+    assert "history.pushState({ dialog: slug, owns: true }, '', slugUrl)" in body
+    assert "ownsEntry = false;" in body
+    assert "ownsEntry = true;" in body
+    assert "replaceState" not in body
+    assert html.count("history.pushState") == 2
+    # Close: owned entries go back; otherwise the slug entry converts to
+    # /projects in place.
+    close = re.search(
+        r"addEventListener\('close'.*?(?=window\.addEventListener\('popstate')",
+        html,
+        re.S,
     )
+    assert close is not None
+    assert "suppressClose = false;" in close.group(0)
+    assert "history.back()" in close.group(0)
+    assert "history.replaceState({}, '', '/projects')" in close.group(0)
+    # Popstate: matched slug reopens with owns taken from entry state.
+    pop = re.search(r"addEventListener\('popstate'.*?(?=Scroll reveal)", html, re.S)
     assert pop is not None
+    assert "ownsEntry = !!(history.state && history.state.owns);" in pop.group(0)
     assert "suppressClose = true;" in pop.group(0)
+    # Title links are intercepted and navigated as closed-source opens.
+    assert "event.target.closest('.project-title-link')" in html
+    assert "event.preventDefault();" in html
+    assert html.count(", 'closed')") == 2
+    assert html.count(", 'nav')") == 4
+    # No auto-open on deep links.
+    assert "data-initial-slug" not in html
+    assert "initialSlug" not in html
 
 
 def test_reveal_fallback_conditional_and_scrollbar_gutter(app):
@@ -1113,10 +1146,187 @@ def test_reveal_fallback_conditional_and_scrollbar_gutter(app):
     assert body and "[scrollbar-gutter:stable]" in body.group(1)
 
 
-def test_404_robots_meta_via_client(app, client, monkeypatch):
+def test_404_noindex_and_homepage_link_via_client(app, client, monkeypatch):
     from projects import Project
 
     monkeypatch.setattr(Project, "get_visible_projects", staticmethod(list))
     response = client.get("/projects/nope")
     assert response.status_code == 404
-    assert '<meta name="robots" content="noindex" />' in response.get_data(as_text=True)
+    text = response.get_data(as_text=True)
+    assert '<meta name="robots" content="noindex" />' in text
+    assert re.search(r'<a href="/"[^>]*>Back to homepage</a>', text)
+    assert "underline" in text
+
+
+def test_slug_page_h1_focus_title_no_auto_open_lazy_figure_when_not_hero(app):
+    hero = make_project(
+        title="aicom",
+        image_url="/static/projects/aicom.webp",
+        is_featured=True,
+    )
+    focus = make_project(
+        title="xCall",
+        description="DB description.",
+        image_url="/static/projects/xcall.webp",
+        technologies=["WebRTC"],
+        github_link="https://github.com/example/xcall",
+    )
+    html = render_projects(
+        app,
+        [hero, focus],
+        initial_slug="xcall",
+        focus_project=focus,
+        request_path="/projects/xcall",
+    )
+    main = html.split('id="main-content"', 1)[1]
+    assert re.search(r"<h1[^>]*>\s*xCall\s*</h1>", main, re.S)
+    assert not re.search(r"<h1[^>]*>\s*Projects\s*</h1>", main, re.S)
+    assert "data-initial-slug" not in html
+    assert "initialSlug" not in html
+    assert "Project detail" not in html
+    assert "A random stranger, an instant video call." in main
+    assert "Live at xcall.ollayor.uz" in main
+    figure_img = re.search(r'<img[^>]*alt="xCall project cover"[^>]*>', main, re.S)
+    assert figure_img is not None
+    # Focus is not the hero project here, so the figure loads lazy.
+    assert 'loading="lazy"' in figure_img.group(0)
+    assert 'width="800"' in figure_img.group(0)
+    assert 'height="500"' in figure_img.group(0)
+    for candidate in ("xcall-xs", "xcall-sm", "xcall-md"):
+        assert f"/static/projects/{candidate}.webp?v=" in figure_img.group(0)
+    # Heading order in the slug page body: h1 focus, h2 hero card,
+    # h2 Recent work, h2 CTA.
+    h1_at = main.index("<h1")
+    hero_h2_at = main.index("<h2")
+    recent_at = main.index("Recent work")
+    cta_at = main.index("Want the same for your product?")
+    assert h1_at < hero_h2_at < recent_at < cta_at
+
+
+def test_focus_titles_single_em_dash_and_at_most_55_chars(app):
+    cases = [
+        ("aicom", "/static/projects/aicom.webp"),
+        ("qblog", "/static/projects/qblog.webp"),
+        ("xCall", "/static/projects/xcall.webp"),
+        ("porla", "/static/projects/porla.webp"),
+        ("aimerge", "/static/projects/aimerge.webp"),
+    ]
+    for title, image_url in cases:
+        focus = make_project(
+            title=title, description="DB description.", image_url=image_url
+        )
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        html = render_projects(
+            app,
+            [focus],
+            initial_slug=slug,
+            focus_project=focus,
+            request_path=f"/projects/{slug}",
+            essay_count=3,
+        )
+        title_match = re.search(r"<title>(.*?)</title>", html, re.S)
+        assert title_match is not None
+        page_title = unescape(title_match.group(1))
+        assert len(page_title) <= 55, page_title
+        assert page_title.count(" — ") == 1, page_title
+        assert page_title.endswith(" · Ollayor"), page_title
+        og_title = re.search(r'property="og:title" content="([^"]+)"', html)
+        assert og_title and unescape(og_title.group(1)) == page_title
+        twitter_title = re.search(r'name="twitter:title" content="([^"]+)"', html)
+        assert twitter_title and unescape(twitter_title.group(1)) == page_title
+        scripts = re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', html, re.S
+        )
+        graph = json.loads(scripts[0])["@graph"]
+        assert graph[0]["name"] == page_title
+
+    plain = render_projects(app, [make_project(title="aicom")])
+    assert "<title>Projects - Ollayor Maxammadnabiyev</title>" in plain
+
+
+def test_card_title_links_href_inside_heading(app):
+    projects = [
+        make_project(title="HeroTitle", is_featured=True),
+        make_project(title="NormalTitle", date_added=datetime(2026, 6, 1)),
+    ]
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    hero = next(a for a in articles if "HeroTitle" in a)
+    normal = next(a for a in articles if "NormalTitle" in a)
+    hero_heading = re.search(r"<h2[^>]*>(.*?)</h2>", hero, re.S)
+    assert hero_heading is not None
+    assert '<a class="project-title-link' in hero_heading.group(1).split(">", 1)[
+        0
+    ] or 'class="project-title-link' in hero_heading.group(1)
+    assert 'href="/projects/herotitle"' in hero_heading.group(1)
+    assert ">HeroTitle</a>" in hero_heading.group(1)
+    # Decorative arrow sibling stays aria-hidden after the link.
+    assert 'aria-hidden="true"' in hero_heading.group(1).split("</a>", 1)[1]
+    normal_heading = re.search(r"<h3[^>]*>(.*?)</h3>", normal, re.S)
+    assert normal_heading is not None
+    assert 'class="project-title-link' in normal_heading.group(1)
+    assert 'href="/projects/normaltitle"' in normal_heading.group(1)
+    assert ">NormalTitle</a>" in normal_heading.group(1)
+
+
+def test_dialog_claim_evidence_data_attrs_and_elements(app):
+    known = make_project(title="aicom", image_url="/static/projects/aicom.webp")
+    unknown = make_project(title="Alpha Project")
+    html = render_projects(app, [known, unknown])
+    articles = ARTICLE_RE.findall(html)
+    known_article = next(a for a in articles if 'data-slug="aicom"' in a)
+    unknown_article = next(a for a in articles if 'data-slug="alpha-project"' in a)
+    assert 'data-claim="Commit messages without thinking about them."' in known_article
+    assert 'data-evidence="1,000+ downloads on npm"' in known_article
+    assert 'data-claim=""' in unknown_article
+    assert 'data-evidence=""' in unknown_article
+
+    dialog = html.split('id="project-dialog"', 1)[1]
+    for element_id in (
+        "project-dialog-claim",
+        "project-dialog-why",
+        "project-dialog-description",
+        "project-dialog-evidence",
+    ):
+        assert f'id="{element_id}"' in dialog
+    assert dialog.index("project-dialog-claim") < dialog.index("project-dialog-why")
+    assert dialog.index("project-dialog-why") < dialog.index(
+        "project-dialog-description"
+    )
+    assert dialog.index("project-dialog-description") < dialog.index(
+        "project-dialog-evidence"
+    )
+    assert "dialogClaim.textContent = data.claim || data.description" in html
+    assert "dialogEvidence.textContent = data.evidence || ''" in html
+    assert "dialogEvidence.style.display = data.evidence ? '' : 'none'" in html
+    # Dialog image carries no src until JS sets one.
+    dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
+    assert dialog_img is not None
+    assert "src=" not in dialog_img.group(0)
+    assert "dialogImage.removeAttribute('src')" in html
+
+
+def test_sitemap_project_image_entries_contain_cover_locs(app):
+    from sitemap_generator import generate_sitemap
+
+    projects = [
+        make_project(
+            title="aicom", image_url="/static/projects/aicom.webp", is_featured=True
+        ),
+        make_project(title="porla", image_url="/static/projects/porla.webp"),
+        make_project(title="ExtProj", image_url="https://example.com/ext.webp"),
+        make_project(title="NoImgProj", image_url=None),
+    ]
+    with app.test_request_context("/"):
+        pages = generate_sitemap(app, articles=[], projects=projects)
+        xml = render_template("sitemap.xml", pages=pages)
+    assert 'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' in xml
+    assert "<image:loc>http://localhost/static/projects/aicom.webp</image:loc>" in xml
+    assert "<image:loc>http://localhost/static/projects/porla.webp</image:loc>" in xml
+    assert xml.count("<image:image>") == 2
+    assert "https://example.com/ext.webp" not in xml
+    by_url = {p["url"]: p.get("image_loc") for p in pages}
+    aicom_page = next(u for u in by_url if u.endswith("/projects/aicom"))
+    ext_page = next(u for u in by_url if u.endswith("/projects/extproj"))
+    assert by_url[aicom_page].endswith("/static/projects/aicom.webp")
+    assert by_url[ext_page] is None

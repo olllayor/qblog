@@ -76,6 +76,12 @@ def generate_sitemap(app, articles=None, projects=None):
                 if date_added is not None and hasattr(date_added, "strftime")
                 else datetime.now().strftime("%Y-%m-%d")
             )
+            image_url = getattr(project, "image_url", None)
+            image_loc = (
+                url_for("static", filename=image_url[8:], _external=True)
+                if image_url and image_url.startswith("/static/")
+                else None
+            )
             pages.append(
                 {
                     "url": url_for(
@@ -86,6 +92,7 @@ def generate_sitemap(app, articles=None, projects=None):
                     "lastmod": lastmod,
                     "changefreq": "monthly",
                     "priority": "0.7",
+                    "image_loc": image_loc,
                 }
             )
 

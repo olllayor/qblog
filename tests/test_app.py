@@ -72,7 +72,10 @@ class TestProjectDetail:
         resp = client.get("/projects/aicom")
         assert resp.status_code == 200
         body = resp.get_data(as_text=True)
-        assert 'data-initial-slug="aicom"' in body
+        # Slug pages render the focus project as the h1 detail page; the
+        # dialog no longer auto-opens from a data-initial-slug hook.
+        assert "data-initial-slug" not in body
+        assert re.search(r"<h1[^>]*>\s*aicom\s*</h1>", body, re.S)
         assert 'data-slug="aicom"' in body
         assert 'data-slug="xcall"' in body
         # 1024w standard rendition candidate for the local cover
