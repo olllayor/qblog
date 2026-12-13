@@ -2167,7 +2167,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "+ feat: conventional format, every time",
+            "+ no editor opens mid-flow",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
@@ -2761,7 +2761,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         ("qblog", "qblog", 1200, 750),
         ("xCall", "xcall", 1244, 716),
         ("porla", "porla", 672, 667),
-        ("aimerge", "aimerge", 927, 626),
+        ("aimerge", "aimerge", 927, 623),
     ]
     import app as app_module
 
@@ -3587,10 +3587,12 @@ def test_no_dimension_fallback_literals_in_template(app):
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     assert "or 800" not in source
     assert "or 500" not in source
-    assert 'width="1024"' not in source
-    assert 'height="640"' not in source
-    # Conditional dims: card/focus imgs only emit width/height when the
-    # local file parses; the dialog img carries neither attribute.
+    # The dialog img is the one deliberate static-dims site (local md
+    # defaults 1024x640; JS overwrites/removes them per project).
+    assert source.count('width="1024"') == 1
+    assert source.count('height="640"') == 1
+    # Conditional dims elsewhere: card/focus imgs only emit width/height
+    # when the local file parses.
     # Card dims are computed once in the macro (single img branch).
     assert source.count("_card_dims[0]") == 1
     assert source.count("_card_w") >= 2
@@ -3604,8 +3606,8 @@ def test_no_dimension_fallback_literals_in_template(app):
     assert "height=" not in img.group(0)
     dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
     assert dialog_img is not None
-    assert "width=" not in dialog_img.group(0)
-    assert "height=" not in dialog_img.group(0)
+    assert 'width="1024"' in dialog_img.group(0)
+    assert 'height="640"' in dialog_img.group(0)
 
 
 def test_focus_section_macros_and_order_loop(app):
@@ -3789,13 +3791,27 @@ def test_focus_section_heading_order_per_slug(app):
                     section.index(f">{heading_by_section[token]}</h2>")
                 )
         assert token_positions == sorted(token_positions), slug
-        # Heading scale unified: every section h2 is text-2xl.
+        # Heading scale by kind: problem/process/highlights/run/outcome
+        # stay text-2xl; stack/constraints/next/learnings drop to text-xl.
         assert (
             '<h2 class="font-serif text-2xl font-bold mb-3">The problem</h2>' in section
         ), slug
-        for tag in re.findall(r"<h2[^>]*>", section):
-            assert "text-2xl" in tag, slug
-            assert "text-xl" not in tag, slug
+        scale_by_heading = {
+            "The problem": "text-2xl",
+            "How it works": "text-2xl",
+            "Highlights": "text-2xl",
+            "Run it": "text-2xl",
+            "Outcome": "text-2xl",
+            "Stack": "text-xl",
+            "Constraints": "text-xl",
+            "What's next": "text-xl",
+            "Learnings": "text-xl",
+        }
+        for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section):
+            expected_scale = scale_by_heading[heading.strip()]
+            other_scale = "text-xl" if expected_scale == "text-2xl" else "text-2xl"
+            assert expected_scale in tag, (slug, heading, tag)
+            assert other_scale not in tag, (slug, heading, tag)
         orders.append(tuple(headings))
     # All five heading orders are distinct.
     assert len(set(orders)) == 5
@@ -4118,9 +4134,9 @@ def test_highlight_variants_per_slug_markers(app):
     assert rows.count("text-rose-400") == 1
     for line in (
         "- hand-written messages at 6pm",
-        "+ feat: conventional format, every time",
-        "+ staged diff in, ready message out",
-        "+ approved by you before it lands",
+        "+ no editor opens mid-flow",
+        "+ free model, zero config beyond the key",
+        "+ staged scope only: what you added, nothing else",
     ):
         assert line in rows, line
 
@@ -4292,9 +4308,9 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
     detail = app_module.PROJECT_DETAILS["aicom"]
     assert detail["diff_lines"] == [
         "- hand-written messages at 6pm",
-        "+ feat: conventional format, every time",
-        "+ staged diff in, ready message out",
-        "+ approved by you before it lands",
+        "+ no editor opens mid-flow",
+        "+ free model, zero config beyond the key",
+        "+ staged scope only: what you added, nothing else",
     ]
     assert "run" not in detail["order"]
     _, section = _slug_focus_html(app, "aicom", "aicom")
@@ -4359,7 +4375,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Nothing lands until you say yes",
+            "text": "Batch mode available (--auto)",
         },
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -4558,7 +4574,7 @@ def test_round25_copy_echoes_disjoint_from_process_and_why():
     assert norm(qblog["highlights"][0]) not in q_others
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["diff_lines"][2] == "+ staged diff in, ready message out"
+    assert aicom["diff_lines"][2] == "+ free model, zero config beyond the key"
     a_others = norm(" ".join([aicom["why"], aicom["problem"], aicom["process"]]))
     assert norm(aicom["diff_lines"][2].lstrip("+ ").strip()) not in a_others
 
@@ -4854,12 +4870,12 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["diff_lines"] == [
         "- hand-written messages at 6pm",
-        "+ feat: conventional format, every time",
-        "+ staged diff in, ready message out",
-        "+ approved by you before it lands",
+        "+ no editor opens mid-flow",
+        "+ free model, zero config beyond the key",
+        "+ staged scope only: what you added, nothing else",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
-    assert "+ approved by you before it lands" in aicom_section
+    assert "+ staged scope only: what you added, nothing else" in aicom_section
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
@@ -4992,11 +5008,11 @@ def test_round27_aimerge_real_crop_dims_and_caption(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (927, 626)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 454)
+        assert image_dims("/static/projects/aimerge-real.webp") == (927, 623)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 452)
         real_image = app.jinja_env.filters["real_image"]
         aimerge = real_image("aimerge")
-        assert aimerge["width"] == 927 and aimerge["height"] == 626
+        assert aimerge["width"] == 927 and aimerge["height"] == 623
         assert " 672w," in aimerge["srcset"]
         assert aimerge["srcset"].endswith(" 927w")
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 640px"
@@ -5052,11 +5068,11 @@ def test_round28_aimerge_real_recrop_dims_redacted_and_alt(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        # Recrop of aimerge.jpg: x97-1024, y98-724 -> 927x626, sm 672w.
-        assert image_dims("/static/projects/aimerge-real.webp") == (927, 626)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 454)
+        # Recrop of aimerge.jpg: x97-1024, y98-721 -> 927x623, sm 672w.
+        assert image_dims("/static/projects/aimerge-real.webp") == (927, 623)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 452)
         real = app.jinja_env.filters["real_image"]("aimerge")
-        assert real["width"] == 927 and real["height"] == 626
+        assert real["width"] == 927 and real["height"] == 623
         assert " 672w," in real["srcset"]
         assert real["srcset"].endswith(" 927w")
     assert app_module.PROJECT_DETAILS["aimerge"]["real_alt"] == (
@@ -5074,7 +5090,7 @@ def test_round28_aimerge_real_recrop_dims_redacted_and_alt(app):
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
-    assert img.size == (927, 626)
+    assert img.size == (927, 623)
     interior = img.crop((140, 530, 620, 540))
     assert max(interior.getdata()) < 60
     example = img.crop((641, 526, 700, 539))
@@ -5122,9 +5138,9 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["diff_lines"] == [
         "- hand-written messages at 6pm",
-        "+ feat: conventional format, every time",
-        "+ staged diff in, ready message out",
-        "+ approved by you before it lands",
+        "+ no editor opens mid-flow",
+        "+ free model, zero config beyond the key",
+        "+ staged scope only: what you added, nothing else",
     ]
     assert details["aimerge"]["run"] == [
         "$ git merge feature-branch",
@@ -5294,7 +5310,7 @@ def test_round29_aimerge_redaction_disclosure(app):
     assert f'alt="{aimerge["real_alt"]}"' in section
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (927, 626)
+        assert image_dims("/static/projects/aimerge-real.webp") == (927, 623)
 
 
 def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
@@ -5325,9 +5341,9 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
     )
     assert aicom["diff_lines"] == [
         "- hand-written messages at 6pm",
-        "+ feat: conventional format, every time",
-        "+ staged diff in, ready message out",
-        "+ approved by you before it lands",
+        "+ no editor opens mid-flow",
+        "+ free model, zero config beyond the key",
+        "+ staged scope only: what you added, nothing else",
     ]
     a_others = norm(
         " ".join([aicom["why"], aicom["problem"], aicom["process"], aicom["outcome"]])
@@ -5347,7 +5363,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Nothing lands until you say yes",
+            "text": "Batch mode available (--auto)",
         },
     ]
     am_others = norm(" ".join([aimerge["process"], aimerge["outcome"]]))
@@ -5386,7 +5402,8 @@ def test_round29_dialog_image_dims_json_and_js(app):
     assert _entry(html, "dimnone")["image_width"] == 0
     assert _entry(html, "dimnone")["image_height"] == 0
     # JS sets dims from the JSON values before assigning src; the markup
-    # dialog img carries no width/height of its own.
+    # dialog img carries static local-md defaults (1024x640) that JS
+    # overwrites per project or removes when the JSON dims are 0.
     assert "dialogImage.width = data.image_width;" in html
     assert "dialogImage.height = data.image_height;" in html
     assert html.index("dialogImage.width = data.image_width;") < html.index(
@@ -5396,8 +5413,8 @@ def test_round29_dialog_image_dims_json_and_js(app):
     assert "dialogImage.removeAttribute('height');" in html
     dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
     assert dialog_img is not None
-    assert "width=" not in dialog_img.group(0)
-    assert "height=" not in dialog_img.group(0)
+    assert 'width="1024"' in dialog_img.group(0)
+    assert 'height="640"' in dialog_img.group(0)
 
 
 def test_round29_constraints_ruled_break_comment(app):
@@ -5413,3 +5430,125 @@ def test_round29_constraints_ruled_break_comment(app):
     _, section = _slug_focus_html(app, "qblog", "qblog")
     assert "Deliberate ruled break" not in section
     assert wrapper in section
+
+
+def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    assert aicom["diff_lines"] == [
+        "- hand-written messages at 6pm",
+        "+ no editor opens mid-flow",
+        "+ free model, zero config beyond the key",
+        "+ staged scope only: what you added, nothing else",
+    ]
+    combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
+    combined_sentences = [
+        norm(s)
+        for s in re.split(
+            r"(?<=[.!?])\s+",
+            " ".join([aicom["process"], aicom["outcome"], aicom["why"]]),
+        )
+        if s.strip()
+    ]
+    for line in aicom["diff_lines"]:
+        stripped = norm(line[1:].strip()) if line[:1] in "+-" else norm(line)
+        # Line (minus its diff marker) is not part of process+outcome+why...
+        assert stripped not in combined, line
+        # ...and vice versa: neither the combined text nor any of its
+        # sentences appears inside the stripped line.
+        assert combined not in stripped, line
+        for sentence in combined_sentences:
+            assert sentence not in stripped, (line, sentence)
+
+
+def test_round30_aimerge_batch_highlight_learnings_sole_approval():
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["highlights"][2]["text"] == "Batch mode available (--auto)"
+    assert aimerge["learnings"] == (
+        "Most conflicts are one line long; the tool earns its keep "
+        "on the three-line ones."
+    )
+    # The outcome keeps the sole approval mention.
+    assert "approval" in aimerge["outcome"]
+    for item in aimerge["highlights"]:
+        assert "approval" not in item["text"].lower()
+        assert "say yes" not in item["text"].lower()
+    assert "approval" not in aimerge["learnings"].lower()
+    assert "Nothing lands until you say yes" not in aimerge["learnings"]
+
+
+def test_round30_cta_body_per_slug_and_index_default(app):
+    import app as app_module
+
+    expected_bodies = {
+        "aicom": "I build developer tools that remove busywork from the terminal.",
+        "qblog": "I build fast, readable publishing sites — no CMS, no clutter.",
+        "xcall": "I build real-time web apps that connect people in the browser.",
+        "porla": "I build learning experiences inside the apps people already use.",
+        "aimerge": "I build tools that turn manual chores into reviewed automation.",
+    }
+    generic = "I take on freelance builds — web apps, bots, and developer tools."
+    for slug, body in expected_bodies.items():
+        assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
+    for title, slug in KNOWN_SLUGS:
+        html, _ = _slug_focus_html(app, title, slug)
+        assert expected_bodies[slug] in html, slug
+        assert generic not in html, slug
+    index_html = render_projects(app, _five_real_projects(), essay_count=13)
+    assert generic in index_html
+    for body in expected_bodies.values():
+        assert body not in index_html
+
+
+def test_round30_slug_html_no_project_dialog_string_core_script_stays(app):
+    for title, slug in KNOWN_SLUGS:
+        html, _ = _slug_focus_html(app, title, slug)
+        assert "project-dialog" not in html, slug
+        assert "history.pushState" not in html, slug
+        # Core script (reveal + tech-more) still ships on slug pages.
+        assert "/* Scroll reveal */" in html, slug
+        assert "document.querySelectorAll('.tech-more-btn')" in html, slug
+        assert 'id="project-data"' not in html, slug
+    index_html = render_projects(app, _five_real_projects(), essay_count=13)
+    assert "project-dialog" in index_html
+    assert "history.pushState" in index_html
+    assert "/* Scroll reveal */" in index_html
+    assert len(_project_data(index_html)) == 5
+
+
+def test_round30_heading_scale_per_kind_qblog_render(app):
+    # qblog renders every section kind, so one slug render covers all
+    # nine heading scales.
+    _, section = _slug_focus_html(app, "qblog", "qblog")
+    tags = {
+        heading.strip(): tag
+        for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
+    }
+    for heading in ("The problem", "How it works", "Highlights", "Run it", "Outcome"):
+        assert "text-2xl" in tags[heading], heading
+        assert "text-xl" not in tags[heading], heading
+    for heading in ("Stack", "Constraints", "What's next", "Learnings"):
+        assert "text-xl" in tags[heading], heading
+        assert "text-2xl" not in tags[heading], heading
+    # Merged h3s keep their small scale (aicom constraints, xcall learnings).
+    _, aicom = _slug_focus_html(app, "aicom", "aicom")
+    assert '<h3 class="text-sm font-semibold mt-4">Constraints</h3>' in aicom
+    _, xcall = _slug_focus_html(app, "xCall", "xcall")
+    assert '<h3 class="text-sm font-semibold mt-4">Learnings</h3>' in xcall
+
+
+def test_round30_dialog_image_markup_dims(app):
+    html = render_projects(app, [make_project(title="DimMarkup")])
+    dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
+    assert dialog_img is not None
+    assert 'width="1024"' in dialog_img.group(0)
+    assert 'height="640"' in dialog_img.group(0)
+    # JS still overwrites/removes those defaults per project from JSON.
+    assert "dialogImage.width = data.image_width;" in html
+    assert "dialogImage.removeAttribute('width');" in html

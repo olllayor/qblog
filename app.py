@@ -162,9 +162,9 @@ PROJECT_DETAILS = {
         ],
         "diff_lines": [
             "- hand-written messages at 6pm",
-            "+ feat: conventional format, every time",
-            "+ staged diff in, ready message out",
-            "+ approved by you before it lands",
+            "+ no editor opens mid-flow",
+            "+ free model, zero config beyond the key",
+            "+ staged scope only: what you added, nothing else",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
@@ -173,6 +173,7 @@ PROJECT_DETAILS = {
         "merge_constraints": True,
         "closing": "Ship the message, keep the flow.",
         "cta": "Want a tool like this for your team?",
+        "cta_body": "I build developer tools that remove busywork from the terminal.",
         "real_caption": "aicom, real terminal run",
         "real_alt": "aicom terminal committing feat(greet): add greet function",
         "cover_alt": "Diagram of a staged diff becoming a conventional commit message",
@@ -218,6 +219,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "New essays land here first.",
         "cta": "Want the same quiet corner for your writing?",
+        "cta_body": "I build fast, readable publishing sites — no CMS, no clutter.",
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
         "real_alt": "ollayor.uz blog index with numbered essay list",
@@ -273,6 +275,7 @@ PROJECT_DETAILS = {
         "merge_learnings": True,
         "closing": "Your next stranger is one click away.",
         "cta": "Want real-time magic in your product?",
+        "cta_body": "I build real-time web apps that connect people in the browser.",
         "real_caption": "xCall, real app (test feeds)",
         "real_alt": (
             "xCall connected call with two test-pattern feeds, "
@@ -334,6 +337,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "Class is in session — in chat.",
         "cta": "Want learning inside Telegram?",
+        "cta_body": "I build learning experiences inside the apps people already use.",
         "real_caption": (
             "Porla bot welcome message (Uzbek): 'Welcome to Porla "
             "freelancing courses — press Start to begin.'"
@@ -381,7 +385,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Nothing lands until you say yes",
+                "text": "Batch mode available (--auto)",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
@@ -395,6 +399,7 @@ PROJECT_DETAILS = {
         "breakout": True,
         "closing": "Conflicts proposed, not fought.",
         "cta": "Want fewer merge headaches?",
+        "cta_body": "I build tools that turn manual chores into reviewed automation.",
         "real_caption": "Terminal: conflict proposed and resolved (local path redacted)",
         "real_alt": "Terminal showing a merge conflict, AI proposal applied, and resolved prompt; local path redacted",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
@@ -415,7 +420,7 @@ PROJECT_DETAILS = {
             "text hunks. Those still need a human, and the tool should say "
             "so instead of guessing."
         ),
-        "learnings": "A model proposal is a draft for review. The approval step is the product, not a courtesy.",
+        "learnings": "Most conflicts are one line long; the tool earns its keep on the three-line ones.",
         "run": [
             "$ git merge feature-branch",
             "$ aimerge",
