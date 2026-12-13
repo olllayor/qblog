@@ -1062,7 +1062,7 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "This website — blog, projects, and notes in one place." in html
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
-    outcome_sentence = "You get the essay, not the platform around it."
+    outcome_sentence = "One deploy ships the whole site — essays, projects, and books from the same repo."
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
 
@@ -1587,7 +1587,10 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     )[0]
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
-    assert "You get the essay, not the platform around it." in section
+    assert (
+        "One deploy ships the whole site — essays, projects, and books from the same repo."
+        in section
+    )
     assert "13 essays published so far" not in section
 
 
@@ -2165,14 +2168,14 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "Conventional-commit format every time",
+            "+ feat: conventional format, every time",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
         (
             "xCall",
             "/static/projects/xcall.webp",
-            "Random pairing, no accounts",
+            "One click pairs you with a stranger",
             "Solo build — real-time media and UI.",
             "Turn controls and simple moderation.",
         ),
@@ -2360,7 +2363,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "You get the essay, not the platform around it.",
+            "One deploy ships the whole site — essays, projects, and books from the same repo.",
         ),
         (
             "xCall",
@@ -2523,7 +2526,10 @@ def test_focus_problem_process_run_outcome_sections(app):
     )
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
-    assert "You get the essay, not the platform around it." in fallback_section
+    assert (
+        "One deploy ships the whole site — essays, projects, and books from the same repo."
+        in fallback_section
+    )
 
 
 def test_focus_terminal_run_lines_per_slug(app):
@@ -2712,7 +2718,7 @@ def test_focus_section_sentences_unique_per_known_slug(app):
             line = " ".join(line.split())
             # Repeated structural markers (diff "+" rows, hunk headers)
             # are not prose sentences.
-            if not line or line in ("+", "@@ proposal @@"):
+            if not line or line in ("+", "@@ proposal @@", "✓"):
                 continue
             sentences.extend(
                 s.strip() for s in re.split(r"(?<=[.!?])\s+", line) if s.strip()
@@ -2745,8 +2751,8 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 750),
-        ("xCall", "xcall", 1370, 667),
-        ("porla", "porla", 672, 1043),
+        ("xCall", "xcall", 1376, 670),
+        ("porla", "porla", 672, 667),
         ("aimerge", "aimerge", 957, 449),
     ]
     import app as app_module
@@ -2763,7 +2769,8 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         tag = img.group(0)
         assert f"/static/projects/{slug}-real-sm.webp?v=" in tag, slug
         if slug == "porla":
-            # std and sm are both 672w: filter dedupes to one candidate.
+            # Composite std 672w plus distinct 448w sm candidate.
+            assert " 448w," in tag, slug
             assert tag.count("672w") == 1, slug
         else:
             assert " 672w," in tag, slug
@@ -3197,15 +3204,24 @@ def test_outcome_tiles_not_duplicated_in_highlights():
     def norm(text):
         return " ".join(str(text).lower().strip().split())
 
+    def hl_text(item):
+        return item["text"] if isinstance(item, dict) else item
+
     for slug, detail in app_module.PROJECT_DETAILS.items():
-        highlights = [norm(h) for h in detail["highlights"]]
+        highlights = [norm(hl_text(h)) for h in detail["highlights"]]
         process = norm(detail["process"])
         chips = {norm(c) for c in TECH_CHIPS_BY_SLUG[slug]}
         outcome = norm(detail["outcome"])
         # Outcome must be disjoint from problem/process/highlights: its
         # normalized sentence is not a substring of their combined text,
         # and no single sentence there equals it.
-        source_texts = [detail["problem"], detail["process"], *detail["highlights"]]
+        source_texts = [
+            detail["problem"],
+            detail["process"],
+            *[hl_text(h) for h in detail["highlights"]],
+            *detail.get("diff_lines", []),
+            *detail.get("process_steps", []),
+        ]
         combined_source = norm(" ".join(source_texts))
         assert outcome not in combined_source, (slug, outcome)
         # Vice versa: no source sentence is inside the outcome either.
@@ -3264,24 +3280,25 @@ def test_outcome_prefixes_not_evidence_style_for_new_slugs():
             assert not outcome.startswith(prefix), (slug, outcome)
 
 
-def test_real_image_filter_dedupes_porla_and_xcall_dims(app):
+def test_real_image_filter_porla_and_xcall_dims(app):
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
-        # porla std and sm are both 672w: single srcset candidate.
+        # porla composite: std 672w plus distinct 448w sm candidate.
         porla = real_image("porla")
-        assert porla["width"] == 672 and porla["height"] == 1043
+        assert porla["width"] == 672 and porla["height"] == 667
         assert porla["src"].startswith("/static/projects/porla-real.webp?v=")
-        assert len([c for c in porla["srcset"].split(", ") if c]) == 1
+        assert len([c for c in porla["srcset"].split(", ") if c]) == 2
+        assert " 448w, " in porla["srcset"]
         assert porla["srcset"].endswith(" 672w")
         assert porla["sizes"] == "(max-width: 767px) 100vw, 576px"
         porla_sm = Path(app.root_path) / "static" / "projects" / "porla-real-sm.webp"
         assert porla_sm.is_file()
         # xcall connected capture cropped to tiles+controls (below header).
         xcall = real_image("xcall")
-        assert xcall["width"] == 1370
-        assert xcall["height"] == 667
+        assert xcall["width"] == 1376
+        assert xcall["height"] == 670
         assert " 672w, " in xcall["srcset"]
-        assert xcall["srcset"].endswith(" 1370w")
+        assert xcall["srcset"].endswith(" 1376w")
         assert xcall["sizes"] == "(max-width: 767px) 100vw, 576px"
         assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 896px"
         assert real_image("aicom")["sizes"] == "(max-width: 767px) 100vw, 672px"
@@ -3611,7 +3628,6 @@ def test_focus_section_heading_order_per_slug(app):
         "aicom": [
             "problem",
             "process",
-            "run",
             "highlights",
             "real",
             "outcome",
@@ -3780,28 +3796,35 @@ def test_cover_alt_card_focus_and_dialog(app):
     assert 'alt="NoDetail Tool project cover"' in article
 
 
-def test_real_sizes_derived_from_figure_class_per_slug(app):
+def test_real_width_per_slug_drives_sizes(app):
     import app as app_module
 
-    # Derived from figure_class: 56rem breakout -> 896px, max-w-xl -> 576px,
-    # otherwise 672px. No per-slug real_sizes fields remain.
-    expected = {
-        "aicom": "(max-width: 767px) 100vw, 672px",
-        "qblog": "(max-width: 767px) 100vw, 672px",
-        "xcall": "(max-width: 767px) 100vw, 576px",
-        "porla": "(max-width: 767px) 100vw, 576px",
-        "aimerge": "(max-width: 767px) 100vw, 896px",
+    expected_widths = {
+        "aicom": 672,
+        "qblog": 672,
+        "xcall": 576,
+        "porla": 576,
+        "aimerge": 896,
     }
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
-        for slug, sizes in expected.items():
-            assert "real_sizes" not in app_module.PROJECT_DETAILS[slug], slug
-            assert real_image(slug)["sizes"] == sizes, slug
+        for slug, width in expected_widths.items():
+            detail = app_module.PROJECT_DETAILS[slug]
+            assert "real_sizes" not in detail, slug
+            assert detail["real_width"] == width, slug
+            assert real_image(slug)["sizes"] == (
+                f"(max-width: 767px) 100vw, {width}px"
+            ), slug
     source = (Path(app.root_path) / "app.py").read_text()
     assert '"real_sizes"' not in source
-    assert 'if slug in ("xcall", "aimerge")' not in source
-    assert '"56rem" in figure_class' in source
-    assert '"max-w-xl" in figure_class' in source
+    assert '"56rem" in figure_class' not in source
+    assert '"max-w-xl" in figure_class' not in source
+    assert '"real_width"' in source
+    # Focus figure display width comes from the injected global.
+    with app.test_request_context("/projects"):
+        assert app_module.inject_globals()["cover_display_px"] == 672
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "{{ cover_display_px }}px" in template_source
 
 
 def test_section_treatment_constraints_spacing_and_learnings_wrapper(app):
@@ -3893,20 +3916,32 @@ def test_structural_variants_bubbles_steps_quote(app):
     ]
     assert app_module.PROJECT_DETAILS["qblog"]["learnings_style"] == "quote"
 
-    # porla: highlights render as chat bubbles, not a list. Outgoing
-    # (ml-10) bubbles are sky; incoming (mr-10) stays gray.
+    # porla: highlights render as chat bubbles in a ul/li list. Incoming
+    # bubbles stay left/gray; the outgoing Progress bubble is sky/right.
     _, porla = _slug_focus_html(app, "porla", "porla")
     assert "list-disc" not in porla
-    bubbles = re.findall(r'<div class="(max-w-\[85%\][^"]*)">([^<]+)</div>', porla)
+    assert re.search(
+        r'<ul class="space-y-3[^"]*list-none">\s*<li class="max-w-\[85%\]', porla
+    )
+    bubbles = re.findall(r'<li class="(max-w-\[85%\][^"]*)">([^<]+)</li>', porla)
     assert len(bubbles) == 3, bubbles
-    assert "ml-10" in bubbles[0][0] and "bg-sky-100 dark:bg-sky-900/40" in bubbles[0][0]
-    assert "mr-10" in bubbles[1][0] and "bg-gray-100 dark:bg-white/5" in bubbles[1][0]
+    assert bubbles[0][1] == "Courses delivered as chat lessons"
+    assert "mr-auto" in bubbles[0][0] and "bg-gray-100 dark:bg-white/5" in bubbles[0][0]
+    assert bubbles[1][1] == "Quizzes with instant feedback"
+    assert "mr-auto" in bubbles[1][0] and "bg-gray-100 dark:bg-white/5" in bubbles[1][0]
     assert "bg-sky-100" not in bubbles[1][0]
-    assert "ml-10" in bubbles[2][0] and "bg-sky-100 dark:bg-sky-900/40" in bubbles[2][0]
-    assert porla.count("bg-sky-100 dark:bg-sky-900/40") == 2
+    assert bubbles[2][1] == "Progress visible to students and mentors"
+    assert (
+        "ml-auto" in bubbles[2][0] and "bg-sky-100 dark:bg-sky-900/40" in bubbles[2][0]
+    )
+    assert porla.count("bg-sky-100 dark:bg-sky-900/40") == 1
 
-    # xcall: numbered step rows replace the process paragraph.
+    # xcall: numbered step rows replace the process paragraph, in an ol.
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
+    steps_ol = re.search(r"<ol[^>]*>(.*?)</ol>", xcall, re.S)
+    assert steps_ol is not None
+    assert steps_ol.group(1).count("<li") == 3
+    assert "Press Start to pair with a stranger" in steps_ol.group(1)
     assert xcall.count("rounded-full bg-gray-100 dark:bg-white/10") == 3
     for number in (">1</span>", ">2</span>", ">3</span>"):
         assert number in xcall
@@ -3917,6 +3952,9 @@ def test_structural_variants_bubbles_steps_quote(app):
 
     # qblog: pull-quote learnings replace the bordered paragraph.
     _, qblog = _slug_focus_html(app, "qblog", "qblog")
+    quote = re.search(r"<blockquote><p[^>]*>(.*?)</p></blockquote>", qblog, re.S)
+    assert quote is not None
+    assert "The boring stack wins" in quote.group(1)
     assert "font-serif italic text-xl text-center" in qblog
     assert "before:content-" in qblog
     assert "before:text-5xl" in qblog
@@ -3929,7 +3967,10 @@ def test_structural_variants_bubbles_steps_quote(app):
         "bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 "
         "space-y-2 font-mono text-sm" in aicom
     )
-    assert aicom.count('class="text-emerald-400" aria-hidden="true">+</span>') == 3
+    for line in app_module.PROJECT_DETAILS["aicom"]["diff_lines"]:
+        assert line in aicom, line
+    assert aicom.count("text-emerald-400") >= 3
+    assert "text-rose-400" in aicom
     assert 'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"' in aicom
     assert "before:content-" not in aicom
 
@@ -3937,7 +3978,8 @@ def test_structural_variants_bubbles_steps_quote(app):
     _, aimerge_section = _slug_focus_html(app, "aimerge", "aimerge")
     assert "list-disc" not in aimerge_section
     assert aimerge_section.count("@@ proposal @@") == 3
-    assert aimerge_section.count("text-xs text-rose-500") == 3
+    assert aimerge_section.count("text-xs text-rose-700 dark:text-rose-300") == 3
+    assert "text-rose-500" not in aimerge_section
     assert (
         aimerge_section.count(
             "border border-rose-300/60 dark:border-rose-400/30 border-l-4 "
@@ -3951,10 +3993,19 @@ def test_structural_variants_bubbles_steps_quote(app):
     )
     assert "before:content-" not in aimerge_section
 
-    # xcall/qblog keep the default list.
-    for title, slug in (("xCall", "xcall"), ("qblog", "qblog")):
-        _, section = _slug_focus_html(app, title, slug)
-        assert "list-disc" in section, slug
+    # xcall checks / qblog rows variants (ul/li, no disc list).
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    assert section.count('aria-hidden="true">✓</span>') == 3
+    for phrase in (
+        "One click pairs you with a stranger",
+        "Your camera stays off until you allow it",
+        "The tab closes and the call ends",
+    ):
+        assert phrase in section
+    _, section = _slug_focus_html(app, "qblog", "qblog")
+    for number in (">01</span>", ">02</span>", ">03</span>"):
+        assert number in section
+    assert section.count("border-b border-gray-200") == 3
 
 
 def test_highlight_variants_per_slug_markers(app):
@@ -3967,9 +4018,20 @@ def test_highlight_variants_per_slug_markers(app):
     highlights_at = aicom.index(">Highlights</h2>")
     assert highlights_at < diff_at
     rows = aicom[diff_at:].split("Outcome</h2>", 1)[0]
+    assert (
+        "<ul" in aicom[diff_at - 200 : diff_at]
+        or "list-none" in aicom[diff_at - 300 : diff_at]
+    )
+    assert rows.count("<li") == 4
     assert rows.count("text-emerald-400") == 3
-    assert rows.count(">+</span>") == 3
-    assert "Conventional-commit format every time" in rows
+    assert rows.count("text-rose-400") == 1
+    for line in (
+        "- hand-written messages at 6pm",
+        "+ feat: conventional format, every time",
+        "+ approved by you before it lands",
+        "+ atomic: one command, one commit",
+    ):
+        assert line in rows, line
 
     # aimerge hunks: @@ headers inside rose bordered blocks.
     _, aimerge_section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -3977,17 +4039,22 @@ def test_highlight_variants_per_slug_markers(app):
     assert aimerge_section.count("border-l-4 rounded-r-lg") == 3
     assert "bg-rose-50/60 dark:bg-rose-400/5" in aimerge_section
 
-    # porla bubbles: sky only on the ml-10 (outgoing) bubbles.
+    # porla bubbles: sky only on the ml-auto (outgoing Progress) bubble.
     _, porla = _slug_focus_html(app, "porla", "porla")
-    sky_bubbles = re.findall(r'class="[^"]*ml-10 bg-sky-100[^"]*"', porla)
-    assert len(sky_bubbles) == 2, sky_bubbles
+    sky_bubbles = re.findall(r'class="[^"]*ml-auto bg-sky-100[^"]*"', porla)
+    assert len(sky_bubbles) == 1, sky_bubbles
+    gray_bubbles = re.findall(r'class="[^"]*mr-auto bg-gray-100[^"]*"', porla)
+    assert len(gray_bubbles) == 2, gray_bubbles
 
-    # xcall/qblog: default list, no diff/hunk markers in highlights area.
-    for title, slug in (("xCall", "xcall"), ("qblog", "qblog")):
-        _, section = _slug_focus_html(app, title, slug)
-        hl = section.split(">Highlights</h2>", 1)[1]
-        assert "list-disc" in hl, slug
-        assert "@@ proposal @@" not in hl, slug
+    # xcall checks / qblog rows: ul/li, no diff/hunk markers in highlights.
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    hl = section.split(">Highlights</h2>", 1)[1].split("Outcome</h2>", 1)[0]
+    assert "<ul" in hl and 'aria-hidden="true">✓</span>' in hl
+    assert "@@ proposal @@" not in hl
+    _, section = _slug_focus_html(app, "qblog", "qblog")
+    hl = section.split(">Highlights</h2>", 1)[1].split("Run it</h2>", 1)[0]
+    assert "<ul" in hl and ">01</span>" in hl and "border-b" in hl
+    assert "@@ proposal @@" not in hl
 
 
 def test_card_picture_dedupe_and_og_single_loop(app):
@@ -4070,3 +4137,100 @@ def test_real_captions_per_slug(app):
         _, section = _slug_focus_html(app, title, slug)
         caption = app_module.PROJECT_DETAILS[slug]["real_caption"]
         assert caption in unescape(section), slug
+
+
+def test_round23_list_semantics_all_highlight_variants(app):
+
+    # Every slug's highlights container is a ul with li rows.
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        hl = section.split(">Highlights</h2>", 1)[1]
+        # Cut at the next h2 section after highlights.
+        hl = re.split(r"<h2[^>]*>", hl, maxsplit=1)[0]
+        assert "<ul" in hl, slug
+        assert "<li" in hl, slug
+        assert "<ul" in hl.split("<li", 1)[0] or "<li" in hl, slug
+
+    # porla: highlights parent is UL; sky bubble carries Progress only.
+    _, porla = _slug_focus_html(app, "porla", "porla")
+    assert re.search(
+        r'<ul class="space-y-3[^"]*">\s*<li class="[^"]*mr-auto[^"]*">'
+        r"Courses delivered as chat lessons</li>",
+        porla,
+    )
+    sky = re.search(r'<li class="[^"]*ml-auto bg-sky-100[^"]*">([^<]+)</li>', porla)
+    assert sky is not None
+    assert sky.group(1) == "Progress visible to students and mentors"
+    gray_texts = re.findall(
+        r'<li class="[^"]*mr-auto bg-gray-100[^"]*">([^<]+)</li>', porla
+    )
+    assert gray_texts == [
+        "Courses delivered as chat lessons",
+        "Quizzes with instant feedback",
+    ]
+
+    # xcall: process steps parent is OL.
+    _, xcall = _slug_focus_html(app, "xCall", "xcall")
+    assert re.search(r"<ol[^>]*>\s*<li", xcall)
+
+    # qblog: learnings quote sits inside a blockquote.
+    _, qblog = _slug_focus_html(app, "qblog", "qblog")
+    assert re.search(
+        r"<blockquote><p[^>]*>The boring stack wins.*?</p></blockquote>",
+        qblog,
+        re.S,
+    )
+
+
+def test_round23_aicom_diff_lines_and_no_run_token(app):
+    import app as app_module
+
+    detail = app_module.PROJECT_DETAILS["aicom"]
+    assert detail["diff_lines"] == [
+        "- hand-written messages at 6pm",
+        "+ feat: conventional format, every time",
+        "+ approved by you before it lands",
+        "+ atomic: one command, one commit",
+    ]
+    assert "run" not in detail["order"]
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    for line in detail["diff_lines"]:
+        assert line in section, line
+    assert ">Run it</h2>" not in section
+    # Old highlights phrases no longer render in the diff block.
+    assert "Works from the terminal you already use" not in section
+
+
+def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["highlights_style"] == "checks"
+    assert xcall["highlights"] == [
+        "One click pairs you with a stranger",
+        "Your camera stays off until you allow it",
+        "The tab closes and the call ends",
+    ]
+    others = " ".join(
+        norm(t)
+        for t in [
+            xcall["why"],
+            xcall["problem"],
+            xcall["process"],
+            *xcall["process_steps"],
+        ]
+    )
+    for highlight in xcall["highlights"]:
+        assert norm(highlight) not in others, highlight
+    for fragment in xcall["process_steps"]:
+        assert norm(fragment) not in norm(" ".join(xcall["highlights"]))
+
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    assert qblog["highlights_style"] == "rows"
+    assert qblog["outcome"] == (
+        "One deploy ships the whole site — essays, projects, and books "
+        "from the same repo."
+    )
