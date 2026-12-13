@@ -171,7 +171,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "merge_constraints": True,
         "closing": "Ship the message, keep the flow.",
-        "cta": "Want a tool like this for your team?",
+        "cta": "Ship your next commit without the stall.",
         "cta_body": "I build developer tools that remove busywork from the terminal.",
         "cta_button": {
             "label": "Discuss a tool build",
@@ -220,8 +220,8 @@ PROJECT_DETAILS = {
         "accent": "#f59e0b",
         "breakout": False,
         "closing": "New essays land here first.",
-        "cta": "Want the same quiet corner for your writing?",
-        "cta_body": "I build publishing sites that stay out of your way — writing first, everything else second.",
+        "cta": "Essays first, platform second.",
+        "cta_body": "I build publishing sites that put the writing first — everything else second.",
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
@@ -265,7 +265,7 @@ PROJECT_DETAILS = {
             "No feed to scroll after — the call is the whole product",
         ],
         "highlights_style": "checks",
-        "real_width": 576,
+        "real_width": 448,
         "next": "Turn controls and simple moderation.",
         "outcome": "Two people, one tab each, talking.",
         "process_steps": [
@@ -277,7 +277,7 @@ PROJECT_DETAILS = {
         "breakout": True,
         "merge_learnings": True,
         "closing": "Your next stranger is one click away.",
-        "cta": "Want real-time magic in your product?",
+        "cta": "Strangers, one tab apart.",
         "cta_body": "I build real-time web apps that connect people in the browser.",
         "cta_button": {
             "label": "Try the live demo",
@@ -343,8 +343,8 @@ PROJECT_DETAILS = {
         "accent": "#38bdf8",
         "framed": True,
         "breakout": False,
-        "closing": "Class is in session — in chat.",
-        "cta": "Want learning inside Telegram?",
+        "closing": "Homework happens in the thread now.",
+        "cta": "Lessons that live where students already are.",
         "cta_body": "I build learning experiences inside the apps people already use.",
         "cta_button": {
             "label": "Open the bot",
@@ -406,12 +406,12 @@ PROJECT_DETAILS = {
             "Review cycles shrink from marker-editing sessions to a single "
             "approval prompt."
         ),
-        "real_width": 640,
+        "real_width": 512,
         "highlights_style": "hunks",
         "accent": "#a78bfa",
         "breakout": True,
         "closing": "Conflicts proposed, not fought.",
-        "cta": "Want fewer merge headaches?",
+        "cta": "Let the tool propose, you dispose.",
         "cta_body": "I build tools that turn manual chores into reviewed automation.",
         "cta_button": {
             "label": "Star on GitHub",

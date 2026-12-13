@@ -1359,7 +1359,7 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert 'id="project-data"' not in html
     # Heading order in the slug page body: h1 focus, detail h2s, h2 CTA.
     h1_at = main.index("<h1")
-    cta_at = main.index("Want real-time magic in your product?")
+    cta_at = main.index("Strangers, one tab apart.")
     assert "Recent work" not in main
     assert h1_at < cta_at
 
@@ -1467,9 +1467,14 @@ def test_dialog_claim_evidence_data_attrs_and_elements(app):
     assert dialog_img is not None
     assert 'src="/static/projects/aicom-md.webp?v=' in dialog_img.group(0)
     assert 'loading="lazy"' in dialog_img.group(0)
+    assert 'alt="Project cover"' in dialog_img.group(0)
     assert (
         'alt="Diagram of a staged diff becoming a conventional commit message"'
-        in dialog_img.group(0)
+        not in dialog_img.group(0)
+    )
+    assert (
+        "dialogImage.alt = data.cover_alt || "
+        "(data.title ? data.title + ' project cover' : '');" in html
     )
     assert "dialogImage.removeAttribute('src')" in html
 
@@ -1535,7 +1540,7 @@ def test_slug_pages_drop_grid_index_renders_five(app):
     assert "Two people, one tab each, talking." in html
     assert 'id="project-dialog-evidence"' not in html
     assert "Recent work" not in html
-    assert "Want real-time magic in your product?" in html
+    assert "Strangers, one tab apart." in html
 
     # Slug page (focus aicom, the hero candidate): same, zero cards.
     projects = _five_real_projects()
@@ -1553,7 +1558,7 @@ def test_slug_pages_drop_grid_index_renders_five(app):
     assert "Recent work" not in html
     main = html.split('id="main-content"', 1)[1]
     assert main.count("<h1") == 1
-    assert "Want a tool like this for your team?" in main
+    assert "Ship your next commit without the stall." in main
 
     # Index page renders all five cards and five dialog entries.
     index_html = render_projects(app, _five_real_projects(), essay_count=13)
@@ -2805,8 +2810,8 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         assert f"/static/projects/{slug}-real.webp?v=" in tag, slug
         assert f" {width}w" in tag, slug
         expected_sizes = {
-            "xcall": "(max-width: 767px) 100vw, 576px",
-            "aimerge": "(max-width: 767px) 100vw, 640px",
+            "xcall": "(max-width: 767px) 100vw, 448px",
+            "aimerge": "(max-width: 767px) 100vw, 512px",
             "porla": "(max-width: 767px) 100vw, 448px",
         }.get(slug, "(max-width: 767px) 100vw, 672px")
         assert f'sizes="{expected_sizes}"' in tag, slug
@@ -2832,7 +2837,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
             ), slug
         if slug == "aimerge":
             assert "mt-8 relative left-1/2 -translate-x-1/2" in section, slug
-            assert 'style="width:min(640px, calc(100vw - 3rem))"' in section, slug
+            assert 'style="width:min(512px, calc(100vw - 3rem))"' in section, slug
             assert "w-[min(56rem,calc(100vw-3rem))]" not in section, slug
         if slug == "porla":
             assert (
@@ -2841,9 +2846,9 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
             ), slug
             assert 'style="max-width:448px"' in section, slug
         if slug == "xcall":
-            # xcall breaks out at its real_width (576px), not 56rem wide.
+            # xcall breaks out at its real_width (448px), not 56rem wide.
             assert "mt-8 relative left-1/2 -translate-x-1/2" in section, slug
-            assert 'style="width:min(576px, calc(100vw - 3rem))"' in section, slug
+            assert 'style="width:min(448px, calc(100vw - 3rem))"' in section, slug
             assert "w-[min(56rem,calc(100vw-3rem))]" not in section, slug
         if slug == "qblog":
             assert "sm:translate-x-6" not in section, slug
@@ -3364,8 +3369,8 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         assert xcall["height"] == 710
         assert " 672w, " in xcall["srcset"]
         assert xcall["srcset"].endswith(" 1242w")
-        assert xcall["sizes"] == "(max-width: 767px) 100vw, 576px"
-        assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 640px"
+        assert xcall["sizes"] == "(max-width: 767px) 100vw, 448px"
+        assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 512px"
         assert real_image("aicom")["sizes"] == "(max-width: 767px) 100vw, 672px"
         assert real_image("qblog")["sizes"] == "(max-width: 767px) 100vw, 672px"
         assert real_image("no-such-slug") == {}
@@ -3897,9 +3902,9 @@ def test_real_width_per_slug_drives_sizes(app):
     expected_widths = {
         "aicom": 672,
         "qblog": 672,
-        "xcall": 576,
+        "xcall": 448,
         "porla": 448,
-        "aimerge": 640,
+        "aimerge": 512,
     }
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
@@ -4719,7 +4724,7 @@ def test_round26_width_single_source_breakout_styles_and_closings(app):
         "aicom": "Ship the message, keep the flow.",
         "qblog": "New essays land here first.",
         "xcall": "Your next stranger is one click away.",
-        "porla": "Class is in session — in chat.",
+        "porla": "Homework happens in the thread now.",
         "aimerge": "Conflicts proposed, not fought.",
     }
     breakout_slugs = set()
@@ -4901,8 +4906,8 @@ def test_round27_width_truth_breakout_flag_and_template_literals(app):
 
     details = app_module.PROJECT_DETAILS
     assert details["porla"]["real_width"] == 448
-    assert details["aimerge"]["real_width"] == 640
-    assert details["xcall"]["real_width"] == 576
+    assert details["aimerge"]["real_width"] == 512
+    assert details["xcall"]["real_width"] == 448
     assert details["aicom"]["real_width"] == 672
     assert details["qblog"]["real_width"] == 672
     for slug, detail in details.items():
@@ -5035,7 +5040,7 @@ def test_round33_aimerge_transcript_dims_and_caption(app):
         assert (aimerge["width"], aimerge["height"]) == std_dims
         assert " 672w," in aimerge["srcset"]
         assert aimerge["srcset"].endswith(f" {std_dims[0]}w")
-        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 640px"
+        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 512px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
         == "Terminal transcript: conflict proposed and resolved (path shortened)"
@@ -5205,11 +5210,11 @@ def test_round28_per_slug_cta_and_qblog_closing(app):
     import app as app_module
 
     expected_ctas = {
-        "aicom": "Want a tool like this for your team?",
-        "qblog": "Want the same quiet corner for your writing?",
-        "xcall": "Want real-time magic in your product?",
-        "porla": "Want learning inside Telegram?",
-        "aimerge": "Want fewer merge headaches?",
+        "aicom": "Ship your next commit without the stall.",
+        "qblog": "Essays first, platform second.",
+        "xcall": "Strangers, one tab apart.",
+        "porla": "Lessons that live where students already are.",
+        "aimerge": "Let the tool propose, you dispose.",
     }
     for slug, cta in expected_ctas.items():
         assert app_module.PROJECT_DETAILS[slug]["cta"] == cta, slug
@@ -5349,7 +5354,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
     details = app_module.PROJECT_DETAILS
 
     qblog = details["qblog"]
-    assert qblog["cta"] == "Want the same quiet corner for your writing?"
+    assert qblog["cta"] == "Essays first, platform second."
     combined = " ".join(
         [
             qblog["outcome"],
@@ -5513,7 +5518,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
 
     expected_bodies = {
         "aicom": "I build developer tools that remove busywork from the terminal.",
-        "qblog": "I build publishing sites that stay out of your way — writing first, everything else second.",
+        "qblog": "I build publishing sites that put the writing first — everything else second.",
         "xcall": "I build real-time web apps that connect people in the browser.",
         "porla": "I build learning experiences inside the apps people already use.",
         "aimerge": "I build tools that turn manual chores into reviewed automation.",
@@ -5915,8 +5920,7 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["cta_body"] == (
-        "I build publishing sites that stay out of your way — "
-        "writing first, everything else second."
+        "I build publishing sites that put the writing first — everything else second."
     )
     combined = " ".join(
         [
@@ -5976,9 +5980,8 @@ def test_round32_dialog_static_src_first_project_md(app):
     assert 'loading="lazy"' in tag
     assert 'width="1024"' in tag
     assert 'height="640"' in tag
-    # First project's slug ("firstslug") has no detail entry, so the
-    # static alt falls back to the generic label; known first slugs use
-    # their cover_alt (see test_round33_dialog_static_alt_*).
+    # Static dialog alt is always the generic literal; JS overwrites it
+    # per project (see test_round33_dialog_static_alt_*).
     assert 'alt="Project cover"' in tag
     # JS still overwrites src/alt/dims per project.
     assert "dialogImage.src = data.image;" in html
@@ -6074,7 +6077,14 @@ def test_round33_dialog_static_alt_is_first_project_cover_alt(app):
     assert dialog_img is not None
     alt = re.search(r'alt="([^"]*)"', dialog_img.group(0), re.S)
     assert alt is not None
-    assert alt.group(1) == app_module.PROJECT_DETAILS["aicom"]["cover_alt"]
+    # Static markup alt stays the neutral literal even when aicom is
+    # first; JS overwrites it with cover_alt per project on open.
+    assert alt.group(1) == "Project cover"
+    assert alt.group(1) != app_module.PROJECT_DETAILS["aicom"]["cover_alt"]
+    assert (
+        "dialogImage.alt = data.cover_alt || "
+        "(data.title ? data.title + ' project cover' : '');" in html
+    )
     # Static src still points at the first (aicom) project's md cover.
     assert 'src="/static/projects/aicom-md.webp?v=' in dialog_img.group(0)
 
@@ -6250,3 +6260,117 @@ def test_round34_xcall_recaptured_patterns_no_digits(app):
     assert bar_px[1][0] > 100 and bar_px[1][2] > 100, bar_px[1]
     assert bar_px[2][1] > bar_px[2][0] + 40, bar_px[2]
     assert bar_px[3][1] > 100 and bar_px[3][2] > 100, bar_px[3]
+
+
+def test_round35_cta_headings_bodies_and_closings_per_slug(app):
+    import app as app_module
+
+    expected = {
+        "aicom": (
+            "Ship your next commit without the stall.",
+            "I build developer tools that remove busywork from the terminal.",
+            "Ship the message, keep the flow.",
+        ),
+        "qblog": (
+            "Essays first, platform second.",
+            "I build publishing sites that put the writing first — "
+            "everything else second.",
+            "New essays land here first.",
+        ),
+        "xcall": (
+            "Strangers, one tab apart.",
+            "I build real-time web apps that connect people in the browser.",
+            "Your next stranger is one click away.",
+        ),
+        "porla": (
+            "Lessons that live where students already are.",
+            "I build learning experiences inside the apps people already use.",
+            "Homework happens in the thread now.",
+        ),
+        "aimerge": (
+            "Let the tool propose, you dispose.",
+            "I build tools that turn manual chores into reviewed automation.",
+            "Conflicts proposed, not fought.",
+        ),
+    }
+    old_ctas = {
+        "aicom": "Want a tool like this for your team?",
+        "qblog": "Want the same quiet corner for your writing?",
+        "xcall": "Want real-time magic in your product?",
+        "porla": "Want learning inside Telegram?",
+        "aimerge": "Want fewer merge headaches?",
+    }
+    for slug, (cta, body, closing) in expected.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        assert detail["cta"] == cta, slug
+        assert detail["cta_body"] == body, slug
+        assert detail["closing"] == closing, slug
+        assert detail["cta"] != detail["closing"], slug
+    for title, slug in KNOWN_SLUGS:
+        cta, body, closing = expected[slug]
+        html, section = _slug_focus_html(app, title, slug)
+        assert re.search(rf"<h2[^>]*>\s*{re.escape(cta)}\s*</h2>", html) is not None, (
+            slug
+        )
+        assert body in html, slug
+        assert closing in section, slug
+        assert old_ctas[slug] not in html, slug
+
+
+def test_round35_real_width_xcall_448_aimerge_512_sizes(app):
+    import app as app_module
+
+    expected_widths = {
+        "aicom": 672,
+        "qblog": 672,
+        "xcall": 448,
+        "porla": 448,
+        "aimerge": 512,
+    }
+    with app.test_request_context("/projects"):
+        real_image = app.jinja_env.filters["real_image"]
+        for slug, width in expected_widths.items():
+            assert app_module.PROJECT_DETAILS[slug]["real_width"] == width, slug
+            assert real_image(slug)["sizes"] == (
+                f"(max-width: 767px) 100vw, {width}px"
+            ), slug
+    for title, slug in KNOWN_SLUGS:
+        detail = app_module.PROJECT_DETAILS[slug]
+        _, section = _slug_focus_html(app, title, slug)
+        if detail.get("breakout"):
+            assert (
+                f'style="width:min({detail["real_width"]}px, '
+                'calc(100vw - 3rem))"' in section
+            ), slug
+        else:
+            assert f'style="max-width:{detail["real_width"]}px"' in section, slug
+    app_source = (Path(app.root_path) / "app.py").read_text()
+    assert '"real_width": 576' not in app_source
+    assert '"real_width": 640' not in app_source
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "448px" not in template_source
+    assert "512px" not in template_source
+    assert "576px" not in template_source
+
+
+def test_round35_dialog_static_alt_literal_and_js_overwrite(app):
+    import app as app_module
+
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert 'alt="Project cover"' in template_source
+    assert "_first_detail" not in template_source
+    html = render_projects(app, _five_real_projects())
+    dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
+    assert dialog_img is not None
+    assert 'alt="Project cover"' in dialog_img.group(0)
+    assert app_module.PROJECT_DETAILS["aicom"]["cover_alt"] not in dialog_img.group(0)
+    assert 'src="/static/projects/aicom-md.webp?v=' in dialog_img.group(0)
+    # JS still overwrites the static alt with cover_alt per project.
+    assert (
+        "dialogImage.alt = data.cover_alt || "
+        "(data.title ? data.title + ' project cover' : '');" in html
+    )
+    assert (
+        _entry(html, "aicom")["cover_alt"]
+        == (app_module.PROJECT_DETAILS["aicom"]["cover_alt"])
+    )
