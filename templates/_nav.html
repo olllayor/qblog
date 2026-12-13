@@ -19,8 +19,8 @@
 		<li>
 			<a
 				href="{{ url_for('projects') }}"
-				class="{% if request.endpoint == 'projects' %}text-gray-900 dark:text-white font-semibold{% else %}text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors{% endif %}"
-				{% if request.endpoint == 'projects' %}aria-current="page"{% endif %}
+				class="{% if request.endpoint in ['projects', 'project_detail'] %}text-gray-900 dark:text-white font-semibold{% else %}text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors{% endif %}"
+				{% if request.endpoint in ['projects', 'project_detail'] %}aria-current="page"{% endif %}
 				>Projects</a
 			>
 		</li>
