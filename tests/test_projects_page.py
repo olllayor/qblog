@@ -414,3 +414,157 @@ def test_og_image_and_hero_variant_for_local_cover(app):
     hero = next(a for a in articles if "CoverHero" in a)
     assert "/static/projects/aicom-hero.webp" in hero
     assert 'data-image="/static/projects/aicom.webp"' in hero
+
+
+def test_hero_local_cover_uses_picture_source_media(app):
+    projects = [
+        make_project(
+            title="PicHero",
+            image_url="/static/projects/aicom.webp",
+            is_featured=True,
+        ),
+        make_project(title="PlainSecond", image_url=None),
+    ]
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    hero = next(a for a in articles if "PicHero" in a)
+    assert "<picture>" in hero
+    source = re.search(r"<source[^>]*>", hero)
+    assert source and 'media="(min-width: 768px)"' in source.group(0)
+    assert (
+        "/static/projects/aicom-hero-sm.webp 828w, "
+        "/static/projects/aicom-hero.webp 1600w" in source.group(0)
+    )
+    # img fallback is the standard variant with its own sm srcset.
+    assert (
+        "/static/projects/aicom-sm.webp 828w, /static/projects/aicom.webp 1600w" in hero
+    )
+
+
+def test_og_dims_and_alt_for_local_cover(app):
+    projects = [
+        make_project(
+            title="OgCoverTitle",
+            image_url="/static/projects/porla.webp",
+            is_featured=True,
+        ),
+    ]
+    html = render_projects(app, projects)
+    assert '<meta property="og:image:width" content="1600" />' in html
+    assert '<meta property="og:image:height" content="1000" />' in html
+    alt = re.search(r'property="og:image:alt"[^>]*content="([^"]+)"', html, re.S)
+    assert alt and "OgCoverTitle project cover" in alt.group(1)
+
+
+def test_seeded_tech_aliases_render_canonical_chips(app):
+    from projects import Project
+
+    row = (
+        7,
+        "Seeded",
+        "Seeded description.",
+        None,
+        "typescript,postgres,django,cloudflare workers,gemini api,openrouter",
+        None,
+        None,
+        datetime(2026, 1, 2),
+        True,
+        False,
+        0,
+    )
+    project = Project._from_row(row)
+    html = render_projects(app, [project])
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 1
+    chips = [
+        text.strip()
+        for text in re.findall(
+            r'<span[^>]*class="[^"]*rounded-md[^"]*"[^>]*>\s*([^<]+?)\s*</span>',
+            articles[0],
+            re.S,
+        )
+    ]
+    for canonical in (
+        "TypeScript",
+        "PostgreSQL",
+        "Django",
+        "Cloudflare Workers",
+        "Gemini API",
+        "OpenRouter",
+    ):
+        assert canonical in chips
+    for raw in (
+        "typescript",
+        "postgres",
+        "django",
+        "cloudflare workers",
+        "gemini api",
+        "openrouter",
+    ):
+        assert raw not in chips
+
+
+def test_details_cue_touch_visible_classes(app):
+    html = render_projects(app, [make_project(title="CueProj")])
+    cue = re.search(r'<span class="([^"]*ml-auto[^"]*)"[^>]*>Details', html)
+    assert cue
+    classes = cue.group(1)
+    assert "opacity-100" in classes
+    assert "md:opacity-0" in classes
+    assert "md:group-hover:opacity-100" in classes
+    assert "group-focus-within:opacity-100" in classes
+
+
+def test_live_status_pill_and_x_demo_absent(app):
+    live = make_project(
+        title="LiveProj",
+        live_demo_link="https://example.com/app",
+        github_link="https://github.com/example/live",
+    )
+    html = render_projects(app, [live])
+    article = ARTICLE_RE.findall(html)[0]
+    assert "bg-emerald-500 rounded-full w-2 h-2" in article
+    assert "Live</span" in article
+    assert "Open source" not in article
+
+    x_demo = make_project(
+        title="XProj",
+        live_demo_link="https://x.com/example/status/1",
+        github_link="https://github.com/example/x",
+    )
+    html_x = render_projects(app, [x_demo])
+    article_x = ARTICLE_RE.findall(html_x)[0]
+    assert "bg-emerald-500" not in article_x
+    assert "Live</span" not in article_x
+    assert "Open source" in article_x
+
+
+def test_local_cover_sm_srcset(app):
+    projects = [
+        make_project(title="HeroFirst", is_featured=True, image_url=None),
+        make_project(
+            title="SmCard",
+            image_url="/static/projects/aicom.webp",
+            date_added=datetime(2026, 3, 1),
+        ),
+    ]
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    card = next(a for a in articles if "SmCard" in a)
+    assert (
+        "/static/projects/aicom-sm.webp 828w, /static/projects/aicom.webp 1600w" in card
+    )
+    assert 'sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"' in card
+    # Date line renders on non-hero cards too.
+    assert "Shipped Mar 2026" in card
+    # Single-year heading carries the non-hero project count.
+    assert "Recent work" in html
+    assert ">1 project<" in html.replace("\n", "") or "1 project" in html
+
+
+def test_dialog_close_and_theme_toggle_targets(app):
+    html = render_projects(app, [make_project()])
+    close = re.search(r'id="project-dialog-close"[^>]*class="([^"]+)"', html, re.S)
+    assert close and "h-11 w-11" in close.group(1)
+    toggle = re.search(r'id="theme-toggle"[^>]*class="([^"]+)"', html, re.S)
+    assert toggle and "w-11 h-11" in toggle.group(1)

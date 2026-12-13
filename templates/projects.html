@@ -2,11 +2,12 @@
 
 {% set page_title = "Projects - Ollayor Maxammadnabiyev" %}
 {% set page_description = ("Projects by Ollayor Maxammadnabiyev: " ~ ((projects or []) | map(attribute='title') | join(', ')) ~ " — shipped products and experiments.") if projects else "Projects by Ollayor Maxammadnabiyev: shipped products and experiments built with modern technologies." %}
-{% set page_image_ns = namespace(url='') %}
+{% set page_image_ns = namespace(url='', alt='') %}
 {% for _p in projects or [] %}
-	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/') %}{% set page_image_ns.url = url_for('static', filename=_p.image_url[8:], _external=True) %}{% endif %}
+	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/') %}{% set page_image_ns.url = url_for('static', filename=_p.image_url[8:], _external=True) %}{% if _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.alt = _p.title ~ ' project cover' %}{% endif %}{% endif %}
 {% endfor %}
 {% set page_image = page_image_ns.url %}
+{% if page_image_ns.alt %}{% set page_image_alt = page_image_ns.alt %}{% set page_image_width = 1600 %}{% set page_image_height = 1000 %}{% endif %}
 
 {% macro project_card(project, idx, wide, first_image_project) %}
 				{% set trimmed_techs = [] %}
@@ -19,7 +20,11 @@
 				{% set github_label = 'GitHub repository for ' ~ project.title if 'github.com' in gh else 'Repository for ' ~ project.title %}
 				{% set github_btn_label = 'GitHub' if 'github.com' in gh else 'Repository' %}
 				{% set hero_image_url = project.image_url %}
-				{% if wide and project.image_url and project.image_url.startswith('/static/projects/') %}{% set hero_image_url = project.image_url.replace('.webp', '-hero.webp') %}{% endif %}
+				{% set is_local_cover = project.image_url and project.image_url.startswith('/static/projects/') %}
+				{% set std_sm_url = project.image_url.replace('.webp', '-sm.webp') if is_local_cover else '' %}
+				{% set hero_std_url = project.image_url.replace('.webp', '-hero.webp') if is_local_cover else '' %}
+				{% set hero_sm_url = project.image_url.replace('.webp', '-hero-sm.webp') if is_local_cover else '' %}
+				{% if wide and is_local_cover %}{% set hero_image_url = hero_std_url %}{% endif %}
 				<article
 					class="group project-card reveal relative{% if wide %} md:col-span-2{% endif %}"
 					style="--i: {{ [idx, 6] | min }}"
@@ -44,17 +49,54 @@
 							>{{ project.title[0] if project.title else '?' }}</span
 						>
 						{% if project.image_url %}
-						<img
-							src="{{ hero_image_url | image_thumb }}"
-							alt=""
-							width="800"
-							height="500"
-							loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
-							{% if project == first_image_project %}fetchpriority="high"{% endif %}
-							decoding="async"
-							class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-							onerror="this.remove()"
-						/>
+							{% if wide and is_local_cover %}
+							<picture>
+								<source
+									media="(min-width: 768px)"
+									srcset="{{ hero_sm_url }} 828w, {{ hero_std_url }} 1600w"
+									sizes="(max-width: 767px) 100vw, 896px"
+								/>
+								<img
+									src="{{ project.image_url | image_thumb }}"
+									srcset="{{ std_sm_url }} 828w, {{ project.image_url }} 1600w"
+									sizes="(max-width: 767px) 100vw, 896px"
+									alt=""
+									width="800"
+									height="500"
+									loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
+									{% if project == first_image_project %}fetchpriority="high"{% endif %}
+									decoding="async"
+									class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+									onerror="this.remove()"
+								/>
+							</picture>
+							{% elif is_local_cover %}
+							<img
+								src="{{ project.image_url | image_thumb }}"
+								srcset="{{ std_sm_url }} 828w, {{ project.image_url }} 1600w"
+								sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"
+								alt=""
+								width="800"
+								height="500"
+								loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
+								{% if project == first_image_project %}fetchpriority="high"{% endif %}
+								decoding="async"
+								class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+								onerror="this.remove()"
+							/>
+							{% else %}
+							<img
+								src="{{ hero_image_url | image_thumb }}"
+								alt=""
+								width="800"
+								height="500"
+								loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
+								{% if project == first_image_project %}fetchpriority="high"{% endif %}
+								decoding="async"
+								class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+								onerror="this.remove()"
+							/>
+							{% endif %}
 						{% endif %}
 						<span
 							class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent"
@@ -81,6 +123,17 @@
 							>Featured</span
 						>
 						{% endif %}
+						{% if dm and 'x.com' not in dm and 'twitter.com' not in dm %}
+						<span
+							class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
+							><span class="bg-emerald-500 rounded-full w-2 h-2" aria-hidden="true"></span>Live</span
+						>
+						{% elif gh %}
+						<span
+							class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
+							>Open source</span
+						>
+						{% endif %}
 					</div>
 					{% if project.description %}
 					<p
@@ -89,7 +142,7 @@
 						{{ project.description }}
 					</p>
 					{% endif %}
-					{% if wide and project.date_added and project.date_added.strftime %}
+					{% if project.date_added and project.date_added.strftime %}
 					<p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
 						Shipped {{ project.date_added.strftime('%b %Y') }}
 					</p>
@@ -146,7 +199,7 @@
 							{{ demo_label }} {{ icon('external-link', 'w-4 h-4') }}
 						</a>
 						{% endif %}
-						<span class="ml-auto text-sm inline-flex items-center gap-1 text-gray-600 dark:text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">Details {{ icon('arrow-right', 'w-4 h-4 inline') }}</span>
+						<span class="ml-auto text-sm inline-flex items-center gap-1 text-gray-600 dark:text-gray-400 opacity-100 md:opacity-0 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">Details {{ icon('arrow-right', 'w-4 h-4 inline') }}</span>
 					</div>
 				</article>
 {% endmacro %}
@@ -286,6 +339,7 @@
 			{% if group_ns.years | length == 1 %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">Recent work</h2>
+				<span class="text-sm text-gray-500 dark:text-gray-400">{{ (projects | length) - 1 }} project{% if (projects | length) - 1 != 1 %}s{% endif %}</span>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
@@ -364,7 +418,7 @@
 					id="project-dialog-close"
 					type="button"
 					aria-label="Close project details"
-					class="sticky top-3 z-20 float-right mr-3 -mb-12 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95"
+					class="sticky top-3 z-20 float-right mr-3 -mb-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95"
 				>
 					{{ icon('times', 'w-5 h-5') }}
 				</button>

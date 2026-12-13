@@ -62,6 +62,11 @@ class Project:
         "docker": "Docker",
         "redis": "Redis",
         "golang": "Go",
+        "openrouter": "OpenRouter",
+        "postgres": "PostgreSQL",
+        "django": "Django",
+        "cloudflare workers": "Cloudflare Workers",
+        "gemini api": "Gemini API",
     }
 
     @staticmethod

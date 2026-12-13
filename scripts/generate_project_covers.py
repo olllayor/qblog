@@ -1,4 +1,4 @@
-"""Generate evidence-style project cover images (1600x1000 and 1600x686 WebP).
+"""Generate evidence-style project cover images (1600x1000, 1600x686 + 828w small WebP).
 
 Each cover shows the real product surface (terminal, browser, call, chat)
 rendered with PIL, on a shared dark canvas with one accent color.
@@ -7,6 +7,7 @@ frame (panel inset ~48px sides / ~36px top-bottom), not center-crops.
 Run: uv run --with pillow python scripts/generate_project_covers.py
 """
 
+import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -129,7 +130,7 @@ def canvas(w, h):
     return img
 
 
-def panel(img, header_title, accent, box):
+def panel(img, header_title, accent, box, header="window"):
     w, h = img.size
     x0, y0, x1, y1 = box
     shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -138,19 +139,67 @@ def panel(img, header_title, accent, box):
     img.alpha_composite(shadow)
     d = ImageDraw.Draw(img)
     d.rounded_rectangle(box, 28, fill=PANEL_FILL, outline=PANEL_BORDER, width=2)
-    # window header
+    cy = y0 + HEADER_H // 2
+    if header == "chat":
+        # Chat header: avatar circle, name + kind, thin divider.
+        avx, r = x0 + 92, 27
+        d.ellipse([avx - r, cy - r, avx + r, cy + r], fill=accent)
+        d.text(
+            (avx, cy + 2),
+            "P",
+            font=sans(36, bold=True),
+            fill=(8, 20, 28),
+            anchor="mm",
+        )
+        d.text(
+            (x0 + 140, y0 + 30),
+            header_title,
+            font=sans(31, bold=True),
+            fill=TEXT,
+            anchor="lm",
+        )
+        d.text((x0 + 140, y0 + 60), "bot", font=sans(22), fill=MUTED, anchor="lm")
+    elif header == "browser":
+        # Browser bar: chevrons + centered URL pill with lock dot.
+        for i, glyph in enumerate(["‹", "›"]):
+            d.text(
+                (x0 + 72 + i * 52, cy + 2),
+                glyph,
+                font=sans(46, bold=True),
+                fill=MUTED,
+                anchor="mm",
+            )
+        pill_w, pill_h = 560, 46
+        pcx = (x0 + x1) // 2
+        d.rounded_rectangle(
+            [pcx - pill_w // 2, cy - pill_h // 2, pcx + pill_w // 2, cy + pill_h // 2],
+            pill_h // 2,
+            fill=(28, 28, 33),
+            outline=PANEL_BORDER,
+            width=2,
+        )
+        f = mono(28)
+        tw = text_width(d, header_title, f)
+        tx = pcx - tw // 2
+        d.ellipse([tx - 30, cy - 7, tx - 16, cy + 7], fill=MUTED)
+        d.text((tx, cy + 1), header_title, font=f, fill=TEXT, anchor="lm")
+    else:
+        # window header (traffic lights + title + accent tick)
+        for i, col in enumerate([(244, 63, 94), (245, 158, 11), (52, 211, 153)]):
+            cx, cyy = x0 + 58 + i * 52, y0 + 39
+            d.ellipse([cx - 15, cyy - 15, cx + 15, cyy + 15], fill=col)
+        d.text(
+            (x0 + 230, y0 + 39), header_title, font=mono(32), fill=MUTED, anchor="lm"
+        )
+        d.line(
+            [(x0 + 48, y0 + HEADER_H), (x1 - 48, y0 + HEADER_H)],
+            fill=PANEL_BORDER,
+            width=2,
+        )
+        d.rounded_rectangle(
+            [x0 + 48, y0 + HEADER_H, x0 + 148, y0 + HEADER_H + 6], 3, fill=accent
+        )
     d.line([(x0, y0 + HEADER_H), (x1, y0 + HEADER_H)], fill=PANEL_BORDER, width=2)
-    for i, col in enumerate([(244, 63, 94), (245, 158, 11), (52, 211, 153)]):
-        cx, cy = x0 + 58 + i * 52, y0 + 39
-        d.ellipse([cx - 15, cy - 15, cx + 15, cy + 15], fill=col)
-    d.text((x0 + 230, y0 + 39), header_title, font=mono(32), fill=MUTED, anchor="lm")
-    d.line(
-        [(x0 + 48, y0 + HEADER_H), (x1 - 48, y0 + HEADER_H)], fill=PANEL_BORDER, width=2
-    )
-    # accent tick under header left
-    d.rounded_rectangle(
-        [x0 + 48, y0 + HEADER_H, x0 + 148, y0 + HEADER_H + 6], 3, fill=accent
-    )
     return d
 
 
@@ -247,7 +296,7 @@ def cover_qblog(w, h):
     x0, ct, x1, y1 = content_box(box)
     ch = y1 - ct
     img = canvas(w, h).convert("RGBA")
-    d = panel(img, "ollayor.uz", accent, box)
+    d = panel(img, "ollayor.uz", accent, box, header="browser")
     x = x0 + 90
     d.text(
         (x, ct + int(ch * (0.13 if hero else 0.16))),
@@ -317,7 +366,7 @@ def cover_xcall(w, h):
     d.text((cx, word_y), "xCall.", font=sans(104, bold=True), fill=accent, anchor="mm")
     d.text(
         (cx, word_y + (64 if hero else 92)),
-        "connected · 00:42",
+        "WebRTC · P2P",
         font=mono(36),
         fill=MUTED,
         anchor="mm",
@@ -369,14 +418,22 @@ def cover_xcall(w, h):
                 ],
                 fill=TEXT,
             )
-        elif i == 2:  # phone handset bar
-            d.rounded_rectangle([ccx - 26, ccy - 9, ccx + 26, ccy + 9], 9, fill=TEXT)
-            d.ellipse([ccx - 32, ccy - 12, ccx - 18, ccy + 12], fill=TEXT)
-            d.ellipse([ccx + 18, ccy - 12, ccx + 32, ccy + 12], fill=TEXT)
-        else:  # end: phone-down bar
-            d.rounded_rectangle(
-                [ccx - 26, ccy - 4, ccx + 26, ccy + 12], 8, fill=(255, 255, 255)
+        elif i == 2:  # phone handset: pieslice ring segment + end knobs
+            d.pieslice([ccx - 30, ccy - 30, ccx + 30, ccy + 30], 110, 330, fill=TEXT)
+            d.ellipse([ccx - 18, ccy - 18, ccx + 18, ccy + 18], fill=(32, 32, 38))
+            for ang in (110, 330):
+                a = math.radians(ang)
+                ex, ey = ccx + 25 * math.cos(a), ccy + 25 * math.sin(a)
+                d.ellipse([ex - 12, ey - 10, ex + 12, ey + 10], fill=TEXT)
+        else:  # end: handset arc inverted (hang-up)
+            d.pieslice(
+                [ccx - 30, ccy - 30, ccx + 30, ccy + 30], 290, 510, fill=(255, 255, 255)
             )
+            d.ellipse([ccx - 18, ccy - 18, ccx + 18, ccy + 18], fill=(244, 63, 94))
+            for ang in (290, 150):
+                a = math.radians(ang)
+                ex, ey = ccx + 25 * math.cos(a), ccy + 25 * math.sin(a)
+                d.ellipse([ex - 12, ey - 10, ex + 12, ey + 10], fill=(255, 255, 255))
     return img
 
 
@@ -387,7 +444,7 @@ def cover_porla(w, h):
     x0, ct, x1, y1 = content_box(box)
     ch = y1 - ct
     img = canvas(w, h).convert("RGBA")
-    d = panel(img, "Porla bot", accent, box)
+    d = panel(img, "Porla bot", accent, box, header="chat")
     x = x0 + 90
     # Real Porla welcome copy.
     bubbles = [
@@ -417,6 +474,29 @@ def cover_porla(w, h):
         font=sans(40, bold=True),
         fill=(8, 20, 28),
         anchor="mm",
+    )
+    # bottom message input bar with accent send circle
+    bar_h = 64
+    bar_y = y1 - (84 if hero else 92)
+    d.rounded_rectangle(
+        [x, bar_y, x1 - 90, bar_y + bar_h],
+        bar_h // 2,
+        fill=(30, 32, 40),
+        outline=PANEL_BORDER,
+        width=2,
+    )
+    d.text(
+        (x + 44, bar_y + bar_h // 2 + 1),
+        "Message",
+        font=sans(30),
+        fill=MUTED,
+        anchor="lm",
+    )
+    scx, scy, sr = x1 - 90 - 46, bar_y + bar_h // 2, 24
+    d.ellipse([scx - sr, scy - sr, scx + sr, scy + sr], fill=accent)
+    d.polygon(
+        [(scx - 11, scy - 11), (scx + 13, scy), (scx - 11, scy + 11), (scx - 5, scy)],
+        fill=(8, 20, 28),
     )
     return img
 
@@ -475,6 +555,12 @@ def main():
             out = OUT / f"{name}{suffix}.webp"
             img.save(out, "WEBP", quality=85)
             print(f"{out} {img.size}")
+            # small variant: 828w, same aspect (828x518 std, 828x355 hero)
+            sm_size = (828, 355) if suffix else (828, 518)
+            sm = img.resize(sm_size, Image.LANCZOS)
+            sm_out = OUT / f"{name}{suffix}-sm.webp"
+            sm.save(sm_out, "WEBP", quality=85)
+            print(f"{sm_out} {sm.size}")
 
 
 if __name__ == "__main__":
