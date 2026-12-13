@@ -41,9 +41,39 @@ class Project:
         self.is_featured = is_featured
         self.sort_order = sort_order
 
+    _TECH_ALIASES = {
+        "typescript": "TypeScript",
+        "postgresql": "PostgreSQL",
+        "webrtc": "WebRTC",
+        "websockets": "WebSockets",
+        "websocket": "WebSocket",
+        "html": "HTML",
+        "css": "CSS",
+        "git": "Git",
+        "bun": "Bun",
+        "stun/turn": "STUN/TURN",
+        "stun": "STUN",
+        "turn": "TURN",
+        "python": "Python",
+        "flask": "Flask",
+        "javascript": "JavaScript",
+        "telegram bot api": "Telegram Bot API",
+        "aiogram": "Aiogram",
+        "docker": "Docker",
+        "redis": "Redis",
+        "golang": "Go",
+    }
+
     @staticmethod
     def _from_row(row):
-        technologies_list = row[4].split(",") if row[4] else []
+        technologies_list = []
+        if row[4]:
+            for tech in row[4].split(","):
+                trimmed = tech.strip()
+                if trimmed:
+                    technologies_list.append(
+                        Project._TECH_ALIASES.get(trimmed.lower(), trimmed)
+                    )
         return Project(
             id=row[0],
             title=row[1],

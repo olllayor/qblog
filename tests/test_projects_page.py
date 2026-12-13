@@ -1,5 +1,6 @@
 """Tests for the public /projects page template."""
 
+import json
 import re
 from datetime import datetime
 from types import SimpleNamespace
@@ -95,8 +96,9 @@ def test_first_featured_renders_as_wide_hero_card(app):
     assert "text-3xl md:text-4xl" in hero
     assert "project-desc-wide" in hero
     assert 'data-index="0"' in hero
-    # Hero renders first in DOM order.
-    assert html.index("Hero Featured") < html.index("Plain First")
+    # Hero renders first in DOM order (titles also appear in head meta).
+    assert "Hero Featured" in articles[0]
+    assert "Plain First" in articles[1]
     # Later featured projects stay normal width.
     second = next(a for a in articles if "Second Featured" in a)
     assert "md:col-span-2" not in second
@@ -161,6 +163,10 @@ def test_single_project_open_trigger_per_card(app):
     assert len(articles) == 2
     for article in articles:
         assert article.count("project-open") == 1
+        article_tag = re.search(r"<article[^>]*>", article)
+        assert article_tag and "relative" in article_tag.group(0)
+        button = re.search(r'<button[^>]*class="([^"]*project-open[^"]*)"', article)
+        assert button and "absolute inset-0" in button.group(1)
 
 
 def test_dialog_structure_and_bugs_fixed(app):
@@ -174,8 +180,12 @@ def test_dialog_structure_and_bugs_fixed(app):
     assert "overflow: hidden" in html
     wrap = re.search(r'id="project-dialog-image-wrap"[^>]*class="([^"]+)"', html)
     assert wrap and "aspect-[16/10]" in wrap.group(1)
-    assert "event.preventDefault()" in html
-    assert "'Shipped ' + data.date" in html
+    dialog_tag = re.search(r'<dialog[^>]*id="project-dialog"[^>]*>', html, re.S)
+    assert dialog_tag and "max-h-[calc(100dvh-1.5rem)]" in dialog_tag.group(0)
+    assert "overflow-y-auto" in dialog_tag.group(0)
+    assert "overflow-hidden" not in dialog_tag.group(0)
+    counter = re.search(r'id="project-dialog-counter"[^>]*class="([^"]+)"', html)
+    assert counter and "dark:text-gray-400" in counter.group(1)
 
 
 def test_skip_link_and_main_content_id(app):
@@ -200,8 +210,11 @@ def test_year_group_headings(app):
         make_project(title="Old2025", date_added=datetime(2025, 3, 1)),
     ]
     html = render_projects(app, projects)
-    assert ">2026<" in html.replace("\n", "") or "2026" in html
-    assert html.index("Lead2024") < html.index("Mid2026") < html.index("Old2025")
+    assert ">2026<" in html
+    assert ">2025<" in html
+    assert "Recent work" not in html
+    body = html.split('id="main-content"', 1)[1]
+    assert body.index("Lead2024") < body.index("Mid2026") < body.index("Old2025")
 
 
 def test_dialog_cta_and_links_present(app):
@@ -264,3 +277,140 @@ def test_empty_projects_shows_message_without_cta(app):
     assert "No projects found." in html
     assert "Want the same for your product?" not in html
     assert "mailto:contact@ollayor.uz" not in html
+
+
+def test_no_featured_first_project_is_hero(app):
+    projects = [
+        make_project(title="First Curated", is_featured=False),
+        make_project(title="Second Curated", is_featured=False),
+    ]
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 2
+    first = next(a for a in articles if "First Curated" in a)
+    assert "md:col-span-2" in first
+    assert html.index("First Curated") < html.index("Second Curated")
+
+
+def test_single_year_recent_work_heading(app):
+    projects = [
+        make_project(
+            title="Hero2026", is_featured=True, date_added=datetime(2026, 3, 1)
+        ),
+        make_project(title="Second2026", date_added=datetime(2026, 6, 1)),
+        make_project(title="UndatedOne", date_added=None),
+    ]
+    html = render_projects(app, projects)
+    assert "Recent work" in html
+    assert ">2026<" not in html
+    body = html.split('id="main-content"', 1)[1]
+    assert (
+        body.index("Recent work") < body.index("Second2026") < body.index("UndatedOne")
+    )
+
+
+def test_all_undated_one_grid_no_heading(app):
+    projects = [
+        make_project(title="UndatedHero", date_added=None),
+        make_project(title="UndatedSecond", date_added=None),
+    ]
+    html = render_projects(app, projects)
+    assert "Recent work" not in html
+    assert ">202" not in html
+    assert html.index("UndatedHero") < html.index("UndatedSecond")
+
+
+def test_data_attributes_map_fixture_project(app):
+    project = make_project(
+        title="Mapped",
+        description="Mapped description.",
+        technologies=[" Python ", " Flask"],
+        github_link="https://github.com/example/mapped",
+        live_demo_link="https://www.npmjs.com/package/mapped",
+    )
+    html = render_projects(app, [project])
+    assert 'data-title="Mapped"' in html
+    assert 'data-description="Mapped description."' in html
+    assert 'data-technologies="Python,Flask"' in html
+    assert 'data-demo="https://www.npmjs.com/package/mapped"' in html
+    assert 'data-demo-label="npm package"' in html
+    assert 'data-github="https://github.com/example/mapped"' in html
+
+
+def test_project_from_row_aliases_technologies():
+    from projects import Project
+
+    row = (
+        1,
+        "T",
+        "D",
+        None,
+        " typescript , postgreSQL, ,golang,STUN/TURN,Telegram Bot API,unknown-thing,TypeScript",
+        None,
+        None,
+        datetime(2026, 1, 2),
+        True,
+        False,
+        0,
+    )
+    project = Project._from_row(row)
+    assert project.technologies == [
+        "TypeScript",
+        "PostgreSQL",
+        "Go",
+        "STUN/TURN",
+        "Telegram Bot API",
+        "unknown-thing",
+        "TypeScript",
+    ]
+
+
+def test_json_ld_collection_page_parses(app):
+    projects = [
+        make_project(
+            title="AlphaProj",
+            description="Alpha desc.",
+            live_demo_link="https://example.com/alpha",
+            github_link="https://github.com/example/alpha",
+        ),
+        make_project(
+            title="BetaProj",
+            description="Beta desc.",
+            live_demo_link=None,
+            github_link="https://github.com/example/beta",
+        ),
+    ]
+    html = render_projects(app, projects)
+    scripts = re.findall(
+        r'<script type="application/ld\+json">(.*?)</script>', html, re.S
+    )
+    parsed = [json.loads(s) for s in scripts]
+    collections = [p for p in parsed if p.get("@type") == "CollectionPage"]
+    assert len(collections) == 1
+    main_entity = collections[0]["mainEntity"]
+    assert main_entity["@type"] == "ItemList"
+    assert main_entity["numberOfItems"] == 2
+    items = main_entity["itemListElement"]
+    assert [i["name"] for i in items] == ["AlphaProj", "BetaProj"]
+    assert [i["position"] for i in items] == [1, 2]
+    assert items[0]["url"] == "https://example.com/alpha"
+    assert items[1]["url"] == "https://github.com/example/beta"
+    assert "AlphaProj, BetaProj" in html
+
+
+def test_og_image_and_hero_variant_for_local_cover(app):
+    projects = [
+        make_project(
+            title="CoverHero",
+            image_url="/static/projects/aicom.webp",
+            is_featured=True,
+        ),
+        make_project(title="PlainSecond", image_url=None),
+    ]
+    html = render_projects(app, projects)
+    og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
+    assert og and "/static/projects/aicom.webp" in og.group(1)
+    articles = ARTICLE_RE.findall(html)
+    hero = next(a for a in articles if "CoverHero" in a)
+    assert "/static/projects/aicom-hero.webp" in hero
+    assert 'data-image="/static/projects/aicom.webp"' in hero

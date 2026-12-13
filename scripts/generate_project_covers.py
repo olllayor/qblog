@@ -1,7 +1,9 @@
-"""Generate evidence-style project cover images (1600x1000 WebP).
+"""Generate evidence-style project cover images (1600x1000 and 1600x686 WebP).
 
 Each cover shows the real product surface (terminal, browser, call, chat)
 rendered with PIL, on a shared dark canvas with one accent color.
+Hero variants (``*-hero.webp``, 1600x686, ~21:9) are composed for that
+frame (panel inset ~48px sides / ~36px top-bottom), not center-crops.
 Run: uv run --with pillow python scripts/generate_project_covers.py
 """
 
@@ -11,15 +13,14 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-W, H = 1600, 1000
 OUT = Path(__file__).resolve().parent.parent / "static" / "projects"
 
-PANEL = (180, 150, 1420, 850)
 PANEL_FILL = (23, 23, 27)
 PANEL_BORDER = (38, 38, 43)
 TEXT = (226, 226, 230)
 MUTED = (148, 148, 156)
 ROSE = (251, 113, 133)
+HEADER_H = 78
 
 _MONO_KNOWN = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
@@ -98,35 +99,58 @@ def sans(size, bold=False):
     )
 
 
-def canvas():
-    img = Image.new("RGB", (W, H))
+def is_hero(w, h):
+    return h == 686
+
+
+def panel_box(w, h, kind="default"):
+    """Panel rectangle (x0, y0, x1, y1) for a canvas.
+
+    Standard 1600x1000 default keeps the original floating panel.
+    Hero 1600x686 uses ~48px side / ~36px top-bottom insets.
+    qblog is full-bleed: 40px inset on every side, both sizes.
+    xcall has no panel (kind="none" returns None at call sites).
+    """
+    if kind == "qblog":
+        return (40, 40, w - 40, h - 40)
+    if is_hero(w, h):
+        return (48, 36, w - 48, h - 36)
+    return (180, 150, w - 180, h - 150)
+
+
+def canvas(w, h):
+    img = Image.new("RGB", (w, h))
     top, bottom = (20, 20, 22), (12, 12, 14)
-    px = img.load()
-    for y in range(H):
-        t = y / (H - 1)
+    d = ImageDraw.Draw(img)
+    for y in range(h):
+        t = y / max(h - 1, 1)
         c = tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
-        for x in range(W):
-            px[x, y] = c
+        d.line([(0, y), (w, y)], fill=c)
     return img
 
 
-def panel(draw_img, header_title, accent):
-    x0, y0, x1, y1 = PANEL
-    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+def panel(img, header_title, accent, box):
+    w, h = img.size
+    x0, y0, x1, y1 = box
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
     sd.rounded_rectangle([x0 + 8, y0 + 22, x1 + 8, y1 + 22], 28, fill=(0, 0, 0, 110))
-    draw_img.alpha_composite(shadow)
-    d = ImageDraw.Draw(draw_img)
-    d.rounded_rectangle(PANEL, 28, fill=PANEL_FILL, outline=PANEL_BORDER, width=2)
+    img.alpha_composite(shadow)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle(box, 28, fill=PANEL_FILL, outline=PANEL_BORDER, width=2)
     # window header
-    d.line([(x0, y0 + 78), (x1, y0 + 78)], fill=PANEL_BORDER, width=2)
+    d.line([(x0, y0 + HEADER_H), (x1, y0 + HEADER_H)], fill=PANEL_BORDER, width=2)
     for i, col in enumerate([(244, 63, 94), (245, 158, 11), (52, 211, 153)]):
         cx, cy = x0 + 58 + i * 52, y0 + 39
         d.ellipse([cx - 15, cy - 15, cx + 15, cy + 15], fill=col)
     d.text((x0 + 230, y0 + 39), header_title, font=mono(32), fill=MUTED, anchor="lm")
-    d.line([(x0 + 48, y0 + 78), (x1 - 48, y0 + 78)], fill=PANEL_BORDER, width=2)
+    d.line(
+        [(x0 + 48, y0 + HEADER_H), (x1 - 48, y0 + HEADER_H)], fill=PANEL_BORDER, width=2
+    )
     # accent tick under header left
-    d.rounded_rectangle([x0 + 48, y0 + 78, x0 + 148, y0 + 84], 3, fill=accent)
+    d.rounded_rectangle(
+        [x0 + 48, y0 + HEADER_H, x0 + 148, y0 + HEADER_H + 6], 3, fill=accent
+    )
     return d
 
 
@@ -141,14 +165,27 @@ def text_width(d, s, font):
     return d.textlength(s, font=font)
 
 
+def fit_font(d, text, make_font, max_w, start, minimum=30):
+    """Largest size <= start (and >= minimum) whose text fits max_w."""
+    size = start
+    while size > minimum and text_width(d, text, make_font(size)) > max_w:
+        size -= 2
+    return make_font(size)
+
+
+def content_box(box):
+    """(x0, content_top, x1, y1) below the window header."""
+    x0, y0, x1, y1 = box
+    return x0, y0 + HEADER_H, x1, y1
+
+
 def grad_tile(w, h, top, bottom):
     tile = Image.new("RGB", (w, h))
-    px = tile.load()
+    d = ImageDraw.Draw(tile)
     for y in range(h):
         t = y / max(h - 1, 1)
         c = tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
-        for x in range(w):
-            px[x, y] = c
+        d.line([(0, y), (w, y)], fill=c)
     return tile
 
 
@@ -162,93 +199,153 @@ def silhouette(img, cx, cy, scale, head_fill, body_fill):
     d.rectangle([cx - bw, top + bh - 2, cx + bw, top + bh + 40], fill=body_fill)
 
 
-def cover_aicom():
+def cover_aicom(w, h):
     accent = (52, 211, 153)
-    img = canvas().convert("RGBA")
-    d = panel(img, "aicom — terminal", accent)
-    x = PANEL[0] + 90
+    hero = is_hero(w, h)
+    box = panel_box(w, h)
+    x0, ct, x1, y1 = content_box(box)
+    ch = y1 - ct
+    img = canvas(w, h).convert("RGBA")
+    d = panel(img, "aicom — terminal", accent, box)
+    x = x0 + 90
+    # Example from the aicom README (olllayor/aicom).
     lines = [
-        (308, "$ git add .", TEXT, None),
-        (418, "$ aicom", TEXT, None),
-        (528, "feat(posts): add draft autosave", accent, "check"),
-        (638, "→ pushed to origin main", MUTED, None),
+        ("$ git add src/auth.ts", TEXT, None),
+        ("$ aicom", TEXT, None),
+        ("feat: add JWT authentication to user service", accent, "check"),
+        ("1 file changed, 45 insertions(+), 3 deletions(-)", MUTED, None),
     ]
-    f = mono(42)
-    for y, s, col, kind in lines:
+    f = fit_font(
+        d,
+        max((s for s, _, _ in lines), key=len),
+        lambda s: mono(s),
+        (x1 - 48) - (x + 58),
+        34 if hero else 38,
+        minimum=30,
+    )
+    fracs = [0.12, 0.34, 0.56, 0.80] if hero else [0.12, 0.29, 0.46, 0.62]
+    for frac, (s, col, kind) in zip(fracs, lines, strict=True):
+        y = ct + int(ch * frac)
         if kind == "check":
-            check(d, x, y, col)
-            d.text((x + 58, y + 10), s, font=f, fill=col, anchor="lm")
+            check(d, x, y - 16, col)
+            d.text((x + 58, y), s, font=f, fill=col, anchor="lm")
         else:
-            d.text((x, y + 10), s, font=f, fill=col, anchor="lm")
-    # small diff bars right side, lower area
-    bx = PANEL[2] - 400
-    for i, (bw, col) in enumerate([(300, accent), (190, accent), (250, ROSE)]):
-        y = 712 + i * 44
-        d.rounded_rectangle([bx, y, bx + bw, y + 20], 10, fill=col)
-    d.text((bx, 686), "2 files changed", font=mono(32), fill=MUTED, anchor="lm")
+            d.text((x, y), s, font=f, fill=col, anchor="lm")
+    if not hero:
+        # Small diff bars right side, lower area (standard frame only).
+        bx = x1 - 400
+        for i, (bw, col) in enumerate([(300, accent), (190, accent), (250, ROSE)]):
+            y = y1 - 140 + i * 44
+            d.rounded_rectangle([bx, y, bx + bw, y + 20], 10, fill=col)
     return img
 
 
-def cover_qblog():
+def cover_qblog(w, h):
     accent = (245, 158, 11)
-    img = canvas().convert("RGBA")
-    d = panel(img, "ollayor.uz", accent)
-    x = PANEL[0] + 90
-    d.text((x, 322), "hey! i'm ollayor", font=serif_bold(92), fill=TEXT, anchor="lm")
+    hero = is_hero(w, h)
+    box = panel_box(w, h, kind="qblog")
+    x0, ct, x1, y1 = content_box(box)
+    ch = y1 - ct
+    img = canvas(w, h).convert("RGBA")
+    d = panel(img, "ollayor.uz", accent, box)
+    x = x0 + 90
     d.text(
-        (x, 418),
+        (x, ct + int(ch * (0.13 if hero else 0.16))),
+        "hey! i'm ollayor",
+        font=serif_bold(76 if hero else 92),
+        fill=TEXT,
+        anchor="lm",
+    )
+    d.text(
+        (x, ct + int(ch * (0.27 if hero else 0.31))),
         "i break things, fix them, then break them better.",
-        font=sans(38),
+        font=fit_font(
+            d,
+            "i break things, fix them, then break them better.",
+            lambda s: sans(s),
+            (x1 - 90) - x,
+            34 if hero else 38,
+        ),
         fill=MUTED,
         anchor="lm",
     )
     rows = [
-        ("Building high-throughput Telegram bots", "Oct 2025"),
-        ("Modern database indexing patterns", "Sep 2025"),
+        ("aicom (i hate writing commit messages)", "Oct 2025"),
+        ("Payment Systems: the simple map, the messy details", "Sep 2024"),
     ]
-    f = sans(37, bold=True)
-    for i, (title, date) in enumerate(rows):
-        ry = 512 + i * 128
+    row_h = 84 if hero else 96
+    gap = max(24, int(ch * (0.045 if hero else 0.06)))
+    ry = ct + int(ch * (0.40 if hero else 0.46))
+    for title, date in rows:
+        f = fit_font(
+            d,
+            title,
+            lambda s: sans(s, bold=True),
+            (x1 - 90 - 150) - (x + 54),
+            32 if hero else 35,
+            minimum=30,
+        )
         d.rounded_rectangle(
-            [x, ry, PANEL[2] - 90, ry + 96],
+            [x, ry, x1 - 90, ry + row_h],
             18,
             fill=(28, 28, 33),
             outline=PANEL_BORDER,
             width=2,
         )
-        d.rounded_rectangle([x, ry, x + 14, ry + 96], 7, fill=accent)
-        d.text((x + 54, ry + 48), title, font=f, fill=TEXT, anchor="lm")
-        if text_width(d, title, f) < 760:
+        d.rounded_rectangle([x, ry, x + 14, ry + row_h], 7, fill=accent)
+        d.text((x + 54, ry + row_h // 2), title, font=f, fill=TEXT, anchor="lm")
+        if text_width(d, title, f) < (x1 - 90 - 150) - (x + 54):
             d.text(
-                (PANEL[2] - 130, ry + 48), date, font=mono(32), fill=MUTED, anchor="rm"
+                (x1 - 130, ry + row_h // 2),
+                date,
+                font=mono(32),
+                fill=MUTED,
+                anchor="rm",
             )
+        ry += row_h + gap
     return img
 
 
-def cover_xcall():
+def cover_xcall(w, h):
+    # No window chrome: tiles + wordmark direct on canvas.
     accent = (45, 212, 191)
-    img = canvas().convert("RGBA")
-    d = panel(img, "xCall — call", accent)
-    cx = (PANEL[0] + PANEL[2]) // 2
-    d.text((cx, 300), "xCall.", font=sans(104, bold=True), fill=accent, anchor="mm")
-    d.text((cx, 392), "connected · 00:42", font=mono(36), fill=MUTED, anchor="mm")
+    hero = is_hero(w, h)
+    img = canvas(w, h).convert("RGBA")
+    d = ImageDraw.Draw(img)
+    cx = w // 2
+    word_y = int(h * (0.18 if hero else 0.26))
+    d.text((cx, word_y), "xCall.", font=sans(104, bold=True), fill=accent, anchor="mm")
+    d.text(
+        (cx, word_y + (64 if hero else 92)),
+        "connected · 00:42",
+        font=mono(36),
+        fill=MUTED,
+        anchor="mm",
+    )
     # two video tiles
-    tw, th, gap = 472, 248, 48
-    ty = 452
+    tw, th, gap = 472, (196 if hero else 248), 48
+    ty = int(h * (0.38 if hero else 0.43))
     tx0 = cx - tw - gap // 2
     for i in range(2):
         tx = tx0 + i * (tw + gap)
         tile = grad_tile(tw, th, (18, 58, 54), (10, 36, 34)).convert("RGBA")
-        silhouette(tile, tw // 2, 104, 1.0, (27, 99, 92), (20, 78, 72))
+        silhouette(
+            tile,
+            tw // 2,
+            int(th * 0.42),
+            0.85 if hero else 1.0,
+            (27, 99, 92),
+            (20, 78, 72),
+        )
         mask = Image.new("L", (tw, th), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, tw - 1, th - 1], 24, fill=255)
         tile.putalpha(mask)
         img.alpha_composite(tile, (tx, ty))
     d = ImageDraw.Draw(img)
     # control circles: mic, camera, phone, end
+    ccy = int(h * (0.83 if hero else 0.786))
     for i in range(4):
-        ccx = cx + (i - 1.5) * 170
-        ccy = 786
+        ccx = cx + int((i - 1.5) * 170)
         fill = (244, 63, 94) if i == 3 else (32, 32, 38)
         d.ellipse(
             [ccx - 42, ccy - 42, ccx + 42, ccy + 42],
@@ -283,59 +380,79 @@ def cover_xcall():
     return img
 
 
-def cover_porla():
+def cover_porla(w, h):
     accent = (56, 189, 248)
-    img = canvas().convert("RGBA")
-    d = panel(img, "Porla bot", accent)
-    x = PANEL[0] + 90
-    # avatar + name row handled in header; bubbles below
-    f = sans(36)
+    hero = is_hero(w, h)
+    box = panel_box(w, h)
+    x0, ct, x1, y1 = content_box(box)
+    ch = y1 - ct
+    img = canvas(w, h).convert("RGBA")
+    d = panel(img, "Porla bot", accent, box)
+    x = x0 + 90
+    # Real Porla welcome copy.
     bubbles = [
-        ("Welcome! Your classroom in Telegram.", False),
-        ("Question 3 of 10 — which command starts the bot?", False),
+        "Porla frilanserlik kurslariga xush kelibsiz!",
+        "Boshlash uchun Start tugmasini bosing!",
     ]
-    y = 300
-    for text, _ in bubbles:
-        tw = text_width(d, text, f)
-        bw = int(tw + 72)
-        d.rounded_rectangle([x, y, x + bw, y + 92], 24, fill=(30, 32, 40))
-        d.text((x + 36, y + 46), text, font=f, fill=TEXT, anchor="lm")
-        y += 132
+    bubble_h = 88 if hero else 100
+    gap = max(24, int(ch * 0.09))
+    y = ct + int(ch * (0.16 if hero else 0.18))
+    max_text_w = (x1 - 90) - (x + 72)
+    for text in bubbles:
+        f = fit_font(
+            d, text, lambda s: sans(s), max_text_w, 34 if hero else 36, minimum=30
+        )
+        bw = int(text_width(d, text, f) + 72)
+        d.rounded_rectangle([x, y, x + bw, y + bubble_h], 24, fill=(30, 32, 40))
+        d.text((x + 36, y + bubble_h // 2), text, font=f, fill=TEXT, anchor="lm")
+        y += bubble_h + gap
     # accent start pill
-    d.rounded_rectangle([x, y + 24, x + 220, y + 108], 42, fill=accent)
+    pill_y = y + 8
+    d.rounded_rectangle(
+        [x, pill_y, x + 220, pill_y + (76 if hero else 84)], 42, fill=accent
+    )
     d.text(
-        (x + 110, y + 66),
+        (x + 110, pill_y + (38 if hero else 42)),
         "Start",
         font=sans(40, bold=True),
         fill=(8, 20, 28),
         anchor="mm",
     )
-    # reply bubble right
-    rt = "I think /start"
-    rf = sans(36)
-    rw = int(text_width(d, rt, rf) + 72)
-    rx = PANEL[2] - 90 - rw
-    d.rounded_rectangle([rx, y + 24, rx + rw, y + 116], 24, fill=(24, 48, 64))
-    d.text((rx + 36, y + 70), rt, font=rf, fill=TEXT, anchor="lm")
     return img
 
 
-def cover_aimerge():
+def cover_aimerge(w, h):
     accent = (167, 139, 250)
-    img = canvas().convert("RGBA")
-    d = panel(img, "aimerge — terminal", accent)
-    x = PANEL[0] + 90
-    f = mono(40)
-    d.text((x, 318), "$ git merge feature-a", font=f, fill=TEXT, anchor="lm")
-    d.text(
-        (x, 428), "CONFLICT (content): in example.txt", font=f, fill=ROSE, anchor="lm"
+    hero = is_hero(w, h)
+    box = panel_box(w, h)
+    x0, ct, x1, y1 = content_box(box)
+    ch = y1 - ct
+    img = canvas(w, h).convert("RGBA")
+    d = panel(img, "aimerge — terminal", accent, box)
+    x = x0 + 90
+    lines = [
+        ("$ git merge feature-a", TEXT, 0, None),
+        ("CONFLICT (content): in example.txt", ROSE, 0, None),
+        (">>> AI proposal: line changed", MUTED, 0, None),
+        ("by main and feature-a", MUTED, 80, None),
+        ("applied — conflict resolved", accent, 58, "check"),
+    ]
+    f = fit_font(
+        d,
+        max((s for s, _, _, _ in lines), key=len),
+        lambda s: mono(s),
+        (x1 - 48) - x,
+        34 if hero else 40,
+        minimum=30,
     )
-    d.text((x, 538), ">>> AI proposal: line changed", font=f, fill=MUTED, anchor="lm")
-    d.text((x + 80, 624), "by main and feature-a", font=f, fill=MUTED, anchor="lm")
-    check(d, x, 722, accent)
-    d.text(
-        (x + 58, 732), "applied — conflict resolved", font=f, fill=accent, anchor="lm"
-    )
+    fracs = [0.09, 0.28, 0.47, 0.64, 0.84] if hero else [0.10, 0.28, 0.46, 0.62, 0.82]
+    for frac, (s, col, indent, kind) in zip(fracs, lines, strict=True):
+        y = ct + int(ch * frac)
+        if kind == "check":
+            check(d, x, y - 18, col)
+            d.text((x + indent, y), s, font=f, fill=col, anchor="lm")
+        else:
+            d.text((x + indent, y), s, font=f, fill=col, anchor="lm")
     return img
 
 
@@ -347,14 +464,17 @@ COVERS = {
     "aimerge": cover_aimerge,
 }
 
+SIZES = [(1600, 1000, ""), (1600, 686, "-hero")]
+
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in COVERS.items():
-        img = fn().convert("RGB")
-        out = OUT / f"{name}.webp"
-        img.save(out, "WEBP", quality=85)
-        print(f"{out} {img.size}")
+        for w, h, suffix in SIZES:
+            img = fn(w, h).convert("RGB")
+            out = OUT / f"{name}{suffix}.webp"
+            img.save(out, "WEBP", quality=85)
+            print(f"{out} {img.size}")
 
 
 if __name__ == "__main__":
