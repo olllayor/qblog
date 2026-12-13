@@ -980,7 +980,11 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     # All stack chips render in the focus block, not just the card's first 3.
     for tech in ("Python", "PostgreSQL", "Redis", "Docker"):
         assert tech in section
-    assert "2,300+ downloads on npm" in section
+    assert "2,300+" in section and "downloads on npm" in section
+    assert (
+        "Commits land with a consistent message, even on a Friday-afternoon diff."
+        in section
+    )
     assert 'href="https://github.com/example/aicom"' in section
     assert 'aria-label="npm package for aicom"' in section
     # Focus cover figure sits in the top (hero) section and always loads
@@ -989,8 +993,8 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     assert figure_img is not None
     assert 'loading="eager"' in figure_img.group(0)
     assert 'fetchpriority="high"' in figure_img.group(0)
-    assert 'width="800"' in figure_img.group(0)
-    assert 'height="500"' in figure_img.group(0)
+    assert 'width="1600"' in figure_img.group(0)
+    assert 'height="1000"' in figure_img.group(0)
     for candidate in ("aicom-xs", "aicom-sm", "aicom-md"):
         assert f"/static/projects/{candidate}.webp?v=" in figure_img.group(0)
     assert "/static/projects/aicom.webp?v=" in figure_img.group(0)
@@ -1316,8 +1320,8 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert 'loading="eager"' in figure_img.group(0)
     assert 'fetchpriority="high"' in figure_img.group(0)
     assert 'sizes="(max-width: 767px) 100vw, 672px"' in figure_img.group(0)
-    assert 'width="800"' in figure_img.group(0)
-    assert 'height="500"' in figure_img.group(0)
+    assert 'width="1600"' in figure_img.group(0)
+    assert 'height="1000"' in figure_img.group(0)
     for candidate in ("xcall-xs", "xcall-sm", "xcall-md"):
         assert f"/static/projects/{candidate}.webp?v=" in figure_img.group(0)
     # Focus is excluded from every grid loop: only the hero card remains
@@ -2290,7 +2294,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "aicom",
             "Hand-writing a conventional commit message is a context switch at the worst moment — right before you ship. The diff is right there, but turning it into an accurate message takes longer than the commit itself.",
             "aicom reads the staged diff, sends it to a model, and prints a conventional message for approval before committing. One command replaces the editor round-trip, and only the staged diff leaves your machine.",
-            "2,300+ downloads on npm",
+            "Commits land with a consistent message, even on a Friday-afternoon diff.",
         ),
         (
             "qblog",
@@ -2581,16 +2585,19 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 750),
-        ("xCall", "xcall", 1200, 686),
+        ("xCall", "xcall", 1248, 712),
         ("porla", "porla", 672, 601),
         ("aimerge", "aimerge", 957, 449),
     ]
+    import app as app_module
+
     for title, slug, width, height in cases:
         _, section = _slug_focus_html(app, title, slug)
         assert f"/static/projects/{slug}-real.webp?v=" in section, slug
         assert f"/static/projects/{slug}-real-sm.webp?v=" in section, slug
+        expected_alt = app_module.PROJECT_DETAILS[slug]["real_alt"]
         img = re.search(
-            rf'<img[^>]*alt="Real {re.escape(title)} screenshot"[^>]*>', section, re.S
+            rf'<img[^>]*alt="{re.escape(expected_alt)}"[^>]*>', section, re.S
         )
         assert img is not None, slug
         tag = img.group(0)
@@ -2615,6 +2622,13 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
             assert ">aicom on GitHub</figcaption>" in section, slug
         else:
             assert f">{title}, real app</figcaption>" in section, slug
+        if slug == "xcall":
+            assert (
+                "relative left-1/2 w-[min(56rem,calc(100vw-3rem))] "
+                "-translate-x-1/2" in section
+            ), slug
+        if slug == "porla":
+            assert "mt-8 max-w-xl mx-auto" in section, slug
         assert ">Run it</h2>" in section, slug
         assert ">Run it</h3>" not in section, slug
         assert section.index(">Run it</h2>") < section.index("<pre"), slug
@@ -2710,25 +2724,42 @@ def test_project_details_stats_and_constraints_shape():
         "value": "2,300+",
         "label": "downloads on npm",
     }
-    assert details["aicom"]["outcome"] == "2,300+ downloads on npm"
+    assert details["aicom"]["outcome"] == (
+        "Commits land with a consistent message, even on a Friday-afternoon diff."
+    )
     assert details["aicom"]["evidence"] == "2,300+ downloads on npm"
     assert details["qblog"]["stats"][0] == {
         "value": "{essays}",
         "label": "essays published",
     }
     assert details["xcall"]["stats"] == [
-        {"value": "2", "label": "video tiles"},
+        {"value": "2", "label": "tiles on screen"},
         {"value": "4", "label": "call controls"},
-        {"value": "0", "label": "accounts needed"},
+        {"value": "1", "label": "click to start"},
     ]
-    assert details["porla"]["stats"][0] == {
-        "value": "Telegram-native",
-        "label": "no new app to learn",
-    }
-    assert details["aimerge"]["stats"][0] == {
-        "value": "Per hunk",
-        "label": "proposal with approval",
-    }
+    assert details["xcall"]["outcome"] == (
+        "Open xcall.ollayor.uz and you are in a call with a stranger "
+        "in seconds — no signup, no install."
+    )
+    assert details["qblog"]["stats"][2] == {"value": "0", "label": "CMS plugins"}
+    assert details["porla"]["stats"] == [
+        {"value": "Uzbek-first", "label": "course language"},
+        {"value": "Freelancing", "label": "course topics"},
+        {"value": "2025", "label": "launched"},
+    ]
+    assert details["porla"]["outcome"] == (
+        "Students finish lessons and quizzes without leaving the "
+        "chat they open every day."
+    )
+    assert details["aimerge"]["stats"] == [
+        {"value": "2 sides", "label": "read per conflict"},
+        {"value": "1 approval", "label": "before any write"},
+        {"value": "CLI", "label": "inside your terminal"},
+    ]
+    assert details["aimerge"]["outcome"] == (
+        "Conflicts become proposals you approve in seconds, instead "
+        "of editing conflict markers by hand."
+    )
     # Role copy removed: Stack section renders tech chips only.
     for slug, detail in details.items():
         assert "role" not in detail, slug
@@ -2749,17 +2780,17 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
         "xcall": [
             "2",
             "4",
-            "0",
+            "1",
         ],
         "porla": [
-            "Telegram-native",
-            "Bot API",
             "Uzbek-first",
+            "Freelancing",
+            "2025",
         ],
         "aimerge": [
-            "Per hunk",
-            "Terminal",
-            "GEMINI_API_KEY",
+            "2 sides",
+            "1 approval",
+            "CLI",
         ],
     }
     import app as app_module
@@ -2901,15 +2932,48 @@ def test_og_dims_default_for_external_cover(app):
     assert '<meta property="og:image:width" content="1600" />' not in html
 
 
+# Production technology chips per slug (live /projects project-data,
+# verified against ollayor.uz/projects during round-17).
+TECH_CHIPS_BY_SLUG = {
+    "aicom": ["TypeScript", "Git", "npm", "OpenRouter"],
+    "qblog": ["Python", "Flask", "PostgreSQL", "HTML", "CSS"],
+    "xcall": [
+        "WebRTC",
+        "WebSockets",
+        "Bun",
+        "Cloudflare Workers",
+        "STUN/TURN",
+        "TypeScript",
+    ],
+    "porla": ["Python", "PostgreSQL", "aiogram", "Django", "Telegram Bot API"],
+    "aimerge": ["Python", "Git", "Gemini API", "argparse"],
+}
+
+
 def test_outcome_tiles_not_duplicated_in_highlights():
     import app as app_module
 
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
     for slug, detail in app_module.PROJECT_DETAILS.items():
-        highlights = [h.lower() for h in detail["highlights"]]
+        highlights = [norm(h) for h in detail["highlights"]]
+        chips = {norm(c) for c in TECH_CHIPS_BY_SLUG[slug]}
+        outcome = norm(detail["outcome"])
+        stat_values = [norm(s["value"]) for s in detail["stats"]]
+        assert outcome not in stat_values, (slug, outcome)
         for stat in detail["stats"]:
-            value = stat["value"].lower()
+            value = norm(stat["value"])
+            label = norm(stat["label"])
+            combined = norm(f"{stat['value']} {stat['label']}")
             for highlight in highlights:
+                assert combined not in highlight, (slug, stat, highlight)
                 assert value not in highlight, (slug, stat, highlight)
+                assert label not in highlight, (slug, stat, highlight)
+            assert value not in chips, (slug, stat)
+            assert label not in chips, (slug, stat)
+            assert combined not in chips, (slug, stat)
+            assert value not in outcome, (slug, stat, outcome)
 
 
 def test_outcome_prefixes_not_evidence_style_for_new_slugs():
@@ -2930,14 +2994,155 @@ def test_real_image_filter_dedupes_porla_and_xcall_dims(app):
         assert porla["src"].startswith("/static/projects/porla-real.webp?v=")
         assert len([c for c in porla["srcset"].split(", ") if c]) == 1
         assert porla["srcset"].endswith(" 672w")
-        # xcall recropped below the header: height under the old 750.
+        # xcall connected capture cropped to tiles+controls (below header).
         xcall = real_image("xcall")
-        assert xcall["width"] == 1200
-        assert xcall["height"] < 750
+        assert xcall["width"] == 1248
+        assert xcall["height"] == 712
         assert " 672w, " in xcall["srcset"]
-        assert xcall["srcset"].endswith(" 1200w")
+        assert xcall["srcset"].endswith(" 1248w")
         assert real_image("no-such-slug") == {}
         assert real_image("../etc") == {}
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     assert "_real_dims" not in source
     assert "real_image" in source
+
+
+def test_accent_and_real_alt_per_slug():
+    import app as app_module
+
+    expected_accents = {
+        "aicom": "#34d399",
+        "qblog": "#f59e0b",
+        "xcall": "#2dd4bf",
+        "porla": "#38bdf8",
+        "aimerge": "#a78bfa",
+    }
+    expected_alts = {
+        "aicom": "aicom repository on GitHub",
+        "qblog": "ollayor.uz blog index with essay list",
+        "xcall": "xCall call screen with two video tiles and controls",
+        "porla": "Porla bot welcome message in Uzbek with Start button",
+        "aimerge": "Terminal showing an AI merge-conflict proposal",
+    }
+    for slug, detail in app_module.PROJECT_DETAILS.items():
+        assert detail["accent"] == expected_accents[slug], slug
+        assert detail["real_alt"] == expected_alts[slug], slug
+
+
+def test_image_dims_filter_on_real_files(app):
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/aicom.webp") == (1600, 1000)
+        assert image_dims("/static/projects/aicom-hero.webp") == (1600, 686)
+        assert image_dims("/static/projects/aicom-hero-md.webp") == (896, 384)
+        assert image_dims("/static/projects/aicom-xs.webp") == (448, 280)
+        assert image_dims("/static/projects/aicom-sm.webp") == (828, 518)
+        assert image_dims("/static/projects/aicom-md.webp") == (1024, 640)
+        # Absolute/versioned URLs containing the local path parse too.
+        assert image_dims("https://ollayor.uz/static/projects/aicom.webp?v=abc123") == (
+            1600,
+            1000,
+        )
+        assert image_dims("/static/projects/aicom.webp?v=abc123") == (1600, 1000)
+        assert image_dims("https://example.com/a.png") == (0, 0)
+        assert image_dims("/static/projects/does-not-exist.webp") == (0, 0)
+        assert image_dims(None) == (0, 0)
+        assert image_dims("") == (0, 0)
+        # cover_srcset widths derive from the same files.
+        cover_srcset = app.jinja_env.filters["cover_srcset"]
+        std = cover_srcset("/static/projects/aicom.webp")
+        assert " 448w," in std and " 828w," in std
+        assert " 1024w," in std and std.endswith(" 1600w")
+        hero = cover_srcset("/static/projects/aicom.webp", "hero")
+        assert " 896w," in hero and hero.endswith(" 1600w")
+        # Missing files fall back to the literal ladder widths.
+        missing = cover_srcset("/static/projects/does-not-exist.webp")
+        assert " 448w," in missing and missing.endswith(" 1600w")
+        missing_hero = cover_srcset("/static/projects/does-not-exist.webp", "hero")
+        assert " 896w," in missing_hero and missing_hero.endswith(" 1600w")
+
+
+def test_card_and_focus_imgs_use_true_std_dims(app):
+    # Card (std local cover) carries true file dims.
+    projects = [
+        make_project(
+            title="CardDims",
+            image_url="/static/projects/aicom.webp",
+            is_featured=True,
+        ),
+        make_project(title="PlainSecond", image_url=None),
+    ]
+    html = render_projects(app, projects)
+    hero = ARTICLE_RE.findall(html)[0]
+    assert 'width="1600"' in hero
+    assert 'height="1000"' in hero
+    # Focus figure likewise (std src).
+    focus = make_project(
+        title="aicom",
+        description="DB description.",
+        image_url="/static/projects/aicom.webp",
+        technologies=["Python"],
+    )
+    html_focus = render_projects(
+        app, [focus], focus_project=focus, request_path="/projects/aicom"
+    )
+    figure_img = re.search(
+        r'<img[^>]*alt="aicom project cover"[^>]*>', html_focus, re.S
+    )
+    assert figure_img is not None
+    assert 'width="1600"' in figure_img.group(0)
+    assert 'height="1000"' in figure_img.group(0)
+
+
+def test_og_dims_conditional_on_local_file(app):
+    # Local cover that exists: og dims set from the file.
+    local = render_projects(
+        app,
+        [
+            make_project(
+                title="OgLocal",
+                image_url="/static/projects/aicom.webp",
+                is_featured=True,
+            )
+        ],
+    )
+    assert '<meta property="og:image:width" content="1600" />' in local
+    assert '<meta property="og:image:height" content="1000" />' in local
+    # Local path whose file is missing: dims unset, seo_meta defaults apply.
+    missing = render_projects(
+        app,
+        [
+            make_project(
+                title="OgMissing",
+                image_url="/static/projects/does-not-exist.webp",
+                is_featured=True,
+            )
+        ],
+    )
+    assert '<meta property="og:image:width" content="1600" />' not in missing
+    assert '<meta property="og:image:width" content="1200" />' in missing
+    assert '<meta property="og:image:height" content="630" />' in missing
+
+
+def test_outcome_band_accent_and_constraints_wrapper(app):
+    import app as app_module
+
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        accent = app_module.PROJECT_DETAILS[slug]["accent"]
+        assert f"border-top: 3px solid {accent}" in section, slug
+        assert f"color-mix(in srgb, {accent} 8%, transparent)" in section, slug
+        assert "mt-16 pt-10 border-t border-gray-200 dark:border-white/10" in section, (
+            slug
+        )
+
+
+def test_aicom_cover_script_lines(app):
+    source = (
+        Path(app.root_path) / "scripts" / "generate_project_covers.py"
+    ).read_text()
+    assert '"$ git add ."' in source
+    assert '"fix(api): guard empty diff before prompting"' in source
+    assert '"1 file changed, 3 insertions(+), 1 deletion(-)"' in source
+    assert "feat: add JWT authentication" not in source
+    assert "45 insertions" not in source

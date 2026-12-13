@@ -155,12 +155,16 @@ PROJECT_DETAILS = {
             "Approval before anything is committed",
         ],
         "next": "Broader diff awareness and message-template styles.",
-        "outcome": "2,300+ downloads on npm",
+        "outcome": (
+            "Commits land with a consistent message, even on a Friday-afternoon diff."
+        ),
         "stats": [
             {"value": "2,300+", "label": "downloads on npm"},
             {"value": "1", "label": "command to commit"},
             {"value": "0", "label": "copy-paste steps"},
         ],
+        "accent": "#34d399",
+        "real_alt": "aicom repository on GitHub",
         "constraints": (
             "Only the staged diff is sent to the model, and commit quality "
             "drops when a diff grows too large for one prompt. A free-tier API "
@@ -192,8 +196,10 @@ PROJECT_DETAILS = {
         "stats": [
             {"value": "{essays}", "label": "essays published"},
             {"value": "5", "label": "projects documented here"},
-            {"value": "0", "label": "font CDN requests"},
+            {"value": "0", "label": "CMS plugins"},
         ],
+        "accent": "#f59e0b",
+        "real_alt": "ollayor.uz blog index with essay list",
         "constraints": (
             "Publishing is a git operation — there is no admin CMS, comments, "
             "or accounts, by design. The surface stays small so the site "
@@ -224,10 +230,12 @@ PROJECT_DETAILS = {
             "in seconds — no signup, no install."
         ),
         "stats": [
-            {"value": "2", "label": "video tiles"},
+            {"value": "2", "label": "tiles on screen"},
             {"value": "4", "label": "call controls"},
-            {"value": "0", "label": "accounts needed"},
+            {"value": "1", "label": "click to start"},
         ],
+        "accent": "#2dd4bf",
+        "real_alt": "xCall call screen with two video tiles and controls",
         "constraints": (
             "Browsers require HTTPS and media permissions before any call. "
             "Symmetric NAT networks still need working TURN credentials or "
@@ -258,10 +266,12 @@ PROJECT_DETAILS = {
             "chat they open every day."
         ),
         "stats": [
-            {"value": "Telegram-native", "label": "no new app to learn"},
-            {"value": "Bot API", "label": "aiogram + Django"},
-            {"value": "Uzbek-first", "label": "course content"},
+            {"value": "Uzbek-first", "label": "course language"},
+            {"value": "Freelancing", "label": "course topics"},
+            {"value": "2025", "label": "launched"},
         ],
+        "accent": "#38bdf8",
+        "real_alt": "Porla bot welcome message in Uzbek with Start button",
         "constraints": (
             "The Telegram Bots API limits message formats and send rates. "
             "Rich media and offline access are out of scope inside a chat."
@@ -291,10 +301,12 @@ PROJECT_DETAILS = {
             "of editing conflict markers by hand."
         ),
         "stats": [
-            {"value": "Per hunk", "label": "proposal with approval"},
-            {"value": "Terminal", "label": "where you already work"},
-            {"value": "GEMINI_API_KEY", "label": "your own key"},
+            {"value": "2 sides", "label": "read per conflict"},
+            {"value": "1 approval", "label": "before any write"},
+            {"value": "CLI", "label": "inside your terminal"},
         ],
+        "accent": "#a78bfa",
+        "real_alt": "Terminal showing an AI merge-conflict proposal",
         "constraints": (
             "Conflicts spanning renames or binary files do not reduce to "
             "text hunks. Those still need a human, and the tool should say "
@@ -416,34 +428,6 @@ def cover_url(image_url, suffix=""):
     return image_url
 
 
-@app.template_filter("cover_srcset")
-def cover_srcset(image_url, kind="std"):
-    """Srcset for a local project cover, or '' for non-local covers.
-
-    ``kind="std"`` returns the xs/sm/md/std ladder; ``kind="hero"`` returns
-    the hero-md/hero pair. Every candidate is cache-busted via
-    ``static_versioned``.
-    """
-    if (
-        not image_url
-        or not str(image_url).startswith("/static/projects/")
-        or not str(image_url).endswith(".webp")
-    ):
-        return ""
-    name = Path(str(image_url)).name[: -len(".webp")]
-    if kind == "hero":
-        return (
-            f"{static_versioned(f'projects/{name}-hero-md.webp')} 896w, "
-            f"{static_versioned(f'projects/{name}-hero.webp')} 1600w"
-        )
-    return (
-        f"{static_versioned(f'projects/{name}-xs.webp')} 448w, "
-        f"{static_versioned(f'projects/{name}-sm.webp')} 828w, "
-        f"{static_versioned(f'projects/{name}-md.webp')} 1024w, "
-        f"{static_versioned(f'projects/{name}.webp')} 1600w"
-    )
-
-
 def _webp_dims(path):
     """(width, height) from the WebP header, or None. No PIL at runtime."""
     try:
@@ -466,6 +450,59 @@ def _webp_dims(path):
         height = int.from_bytes(data[28:30], "little") & 0x3FFF
         return width, height
     return None
+
+
+@app.template_filter("cover_srcset")
+def cover_srcset(image_url, kind="std"):
+    """Srcset for a local project cover, or '' for non-local covers.
+
+    ``kind="std"`` returns the xs/sm/md/std ladder; ``kind="hero"`` returns
+    the hero-md/hero pair. Widths are derived by parsing each variant
+    file; a variant that cannot be parsed falls back to the literal
+    ladder width. Every candidate is cache-busted via ``static_versioned``.
+    """
+    if (
+        not image_url
+        or not str(image_url).startswith("/static/projects/")
+        or not str(image_url).endswith(".webp")
+    ):
+        return ""
+    name = Path(str(image_url)).name[: -len(".webp")]
+    static_dir = Path(app.static_folder or "static") / "projects"
+    if kind == "hero":
+        variants = [("-hero-md", 896), ("-hero", 1600)]
+    else:
+        variants = [("-xs", 448), ("-sm", 828), ("-md", 1024), ("", 1600)]
+    candidates = []
+    for suffix, fallback_w in variants:
+        dims = _webp_dims(static_dir / f"{name}{suffix}.webp")
+        width = dims[0] if dims else fallback_w
+        candidates.append(
+            f"{static_versioned(f'projects/{name}{suffix}.webp')} {width}w"
+        )
+    return ", ".join(candidates)
+
+
+@app.template_filter("image_dims")
+def image_dims(image_url):
+    """True (width, height) of a local project cover file, or (0, 0).
+
+    Accepts plain ``/static/projects/<name>.webp`` paths and absolute or
+    versioned URLs containing that path (query string ignored). Non-local
+    URLs, missing files, and unparseable files yield (0, 0).
+    """
+    if not image_url or "/static/projects/" not in str(image_url):
+        return (0, 0)
+    rel = str(image_url).split("/static/projects/", 1)[1]
+    rel = rel.split("?", 1)[0].split("#", 1)[0]
+    if not rel.endswith(".webp"):
+        return (0, 0)
+    name = Path(rel).name
+    if not name:
+        return (0, 0)
+    static_dir = Path(app.static_folder or "static") / "projects"
+    dims = _webp_dims(static_dir / name)
+    return dims if dims else (0, 0)
 
 
 @app.template_filter("real_image")
