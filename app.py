@@ -148,7 +148,7 @@ PROJECT_DETAILS = {
         "claim": "Commit messages without thinking about them.",
         "why": "For developers who commit many times a day and keep breaking flow to write messages.",
         "problem": "Hand-writing a conventional commit message is a context switch at the worst moment — right before you ship. The diff is right there, but turning it into an accurate message takes longer than the commit itself.",
-        "process": "aicom reads the staged diff, sends it to a model, and prints a conventional message for approval before committing. One command replaces the editor round-trip, and only the staged diff leaves your machine.",
+        "process": "aicom reads the staged diff, sends it to a model, and prints a conventional message for approval before committing.",
         "highlights": [
             "Conventional-commit format every time",
             "Works from the terminal you already use",
@@ -164,7 +164,9 @@ PROJECT_DETAILS = {
             {"value": "0", "label": "copy-paste steps"},
         ],
         "accent": "#34d399",
-        "real_alt": "aicom repository on GitHub",
+        "figure_class": "mt-8 max-w-2xl",
+        "real_caption": "aicom, real terminal run",
+        "real_alt": "aicom terminal committing feat(greet): add greet function",
         "constraints": (
             "Only the staged diff is sent to the model, and commit quality "
             "drops when a diff grows too large for one prompt. A free-tier API "
@@ -190,15 +192,19 @@ PROJECT_DETAILS = {
             "RSS feed and sitemap generated from the same data",
         ],
         "next": "Publish consistently and keep the page fast.",
-        # Fallback only: templates/projects.html substitutes the live
-        # essay count (_qblog_evidence) on the focus page and in the dialog.
-        "outcome": "Essays published so far",
+        # The live essay count (_qblog_evidence) stays in the stat tile
+        # and the dialog evidence line; the outcome is this sentence.
+        "outcome": (
+            "Essays load fast and stay readable — no dashboards between "
+            "writing and reading."
+        ),
         "stats": [
             {"value": "{essays}", "label": "essays published"},
             {"value": "5", "label": "projects documented here"},
             {"value": "0", "label": "CMS plugins"},
         ],
         "accent": "#f59e0b",
+        "figure_class": "mt-8 max-w-2xl sm:translate-x-6",
         "real_alt": "ollayor.uz blog index with essay list",
         "constraints": (
             "Publishing is a git operation — there is no admin CMS, comments, "
@@ -218,7 +224,7 @@ PROJECT_DETAILS = {
         "claim": "A random stranger, an instant video call.",
         "why": "For a quick face-to-face conversation with a stranger, with no account and no install.",
         "problem": "WebRTC demos usually mean testing yourself in two tabs. Real random pairing hits NAT problems fast — most restrictive networks need a TURN server or the call never connects.",
-        "process": "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks, and the call UI is deliberately just two tiles and four controls.",
+        "process": "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks.",
         "highlights": [
             "Random pairing, no accounts",
             "Peer-to-peer media, no media server",
@@ -235,6 +241,8 @@ PROJECT_DETAILS = {
             {"value": "1", "label": "click to start"},
         ],
         "accent": "#2dd4bf",
+        "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
+        "real_caption": "xCall, real app (test cameras)",
         "real_alt": "xCall call screen with two video tiles and controls",
         "constraints": (
             "Browsers require HTTPS and media permissions before any call. "
@@ -271,6 +279,11 @@ PROJECT_DETAILS = {
             {"value": "2025", "label": "launched"},
         ],
         "accent": "#38bdf8",
+        "figure_class": "mt-8 max-w-xl mx-auto",
+        "real_caption": (
+            "Porla bot welcome message (Uzbek): 'Welcome to Porla "
+            "freelancing courses — press Start to begin.'"
+        ),
         "real_alt": "Porla bot welcome message in Uzbek with Start button",
         "constraints": (
             "The Telegram Bots API limits message formats and send rates. "
@@ -289,7 +302,7 @@ PROJECT_DETAILS = {
         "claim": "Merge conflicts, resolved by proposal.",
         "why": "For developers maintaining long-lived feature branches with frequent conflicts.",
         "problem": "Merge conflicts demand holding two versions of a file in your head while the rest of your day waits. Resolving them by hand is slow, and under time pressure it is where mistakes creep in.",
-        "process": "aimerge extracts each conflict hunk, sends both sides to Gemini, and proposes the merged line in the terminal. In interactive mode, nothing is written until you approve the proposal — the model drafts, you decide.",
+        "process": "aimerge extracts each conflict hunk, sends both sides to Gemini, and proposes the merged line in the terminal.",
         "highlights": [
             "Review, edit, or skip each AI suggestion",
             "Works per conflict, file by file",
@@ -306,6 +319,7 @@ PROJECT_DETAILS = {
             {"value": "CLI", "label": "inside your terminal"},
         ],
         "accent": "#a78bfa",
+        "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
         "real_alt": "Terminal showing an AI merge-conflict proposal",
         "constraints": (
             "Conflicts spanning renames or binary files do not reduce to "
@@ -531,10 +545,17 @@ def real_image(slug):
             continue
         seen_widths.add(dims[0])
         candidates.append(f"{static_versioned(f'projects/{url_name}')} {dims[0]}w")
+    if slug in ("xcall", "aimerge"):
+        # Breakout figures render up to 56rem wide.
+        sizes = "(max-width: 767px) 100vw, 896px"
+    elif slug == "porla":
+        sizes = "(max-width: 767px) 100vw, 576px"
+    else:
+        sizes = "(max-width: 767px) 100vw, 672px"
     return {
         "src": static_versioned(f"projects/{slug}-real.webp"),
         "srcset": ", ".join(candidates),
-        "sizes": "(max-width: 767px) 100vw, 672px",
+        "sizes": sizes,
         "width": std_dims[0],
         "height": std_dims[1],
     }

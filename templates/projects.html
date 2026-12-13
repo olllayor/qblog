@@ -18,7 +18,7 @@
 {% endif %}
 {% set _focus_claim_text = _focus_detail.claim if _focus_detail else ((focus_project.description or '') if focus_project else '') %}
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
-{% set _focus_outcome_text = (_qblog_evidence if _focus_slug == 'qblog' and _qblog_evidence else (_focus_detail.outcome if _focus_detail else '')) %}
+{% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}
 {% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
 {% if focus_project and focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
@@ -69,6 +69,13 @@
 		{% endfor %}
 		{% endif %}
 	</div>
+	{% endif %}
+{% endmacro %}
+
+{% macro run_block(detail) %}
+	{% if detail and detail.run %}
+	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Run it</h2>
+	<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ detail.run | join('\n') }}</pre>
 	{% endif %}
 {% endmacro %}
 
@@ -170,8 +177,8 @@
 									srcset="{{ project.image_url | cover_srcset }}"
 									sizes="(max-width: 767px) 100vw, 896px"
 									alt=""
-									width="{{ _card_dims[0] or 800 }}"
-									height="{{ _card_dims[1] or 500 }}"
+									{% if _card_dims[0] %}width="{{ _card_dims[0] }}"{% endif %}
+									{% if _card_dims[1] %}height="{{ _card_dims[1] }}"{% endif %}
 									loading="{{ 'eager' if is_eager_image else 'lazy' }}"
 									{% if is_eager_image %}fetchpriority="high"{% endif %}
 									decoding="async"
@@ -185,8 +192,8 @@
 								srcset="{{ project.image_url | cover_srcset }}"
 								sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"
 								alt=""
-								width="{{ _card_dims[0] or 800 }}"
-								height="{{ _card_dims[1] or 500 }}"
+								{% if _card_dims[0] %}width="{{ _card_dims[0] }}"{% endif %}
+								{% if _card_dims[1] %}height="{{ _card_dims[1] }}"{% endif %}
 								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
 								{% if is_eager_image %}fetchpriority="high"{% endif %}
 								decoding="async"
@@ -197,8 +204,8 @@
 							<img
 								src="{{ hero_image_url | image_thumb }}"
 								alt=""
-								width="{{ _card_dims[0] or 800 }}"
-								height="{{ _card_dims[1] or 500 }}"
+								{% if _card_dims[0] %}width="{{ _card_dims[0] }}"{% endif %}
+								{% if _card_dims[1] %}height="{{ _card_dims[1] }}"{% endif %}
 								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
 								{% if is_eager_image %}fetchpriority="high"{% endif %}
 								decoding="async"
@@ -467,8 +474,8 @@
 								srcset="{{ focus_project.image_url | cover_srcset }}"
 								sizes="(max-width: 767px) 100vw, 672px"
 								alt="{{ focus_project.title }} project cover"
-								width="{{ _focus_dims[0] or 800 }}"
-								height="{{ _focus_dims[1] or 500 }}"
+								{% if _focus_dims[0] %}width="{{ _focus_dims[0] }}"{% endif %}
+								{% if _focus_dims[1] %}height="{{ _focus_dims[1] }}"{% endif %}
 								loading="eager"
 								fetchpriority="high"
 								decoding="async"
@@ -486,6 +493,7 @@
 					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">How it works</h2>
 					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ _focus_detail.process }}</p>
 					{% endif %}
+					{% if _focus_slug in ['aicom', 'aimerge'] %}{{ run_block(_focus_detail) }}{% endif %}
 					{% if _focus_detail and _focus_detail.highlights %}
 					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Highlights</h2>
 					<ul class="list-disc pl-5 space-y-1 text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">
@@ -497,7 +505,7 @@
 					{% if _focus_slug in ['qblog', 'aimerge', 'porla', 'aicom', 'xcall'] and _focus_is_local_cover %}
 					{% set r = _focus_slug | real_image %}
 					{% if r %}
-					<figure class="{% if _focus_slug == 'xcall' %}mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2{% elif _focus_slug == 'porla' %}mt-8 max-w-xl mx-auto{% else %}mt-8 max-w-2xl{% endif %}">
+					<figure class="{{ _focus_detail.figure_class if _focus_detail and _focus_detail.figure_class else 'mt-8 max-w-2xl' }}">
 						<img
 							src="{{ r.src }}"
 							srcset="{{ r.srcset }}"
@@ -510,14 +518,11 @@
 							class="w-full rounded-2xl"
 							onerror="this.remove()"
 						/>
-						<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if _focus_slug == 'porla' %}Porla bot welcome message (Uzbek): 'Welcome to Porla freelancing courses — press Start to begin.'{% elif _focus_slug == 'aicom' %}aicom on GitHub{% else %}{{ focus_project.title }}, real app{% endif %}</figcaption>
+						<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if _focus_detail and _focus_detail.real_caption %}{{ _focus_detail.real_caption }}{% else %}{{ focus_project.title }}, real app{% endif %}</figcaption>
 					</figure>
 					{% endif %}
 					{% endif %}
-					{% if _focus_detail and _focus_detail.run %}
-					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Run it</h2>
-					<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ _focus_detail.run | join('\n') }}</pre>
-					{% endif %}
+					{% if _focus_slug not in ['aicom', 'aimerge'] %}{{ run_block(_focus_detail) }}{% endif %}
 					{% if _focus_outcome_text %}
 					<div class="mt-8 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }} 8%, transparent)">
 					<h2 class="font-serif text-2xl font-bold">Outcome</h2>
@@ -672,8 +677,6 @@
 					<img
 						id="project-dialog-image"
 						alt=""
-						width="1024"
-						height="640"
 						decoding="async"
 						class="h-full w-full object-cover"
 					/>
