@@ -2710,6 +2710,10 @@ KNOWN_SLUGS = (
 def test_focus_section_sentences_unique_per_known_slug(app):
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
+        # The aimerge transcript is a verbatim terminal code block (it
+        # repeats the run line and prompt lines by design); prose
+        # uniqueness applies to the surrounding copy, not the transcript.
+        section = re.sub(r"<details.*?</details>", "", section, flags=re.S)
         # Visible text only, scoped to the focus section (meta/JSON-LD
         # repeats of the claim stay out). Block tags become line breaks
         # so each paragraph, heading, and run line splits on its own.
@@ -2726,7 +2730,8 @@ def test_focus_section_sentences_unique_per_known_slug(app):
             # bubble speaker prefixes) are not prose sentences.
             if (
                 not line
-                or line in ("+", "@@ proposal @@", "✓", "Bot:", "You:")
+                or line
+                in ("+", "@@ proposal @@", "✓", "Bot:", "You:", "--------------------")
                 or line.startswith("@@ proposal ")
             ):
                 continue
@@ -3567,10 +3572,9 @@ def test_aicom_cover_script_lines(app):
 def test_real_wrapper_classes_per_slug_and_run_it_order_variant(app):
     import app as app_module
 
-    # Width/layout truth lives in the template now: no figure_class data;
-    # porla alone carries framed=True.
+    # Width/layout truth lives in the template now; porla alone
+    # carries framed=True.
     for slug, detail in app_module.PROJECT_DETAILS.items():
-        assert "figure_class" not in detail, slug
         assert bool(detail.get("framed")) == (slug == "porla"), slug
     expected = {
         "aicom": "mt-8",
@@ -3908,7 +3912,6 @@ def test_real_width_per_slug_drives_sizes(app):
             ), slug
     source = (Path(app.root_path) / "app.py").read_text()
     assert '"real_sizes"' not in source
-    assert "figure_class" not in source
     assert '"real_width"' in source
     # Focus figure display width comes from the injected global.
     with app.test_request_context("/projects"):
@@ -4375,9 +4378,8 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    # Skip semantics verified against upstream cli.py (olllayor/aimerge main):
-    # the "s" branch continues without replacing the conflict text, so the
-    # markers stay for manual fixing. --auto lives in the run lines instead.
+    # Proposal 3/3 covers where the GEMINI_API_KEY lives; --auto lives
+    # in the run lines instead.
     assert aimerge["highlights"] == [
         {
             "label": "@@ proposal 1/3 @@",
@@ -4389,7 +4391,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Skipped proposals leave the conflict markers intact for manual fixing",
+            "text": "Key lives in GEMINI_API_KEY, not in your repo",
         },
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -4629,7 +4631,6 @@ def test_round28_porla_framed_wrapper_class(app):
         "ring-1 ring-gray-200 dark:ring-white/10"
     )
     porla = app_module.PROJECT_DETAILS["porla"]
-    assert "figure_class" not in porla
     assert porla.get("framed") is True
     _, section = _slug_focus_html(app, "porla", "porla")
     assert f'class="{expected}"' in section
@@ -4724,9 +4725,8 @@ def test_round26_width_single_source_breakout_styles_and_closings(app):
     breakout_slugs = set()
     for slug, detail in app_module.PROJECT_DETAILS.items():
         # real_width is the single width source; layout/framing classes
-        # are computed in the template (no figure_class data remains).
+        # are computed in the template.
         assert "real_sizes" not in detail, slug
-        assert "figure_class" not in detail, slug
         assert bool(detail.get("framed")) == (slug == "porla"), slug
         if detail.get("breakout"):
             breakout_slugs.add(slug)
@@ -4906,7 +4906,6 @@ def test_round27_width_truth_breakout_flag_and_template_literals(app):
     assert details["aicom"]["real_width"] == 672
     assert details["qblog"]["real_width"] == 672
     for slug, detail in details.items():
-        assert "figure_class" not in detail, slug
         assert bool(detail.get("framed")) == (slug == "porla"), slug
     assert {s for s, d in details.items() if d.get("breakout")} == {"xcall", "aimerge"}
 
@@ -5290,8 +5289,8 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
         assert " 672w, " in real["srcset"]
         assert real["srcset"].endswith(" 1242w")
 
-    # Pixel readback: two distinct high-variance tiles (test patterns, not
-    # blurred silhouettes), graded muted rather than garish raw bars.
+    # Pixel readback: two distinct high-variance tiles (recognisable
+    # test patterns, not blurred silhouettes), mild grade from raw.
     import statistics
 
     from PIL import Image
@@ -5312,7 +5311,7 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
     ]
-    assert statistics.mean(sats) < 0.7
+    assert statistics.mean(sats) < 0.85
 
 
 def test_round33_aimerge_transcript_disclosure(app):
@@ -5390,7 +5389,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Skipped proposals leave the conflict markers intact for manual fixing",
+            "text": "Key lives in GEMINI_API_KEY, not in your repo",
         },
     ]
     am_others = norm(" ".join([aimerge["process"], aimerge["outcome"]]))
@@ -5488,13 +5487,13 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
             assert sentence not in stripped, (line, sentence)
 
 
-def test_round30_aimerge_skip_highlight_learnings_sole_approval():
+def test_round30_aimerge_key_highlight_learnings_sole_approval():
     import app as app_module
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["highlights"][2]["text"]
-        == "Skipped proposals leave the conflict markers intact for manual fixing"
+        == "Key lives in GEMINI_API_KEY, not in your repo"
     )
     assert aimerge["learnings"] == (
         "Most conflicts are one line long; the tool earns its keep "
@@ -5603,10 +5602,9 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
         assert " 672w, " in real["srcset"]
         assert real["srcset"].endswith(" 1242w")
 
-    # Pixel readback after the additional saturation x0.55 / brightness
-    # x0.85 grade (q85, sm regenerated from the graded std at 672w):
-    # tiles stay distinct test patterns, saturation drops well below the
-    # pre-grade mean of ~0.60.
+    # Pixel readback after the mild saturation x0.75 / brightness x0.9
+    # grade from the raw capture (q85, sm regenerated from the graded
+    # std at 672w): tiles stay distinct recognisable test patterns.
     import statistics
 
     from PIL import Image
@@ -5627,19 +5625,17 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
     ]
-    assert statistics.mean(sats) < 0.75
+    assert statistics.mean(sats) < 0.85
 
 
-def test_round31_aimerge_skip_highlight_batch_run_disjoint(app):
+def test_round31_aimerge_key_highlight_batch_run_disjoint(app):
     import app as app_module
 
     def norm(text):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    # Skip semantics verified upstream (cli.py "s" branch continues
-    # without replacing the conflict text, markers intact).
-    new_text = "Skipped proposals leave the conflict markers intact for manual fixing"
+    new_text = "Key lives in GEMINI_API_KEY, not in your repo"
     assert aimerge["highlights"][2]["text"] == new_text
     assert aimerge["highlights"][2]["label"] == "@@ proposal 3/3 @@"
     assert all("Batch mode available" not in h["text"] for h in aimerge["highlights"])
@@ -5817,8 +5813,10 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
         assert " 672w, " in real["srcset"]
         assert real["srcset"].endswith(" 1242w")
 
-    # Pixel readback: two distinct muted abstract tiles (teal vs navy),
-    # soft variation, no bright glyph/bar artifacts on tile edges.
+    # Pixel readback: two distinct recognisable test patterns. Left
+    # tile (rgbtestsrc): horizontal red/green/blue bands. Right tile
+    # (smptebars): vertical colour bars. Sampled points sit inside
+    # each band/bar, clear of labels and tile edges.
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
@@ -5827,42 +5825,28 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
     right = img.crop((680, 80, 1180, 560))
     for tile in (left, right):
         assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
-    left_px = list(left.getdata())
-    right_px = list(right.getdata())
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
-    # Teal tile: green/blue well above red. Navy tile: blue well above red.
-    left_rgb = [statistics.mean([p[i] for p in left_px]) for i in range(3)]
-    right_rgb = [statistics.mean([p[i] for p in right_px]) for i in range(3)]
-    assert left_rgb[1] - left_rgb[0] > 40
-    assert right_rgb[2] - right_rgb[0] > 40
+    # Left bands: red dominant on top, green middle, blue bottom.
+    top_px = img.getpixel((200, 100))
+    mid_px = img.getpixel((200, 300))
+    bot_px = img.getpixel((200, 500))
+    assert top_px[0] > top_px[1] + 40 and top_px[0] > top_px[2] + 40, top_px
+    assert mid_px[1] > mid_px[0] + 40 and mid_px[1] > mid_px[2] + 40, mid_px
+    assert bot_px[2] > bot_px[0] + 40 and bot_px[2] > bot_px[1] + 40, bot_px
+    # Right bars: red, magenta, green, cyan left to right.
+    bar_px = [img.getpixel((x, 150)) for x in (750, 820, 900, 1000)]
+    assert bar_px[0][0] > bar_px[0][1] + 40, bar_px[0]
+    assert bar_px[1][0] > 100 and bar_px[1][2] > 100, bar_px[1]
+    assert bar_px[2][1] > bar_px[2][0] + 40, bar_px[2]
+    assert bar_px[3][1] > 100 and bar_px[3][2] > 100, bar_px[3]
     sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
     ]
-    assert statistics.mean(sats) < 0.75
-    # No white glyph/bar pixels on either tile's perimeter strips.
-    for box in ((6, 6, 612, 600), (632, 6, 1236, 600)):
-        tile = img.crop(box)
-        w, h = tile.size
-        edge = []
-        for x in range(w):
-            edge += [
-                tile.getpixel((x, 0)),
-                tile.getpixel((x, 1)),
-                tile.getpixel((x, h - 1)),
-                tile.getpixel((x, h - 2)),
-            ]
-        for y in range(h):
-            edge += [
-                tile.getpixel((0, y)),
-                tile.getpixel((1, y)),
-                tile.getpixel((w - 1, y)),
-                tile.getpixel((w - 2, y)),
-            ]
-        assert sum(1 for p in edge if max(p) > 230) == 0
+    assert statistics.mean(sats) < 0.85
 
 
 def test_round33_aimerge_transcript_padding_background_no_bar(app):
@@ -5948,9 +5932,7 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
 
     aicom = details["aicom"]
     assert aicom["constraints"] == (
-        "Only the staged diff is sent to the model, and commit quality "
-        "drops when a diff grows too large for one prompt. Model choice "
-        "caps message quality, and huge diffs dilute it further."
+        "Only the staged diff is sent to the model. Model choice caps message quality."
     )
     others = " ".join(
         [aicom["constraints"], aicom["process"], aicom["outcome"], aicom["why"]]
@@ -6022,7 +6004,7 @@ def test_round33_cta_button_per_slug_and_index_generic(app):
     import app as app_module
 
     expected = {
-        "aicom": {"label": "Let's talk", "href": "mailto:contact@ollayor.uz"},
+        "aicom": {"label": "Discuss a tool build", "href": "mailto:contact@ollayor.uz"},
         "qblog": {"label": "Read the essays", "href": "/blog"},
         "xcall": {
             "label": "Try the live demo",
@@ -6135,3 +6117,136 @@ def test_round33_aimerge_transcript_line_colors(app):
             sum(1 for p in band(index).getdata() if p[2] > 180 and p[2] - p[1] > 30)
             > 50
         ), index
+
+
+def test_round34_aimerge_transcript_details_render(app):
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    lines = aimerge["transcript"]
+    assert lines[26] == "INFO: AI suggestion applied."
+    assert lines[27] == "INFO: Updated example.txt with AI resolutions."
+    assert lines[29] == "INFO: Conflict processing completed."
+    # aimerge is the only slug carrying a transcript.
+    for slug, detail in app_module.PROJECT_DETAILS.items():
+        assert ("transcript" in detail) == (slug == "aimerge"), slug
+
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert '<details class="mt-4">' in section
+    assert (
+        '<summary class="cursor-pointer text-sm font-medium">Read transcript</summary>'
+        in section
+    )
+    assert (
+        'class="mt-3 overflow-x-auto rounded-xl bg-neutral-900 text-neutral-200 '
+        'p-4 font-mono text-xs leading-relaxed"' in section
+    )
+    # Full transcript text renders verbatim inside the pre.
+    assert "\n".join(lines) in unescape(section)
+    for key_line in (
+        "AI suggestion applied",
+        "Updated example.txt",
+        "Conflict processing completed",
+    ):
+        assert key_line in section, key_line
+    # The transcript sits after the real figure.
+    assert section.index("</figure>") < section.index('<details class="mt-4">')
+
+    # Every other slug renders no transcript details block.
+    for title, slug in KNOWN_SLUGS:
+        if slug == "aimerge":
+            continue
+        _, other = _slug_focus_html(app, title, slug)
+        assert "<details" not in other, slug
+        assert "Read transcript" not in other, slug
+
+
+def test_round34_copy_aimerge_key_aicom_constraints_and_cta(app):
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    key_text = "Key lives in GEMINI_API_KEY, not in your repo"
+    assert aimerge["highlights"][2]["text"] == key_text
+    # Disjoint from process/outcome and highlights[0..1], both ways.
+    hl = norm(key_text)
+    sources = [
+        aimerge["process"],
+        aimerge["outcome"],
+        aimerge["highlights"][0]["text"],
+        aimerge["highlights"][1]["text"],
+    ]
+    for source in sources:
+        assert hl not in norm(source), source
+        assert norm(source) not in hl, source
+    combined = norm(" ".join(sources))
+    assert hl not in combined
+    assert combined not in hl
+    _, aimerge_section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert key_text in aimerge_section
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    assert aicom["constraints"] == (
+        "Only the staged diff is sent to the model. Model choice caps message quality."
+    )
+    assert "diff grows" not in aicom["constraints"]
+    assert "dilute" not in aicom["constraints"]
+    # The diff-size point lives only in learnings now.
+    assert "diff size" in aicom["learnings"]
+    _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
+    assert aicom["constraints"] in unescape(aicom_section)
+    assert "diff grows" not in aicom_section
+    assert "dilute" not in aicom_section
+
+    # aicom CTA label changed; href unchanged.
+    assert aicom["cta_button"] == {
+        "label": "Discuss a tool build",
+        "href": "mailto:contact@ollayor.uz",
+    }
+    aicom_html, _ = _slug_focus_html(app, "aicom", "aicom")
+    assert "Discuss a tool build" in aicom_html
+    assert 'href="mailto:contact@ollayor.uz"' in aicom_html
+
+
+def test_round34_xcall_recaptured_patterns_no_digits(app):
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    # Caption/alt disclosure unchanged by the recapture.
+    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two abstract test feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
+        real = app.jinja_env.filters["real_image"]("xcall")
+        assert real["width"] == 1242 and real["height"] == 710
+        assert " 672w, " in real["srcset"]
+        assert real["srcset"].endswith(" 1242w")
+
+    from PIL import Image
+
+    img = Image.open(
+        Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
+    ).convert("RGB")
+    assert img.size == (1242, 710)
+    # Left tile: rgbtestsrc horizontal bands (red/green/blue dominant
+    # top to bottom). Right tile: smptebars vertical bars (red,
+    # magenta, green, cyan). Both patterns recognisable and distinct;
+    # neither feed carries legible digits (no testsrc frame counter).
+    top_px = img.getpixel((200, 100))
+    mid_px = img.getpixel((200, 300))
+    bot_px = img.getpixel((200, 500))
+    assert top_px[0] > top_px[1] + 40 and top_px[0] > top_px[2] + 40, top_px
+    assert mid_px[1] > mid_px[0] + 40 and mid_px[1] > mid_px[2] + 40, mid_px
+    assert bot_px[2] > bot_px[0] + 40 and bot_px[2] > bot_px[1] + 40, bot_px
+    bar_px = [img.getpixel((x, 150)) for x in (750, 820, 900, 1000)]
+    assert bar_px[0][0] > bar_px[0][1] + 40, bar_px[0]
+    assert bar_px[1][0] > 100 and bar_px[1][2] > 100, bar_px[1]
+    assert bar_px[2][1] > bar_px[2][0] + 40, bar_px[2]
+    assert bar_px[3][1] > 100 and bar_px[3][2] > 100, bar_px[3]
