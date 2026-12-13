@@ -75,8 +75,10 @@ class TestProjectDetail:
         assert 'data-initial-slug="aicom"' in body
         assert 'data-slug="aicom"' in body
         assert 'data-slug="xcall"' in body
-        # 1024w standard rendition candidate for the local cover.
-        assert "/static/projects/aicom-md.webp 1024w" in body
+        # 1024w standard rendition candidate for the local cover
+        # (cache-busted through static_versioned, hence ?v=).
+        assert "/static/projects/aicom-md.webp?v=" in body
+        assert " 1024w" in body
         # Nav marks Projects current on the detail route too.
         assert re.search(
             r'href="/projects"[^>]*aria-current="page"[^>]*>\s*Projects', body, re.S

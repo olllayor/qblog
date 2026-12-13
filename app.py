@@ -648,12 +648,18 @@ def projects():
 @safe_cached(timeout=180)
 def project_detail(slug):
     visible_projects = Project.get_visible_projects()
-    if not any(_project_slug(p.title) == slug for p in visible_projects):
+    focus_project = next(
+        (p for p in visible_projects if _project_slug(p.title) == slug), None
+    )
+    if focus_project is None:
         abort(404)
     return edge_cache(
         make_response(
             render_template(
-                "projects.html", projects=visible_projects, initial_slug=slug
+                "projects.html",
+                projects=visible_projects,
+                initial_slug=slug,
+                focus_project=focus_project,
             )
         ),
         300,
@@ -1405,7 +1411,9 @@ def sitemap():
 
         from sitemap_generator import generate_sitemap
 
-        pages = generate_sitemap(app, articles=articles)
+        pages = generate_sitemap(
+            app, articles=articles, projects=Project.get_visible_projects()
+        )
 
         sitemap_xml = render_template("sitemap.xml", pages=pages)
         response = edge_cache(

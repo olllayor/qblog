@@ -4,6 +4,7 @@
   font-weight: 400;
   font-display: swap;
   src: url('/static/fonts/jetbrains-mono-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+02BB, U+2000-206F, U+2190-2199, U+2713-2714;
 }
 
 @font-face {
@@ -12,6 +13,7 @@
   font-weight: 700;
   font-display: swap;
   src: url('/static/fonts/jetbrains-mono-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+02BB, U+2000-206F, U+2190-2199, U+2713-2714;
 }
 
 @font-face {
