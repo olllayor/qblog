@@ -411,8 +411,8 @@ def test_json_ld_collection_page_parses(app):
     assert [i["position"] for i in items] == [1, 2]
     assert items[0]["url"].endswith("/projects/alphaproj")
     assert items[1]["url"].endswith("/projects/betaproj")
-    assert items[0]["url"].startswith("http://localhost/projects/")
-    assert items[1]["url"].startswith("http://localhost/projects/")
+    assert items[0]["url"].startswith("https://ollayor.uz/projects/")
+    assert items[1]["url"].startswith("https://ollayor.uz/projects/")
     assert "AlphaProj, BetaProj" in html
 
 
@@ -727,11 +727,9 @@ def test_data_slug_attributes_no_auto_open_hook(app):
     assert 'data-slug="xcall-pro"' in html
     assert 'data-slug="alpha-project"' in html
     assert "data-initial-slug" not in html
-    assert "initialSlug" not in html
 
     html_detail = render_projects(app, projects, initial_slug="alpha-project")
     assert "data-initial-slug" not in html_detail
-    assert "initialSlug" not in html_detail
 
 
 def test_description_outside_open_overlay(app):
@@ -787,7 +785,7 @@ def test_focus_project_identity_meta_and_graph_ld(app):
     )
     og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
     assert og and "/static/projects/aicom.webp?v=" in og.group(1)
-    assert og.group(1).startswith("http://localhost/static/projects/")
+    assert og.group(1).startswith("https://ollayor.uz/static/projects/")
     assert "/static/projects/porla.webp" not in og.group(1)
     assert '<meta property="og:image:width" content="1600" />' in html
 
@@ -802,16 +800,16 @@ def test_focus_project_identity_meta_and_graph_ld(app):
     graph = parsed["@graph"]
     assert [node["@type"] for node in graph] == ["WebPage", "SoftwareApplication"]
     assert graph[0]["name"] == "Alpha Project — Alpha makes things fast · Ollayor"
-    assert graph[0]["url"] == "http://localhost/projects/alpha-project"
+    assert graph[0]["url"] == "https://ollayor.uz/projects/alpha-project"
     app_ld = graph[1]
     assert app_ld["name"] == "Alpha Project"
     assert app_ld["description"] == "Alpha makes things fast. It also does more."
     assert app_ld["url"].endswith("/projects/alpha-project")
-    assert app_ld["url"].startswith("http://localhost/projects/")
+    assert app_ld["url"].startswith("https://ollayor.uz/projects/")
     assert app_ld["applicationCategory"] == "DeveloperApplication"
     assert app_ld["operatingSystem"] == "Web"
     assert app_ld["author"]["@type"] == "Person"
-    assert app_ld["author"]["url"] == "http://localhost/"
+    assert app_ld["author"]["url"] == "https://ollayor.uz/"
 
     # Without a focus project the index identity is unchanged.
     plain = render_projects(app, [other, focus])
@@ -988,7 +986,7 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     graph = json.loads(scripts[0])["@graph"]
     assert [node["@type"] for node in graph] == ["WebPage", "SoftwareApplication"]
     assert graph[0]["name"] == "aicom — automated commit messages · Ollayor"
-    assert graph[0]["url"] == "http://localhost/projects/aicom"
+    assert graph[0]["url"] == "https://ollayor.uz/projects/aicom"
     assert graph[1]["name"] == "aicom"
     assert graph[1]["description"].startswith(
         "Commit messages without thinking about them. Losing flow"
@@ -1075,7 +1073,7 @@ def test_focus_og_versioned_and_preload_media_pair(app):
     )
     og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
     assert og and "xcall.webp?v=" in og.group(1)
-    assert og.group(1).startswith("http://localhost/static/projects/xcall.webp")
+    assert og.group(1).startswith("https://ollayor.uz/static/projects/xcall.webp")
 
     head = html.split("<body", 1)[0]
     preloads = re.findall(r'<link rel="preload" as="image"[^>]*>', head)
@@ -1125,22 +1123,26 @@ def test_history_js_navigate_structure_light(app):
     body = nav.group(1)
     assert "var wasOpen = dialog.open || source === 'nav';" in body
     assert (
-        "history.pushState({ dialog: slug, owns: false, depth: sessionDepth + 1 }, '', slugUrl)"
+        "history.pushState({ dialog: slug, depth: sessionDepth + 1 }, '', slugUrl)"
         in body
     )
-    assert (
-        "history.pushState({ dialog: slug, owns: true, depth: 1 }, '', slugUrl)" in body
-    )
+    assert "history.pushState({ dialog: slug, depth: 1 }, '', slugUrl)" in body
     assert "sessionDepth = sessionDepth + 1;" in body
     assert "sessionDepth = 1;" in body
-    assert "ownsEntry = false;" in body
-    assert "ownsEntry = true;" in body
     assert "replaceState" not in body
     assert html.count("history.pushState") == 2
+    # Depth model only: no ownsEntry variable or owns state field.
+    assert "ownsEntry" not in html
+    assert "owns:" not in html
+    assert "state.owns" not in html
     assert "var sessionDepth = 0;" in html
     assert "var exiting = false;" in html
+    # Deep-link entry slug captured once at init for close consistency.
+    assert "var initialMatch = location.pathname.match(/^\\/projects\\/(.+)$/);" in html
+    assert "var initialSlug = initialMatch ? initialMatch[1] : '';" in html
     # Close: unsuppressed close exits the whole session depth in one go;
-    # with no session pushes (deep-link entry) it converts to /projects.
+    # with no session pushes (deep-link entry) it converts to /projects,
+    # unless the current slug is the initial deep-link slug.
     close = re.search(
         r"addEventListener\('close'.*?(?=window\.addEventListener\('popstate')",
         html,
@@ -1154,23 +1156,39 @@ def test_history_js_navigate_structure_light(app):
     assert "exiting = true;" in close.group(0)
     assert "history.go(steps);" in close.group(0)
     assert "history.back()" not in close.group(0)
+    assert "var closeSlug = closeMatch ? closeMatch[1] : '';" in close.group(0)
+    assert "if (closeSlug && closeSlug !== initialSlug)" in close.group(0)
     assert "history.replaceState({}, '', '/projects')" in close.group(0)
+    assert close.group(0).index("closeSlug !== initialSlug") < close.group(0).index(
+        "history.replaceState({}, '', '/projects')"
+    )
     # Popstate: exiting lands stay closed (converting a deep-link entry
-    # to /projects); a matched slug reopens with depth/owns from state.
+    # to /projects, unless the landed slug is the initial slug); a matched
+    # slug reopens with depth from state.
     pop = re.search(r"addEventListener\('popstate'.*?(?=Scroll reveal)", html, re.S)
     assert pop is not None
     assert "history.state?.depth || 0" in pop.group(0)
     assert "if (exiting)" in pop.group(0)
     assert "exiting = false;" in pop.group(0)
+    assert "if (initialSlug && slug === initialSlug)" in pop.group(0)
+    assert pop.group(0).index("slug === initialSlug") < pop.group(0).index(
+        "history.replaceState({}, '', '/projects')"
+    )
     assert "!history.state?.dialog" in pop.group(0)
     assert "history.replaceState({}, '', '/projects')" in pop.group(0)
     assert "sessionDepth = d;" in pop.group(0)
     assert "sessionDepth = 0;" in pop.group(0)
-    assert "ownsEntry = !!(history.state && history.state.owns);" in pop.group(0)
     assert "suppressClose = true;" in pop.group(0)
+    # Arrow-key navigation skips interactive targets inside the dialog.
+    assert (
+        "if (event.target.closest && "
+        "event.target.closest('a, button, input, textarea, select')) return;" in html
+    )
+    arrow_guard_at = html.index("event.target.closest('a, button")
+    assert arrow_guard_at < html.index("if (event.key === 'ArrowRight')")
     # Title links are intercepted and navigated as closed-source opens,
-    # except modified/non-primary clicks, which keep native behavior
-    # (new tab/window) with no preventDefault.
+    # except modified/non-primary clicks and keyboard Enter (detail 0),
+    # which keep native behavior with no preventDefault.
     assert "event.target.closest('.project-title-link')" in html
     click_handler = re.search(
         r"document\.addEventListener\('click'.*?(?=document\.querySelectorAll\('\.tech-more-btn'\))",
@@ -1182,16 +1200,20 @@ def test_history_js_navigate_structure_light(app):
         "if (event.metaKey || event.ctrlKey || event.shiftKey || "
         "event.altKey || event.button !== 0) return;"
     )
+    detail_guard = "if (event.detail === 0) return;"
     assert guard in click_handler.group(0)
+    assert detail_guard in click_handler.group(0)
     assert click_handler.group(0).index(guard) < click_handler.group(0).index(
+        detail_guard
+    )
+    assert click_handler.group(0).index(detail_guard) < click_handler.group(0).index(
         "event.preventDefault();"
     )
     assert "event.preventDefault();" in html
     assert html.count(", 'closed')") == 2
     assert html.count(", 'nav')") == 4
-    # No auto-open on deep links.
+    # No auto-open on deep links (initialSlug only steers close/popstate).
     assert "data-initial-slug" not in html
-    assert "initialSlug" not in html
 
 
 def test_reveal_fallback_conditional_and_scrollbar_gutter(app):
@@ -1243,7 +1265,6 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert re.search(r"<h1[^>]*>\s*xCall\s*</h1>", main, re.S)
     assert not re.search(r"<h1[^>]*>\s*Projects\s*</h1>", main, re.S)
     assert "data-initial-slug" not in html
-    assert "initialSlug" not in html
     assert "Project detail" not in html
     assert "A random stranger, an instant video call." in main
     assert "Live at xcall.ollayor.uz" in main
@@ -1573,3 +1594,148 @@ def test_fallback_title_em_dash_cut_suffix_and_55_cap(app):
     assert len(long_title) <= 55
     assert long_title.startswith("Very Long Unknown Tool Name — Alpha")
     assert "kappa" not in long_title
+
+
+def test_projects_canonical_host_independent_of_localhost_host(app, monkeypatch):
+    from app import cache
+    from projects import Project
+
+    monkeypatch.setattr(
+        Project,
+        "get_visible_projects",
+        lambda: [
+            make_project(
+                title="aicom",
+                description="Commit messages via AI, with 1,000 downloads.",
+                image_url="/static/projects/aicom.webp",
+                is_featured=True,
+                github_link="https://github.com/example/aicom",
+                live_demo_link="https://www.npmjs.com/package/aicom",
+            )
+        ],
+    )
+    cache.clear()
+    client = app.test_client()
+    resp = client.get("/projects", base_url="http://localhost")
+    assert resp.status_code == 200
+    body = resp.get_data(as_text=True)
+    head = body.split("</head>", 1)[0]
+    canonical = re.search(r'<link rel="canonical" href="([^"]+)"', head)
+    assert canonical and canonical.group(1) == "https://ollayor.uz/projects"
+    og_url = re.search(r'property="og:url" content="([^"]+)"', head)
+    assert og_url and og_url.group(1) == "https://ollayor.uz/projects"
+    og_image = re.search(r'property="og:image" content="([^"]+)"', head)
+    assert og_image and og_image.group(1).startswith(
+        "https://ollayor.uz/static/projects/aicom.webp?v="
+    )
+    og_tags = re.findall(r'<meta property="og:[^>]*>', head)
+    assert og_tags
+    assert "localhost" not in "".join(og_tags)
+    assert "localhost" not in canonical.group(0)
+    # JSON-LD urls also stay on the canonical host.
+    blocks = re.findall(
+        r'<script type="application/ld\+json">(.*?)</script>', body, re.S
+    )
+    parsed = [json.loads(b) for b in blocks]
+    collection = next(p for p in parsed if p.get("@type") == "CollectionPage")
+    assert collection["url"] == "https://ollayor.uz/projects"
+    item_url = collection["mainEntity"]["itemListElement"][0]["url"]
+    assert item_url == "https://ollayor.uz/projects/aicom"
+
+
+def test_focus_slug_page_has_exactly_one_eager_lcp_image(app):
+    hero = make_project(
+        title="aicom",
+        image_url="/static/projects/aicom.webp",
+        is_featured=True,
+    )
+    focus = make_project(
+        title="xCall",
+        description="DB description.",
+        image_url="/static/projects/xcall.webp",
+        technologies=["WebRTC"],
+    )
+    html = render_projects(
+        app,
+        [hero, focus],
+        initial_slug="xcall",
+        focus_project=focus,
+        request_path="/projects/xcall",
+    )
+    eager_imgs = re.findall(r'<img\b[^>]*fetchpriority="high"[^>]*>', html)
+    assert len(eager_imgs) == 1
+    assert 'alt="xCall project cover"' in eager_imgs[0]
+    assert 'loading="eager"' in eager_imgs[0]
+    # The grid hero card image is deferred on slug pages: the focus
+    # figure is the single LCP image.
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 1
+    assert 'data-slug="aicom"' in articles[0]
+    assert 'loading="lazy"' in articles[0]
+    assert "fetchpriority" not in articles[0]
+
+
+def test_dialog_copy_dedupe_claim_and_evidence(app):
+    xcall = make_project(
+        title="xCall",
+        description="A random stranger, an instant video call. Talk instantly.",
+        image_url="/static/projects/xcall.webp",
+    )
+    aicom = make_project(
+        title="aicom",
+        description="AI commits for teams; already 1,000 downloads and counting.",
+        image_url="/static/projects/aicom.webp",
+    )
+    porla = make_project(
+        title="porla",
+        description="Telegram bot that turns chats into courses and quizzes.",
+        image_url="/static/projects/porla.webp",
+    )
+    html = render_projects(app, [xcall, aicom, porla])
+    articles = ARTICLE_RE.findall(html)
+    xcall_article = next(a for a in articles if 'data-slug="xcall"' in a)
+    aicom_article = next(a for a in articles if 'data-slug="aicom"' in a)
+    porla_article = next(a for a in articles if 'data-slug="porla"' in a)
+    # Description starts with the claim: claim cleared (dialog falls back
+    # to the description text, so nothing repeats).
+    assert 'data-claim=""' in xcall_article
+    assert 'data-evidence="Live at xcall.ollayor.uz"' in xcall_article
+    # Evidence core ("1,000 downloads") already in the description.
+    assert 'data-evidence=""' in aicom_article
+    assert 'data-claim="Commit messages without thinking about them."' in aicom_article
+    # Description does not start with the claim: claim kept.
+    assert 'data-claim="A classroom that runs inside Telegram."' in porla_article
+
+
+def test_dialog_and_focus_links_have_min_height(app):
+    focus = make_project(
+        title="xCall",
+        description="DB description.",
+        image_url="/static/projects/xcall.webp",
+        technologies=["WebRTC"],
+        github_link="https://github.com/example/xcall",
+        live_demo_link="https://xcall.example.com",
+    )
+    html = render_projects(
+        app,
+        [focus],
+        initial_slug="xcall",
+        focus_project=focus,
+        request_path="/projects/xcall",
+    )
+    for anchor_id in ("project-dialog-github", "project-dialog-demo"):
+        anchor = re.search(rf'id="{anchor_id}"[^>]*class="([^"]+)"', html, re.S)
+        assert anchor is not None
+        assert "min-h-11" in anchor.group(1)
+        assert "items-center" in anchor.group(1)
+    section = html.split('id="main-content"', 1)[1]
+    focus_github = re.search(
+        r'<a href="https://github\.com/example/xcall"[^>]*class="([^"]+)"', section
+    )
+    assert focus_github and "min-h-11" in focus_github.group(1)
+    assert "items-center" in focus_github.group(1)
+    focus_demo = re.search(
+        r'<a href="https://xcall\.example\.com"[^>]*class="([^"]+)"', section
+    )
+    assert focus_demo and "min-h-11" in focus_demo.group(1)
+    assert "items-center" in focus_demo.group(1)

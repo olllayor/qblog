@@ -118,10 +118,10 @@ class TestProjectDetail:
             "SoftwareApplication",
         ]
         web_page, app_node = graph
-        assert web_page["url"] == "http://localhost/projects/aicom"
+        assert web_page["url"] == "https://ollayor.uz/projects/aicom"
         assert app_node["name"] == "aicom"
         assert app_node["url"].endswith("/projects/aicom")
-        assert app_node["url"].startswith("http://localhost/projects/")
+        assert app_node["url"].startswith("https://ollayor.uz/projects/")
 
 
 class TestSeoEndpoints:
@@ -173,7 +173,7 @@ class TestSeoEndpoints:
 
     def test_canonical_strips_query_string(self, client):
         body = client.get("/blog?q=test").get_data(as_text=True)
-        assert 'rel="canonical" href="http://localhost/blog"' in body
+        assert 'rel="canonical" href="https://ollayor.uz/blog"' in body
 
 
 class TestAuth:

@@ -26,14 +26,15 @@
 {% set _focus_claim_text = _focus_detail.claim if _focus_detail else ((focus_project.description or '') if focus_project else '') %}
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
 {% set _focus_evidence_text = _focus_detail.evidence if _focus_detail else '' %}
+{% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
 {% if focus_project and focus_project.image_url and focus_project.image_url.startswith('/static/') %}
-	{% set page_image_ns.url = request.url_root.rstrip('/') + static_versioned(focus_project.image_url[8:]) %}
+	{% set page_image_ns.url = site_url + static_versioned(focus_project.image_url[8:]) %}
 	{% if focus_project.image_url.startswith('/static/projects/') %}{% set page_image_ns.alt = focus_project.title ~ ' project cover' %}{% endif %}
 {% else %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
 	{% for _p in _og_candidates %}
-	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/') %}{% set page_image_ns.url = request.url_root.rstrip('/') + static_versioned(_p.image_url[8:]) %}{% if _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.alt = _p.title ~ ' project cover' %}{% endif %}{% endif %}
+	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/') %}{% set page_image_ns.url = site_url + static_versioned(_p.image_url[8:]) %}{% if _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.alt = _p.title ~ ' project cover' %}{% endif %}{% endif %}
 {% endfor %}
 {% endif %}
 {% set page_image = page_image_ns.url %}
@@ -44,6 +45,11 @@
 				{% for tech in project.technologies or [] %}
 					{% if tech | trim %}{% set _ = trimmed_techs.append(tech | trim) %}{% endif %}
 				{% endfor %}
+				{% set details = PROJECT_DETAILS.get(project.title | slugify) or {} %}
+				{% set claim_text = details.claim if details and not (project.description or '').startswith(details.claim) else '' %}
+				{% set _evidence_core = details.get('evidence', '').replace('+', '').split(' on ')[0].strip().lower() %}
+				{% set evidence_text = '' if _evidence_core and _evidence_core in (project.description or '').lower() else details.get('evidence', '') %}
+				{% set is_eager_image = (project == first_image_project) and not focus_project %}
 				{% set gh = project.github_link or '' %}
 				{% set dm = project.live_demo_link or '' %}
 				{% set demo_label = 'npm package' if 'npmjs.com' in dm else ('Open in Telegram' if 't.me' in dm else ('Launch post' if 'x.com' in dm or 'twitter.com' in dm else ('Live site' if 'ollayor.uz' in dm else 'Live demo'))) %}
@@ -67,9 +73,9 @@
 					data-slug="{{ project.title | slugify }}"
 					data-title="{{ project.title }}"
 					data-description="{{ project.description or '' }}"
-					data-why="{{ (PROJECT_DETAILS.get(project.title | slugify) or {}).get('why', '') }}"
-					data-claim="{{ (PROJECT_DETAILS.get(project.title | slugify) or {}).get('claim', '') }}"
-					data-evidence="{{ (PROJECT_DETAILS.get(project.title | slugify) or {}).get('evidence', '') }}"
+					data-why="{{ details.get('why', '') }}"
+					data-claim="{{ claim_text }}"
+					data-evidence="{{ evidence_text }}"
 					data-image="{{ std_md_url if is_local_cover else (project.image_url or '') }}"
 					data-github="{{ gh }}"
 					data-github-label="{{ github_btn_label }}"
@@ -103,8 +109,8 @@
 									alt=""
 									width="800"
 									height="500"
-									loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
-									{% if project == first_image_project %}fetchpriority="high"{% endif %}
+									loading="{{ 'eager' if is_eager_image else 'lazy' }}"
+									{% if is_eager_image %}fetchpriority="high"{% endif %}
 									decoding="async"
 									class="project-media absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
 									onerror="this.remove()"
@@ -118,8 +124,8 @@
 								alt=""
 								width="800"
 								height="500"
-								loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
-								{% if project == first_image_project %}fetchpriority="high"{% endif %}
+								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
+								{% if is_eager_image %}fetchpriority="high"{% endif %}
 								decoding="async"
 								class="project-media absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
 								onerror="this.remove()"
@@ -130,8 +136,8 @@
 								alt=""
 								width="800"
 								height="500"
-								loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
-								{% if project == first_image_project %}fetchpriority="high"{% endif %}
+								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
+								{% if is_eager_image %}fetchpriority="high"{% endif %}
 								decoding="async"
 								class="project-media absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
 								onerror="this.remove()"
@@ -274,11 +280,11 @@
 {% if not focus_project %}
 {% set ld_ns = namespace(items=[]) %}
 {% for _p in projects or [] %}
-	{% set _ = ld_ns.items.append({"@type": "ListItem", "position": loop.index, "name": _p.title, "description": _p.description or '', "url": url_for('project_detail', slug=_p.title | slugify, _external=True)}) %}
+	{% set _ = ld_ns.items.append({"@type": "ListItem", "position": loop.index, "name": _p.title, "description": _p.description or '', "url": site_url + url_for('project_detail', slug=_p.title | slugify)}) %}
 {% endfor %}
-<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "CollectionPage", "name": page_title, "url": request.base_url, "mainEntity": {"@type": "ItemList", "numberOfItems": ld_ns.items | length, "itemListElement": ld_ns.items}} | tojson }}</script>
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "CollectionPage", "name": page_title, "url": page_url, "mainEntity": {"@type": "ItemList", "numberOfItems": ld_ns.items | length, "itemListElement": ld_ns.items}} | tojson }}</script>
 {% else %}
-<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "name": page_title, "url": request.base_url}, {"@type": "SoftwareApplication", "name": focus_project.title, "description": (_focus_detail.claim ~ " " ~ _focus_detail.why) if _focus_detail else (focus_project.description or ''), "url": url_for('project_detail', slug=focus_project.title | slugify, _external=True), "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "author": {"@type": "Person", "name": "Ollayor Maxammadnabiyev", "url": request.url_root}}]} | tojson }}</script>
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "name": page_title, "url": page_url}, {"@type": "SoftwareApplication", "name": focus_project.title, "description": (_focus_detail.claim ~ " " ~ _focus_detail.why) if _focus_detail else (focus_project.description or ''), "url": site_url + url_for('project_detail', slug=focus_project.title | slugify), "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "author": {"@type": "Person", "name": "Ollayor Maxammadnabiyev", "url": site_url + url_for('index')}}]} | tojson }}</script>
 {% endif %}
 <script>
 	document.documentElement.classList.add('projects-js');
@@ -458,10 +464,10 @@
 					{% if _focus_gh or _focus_dm %}
 						<div class="flex flex-wrap items-center gap-3 mt-4">
 						{% if _focus_gh %}
-							<a href="{{ _focus_gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _focus_github_label }}" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white">{{ icon('github', 'w-4 h-4') }}<span>{{ _focus_github_btn_label }}</span></a>
+							<a href="{{ _focus_gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _focus_github_label }}" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white">{{ icon('github', 'w-4 h-4') }}<span>{{ _focus_github_btn_label }}</span></a>
 						{% endif %}
 						{% if _focus_dm %}
-							<a href="{{ _focus_dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _focus_demo_label }} for {{ focus_project.title }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"><span>{{ _focus_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
+							<a href="{{ _focus_dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _focus_demo_label }} for {{ focus_project.title }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"><span>{{ _focus_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
 						{% endif %}
 						</div>
 					{% endif %}
@@ -616,7 +622,7 @@
 							href=""
 							target="_blank"
 							rel="noopener noreferrer"
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
+							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
 						>
 							{{ icon('github', 'w-4 h-4') }}<span id="project-dialog-github-label">GitHub</span>
 						</a>
@@ -625,7 +631,7 @@
 							href=""
 							target="_blank"
 							rel="noopener noreferrer"
-							class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"
+							class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"
 						>
 							<span id="project-dialog-demo-label">Live demo</span> {{ icon('external-link', 'w-4 h-4') }}
 						</a>
@@ -690,8 +696,9 @@
 				var dialogNav = document.getElementById('project-dialog-nav');
 				var current = 0;
 				var suppressClose = false;
-				// Deep-link initial entry: ownsEntry=false, sessionDepth=0, history.state is null.
-				var ownsEntry = false;
+				// Deep-link initial entry: sessionDepth=0, history.state is null.
+				var initialMatch = location.pathname.match(/^\/projects\/(.+)$/);
+				var initialSlug = initialMatch ? initialMatch[1] : '';
 				var sessionDepth = 0;
 				var exiting = false;
 
@@ -734,13 +741,11 @@
 					if (!slug) return;
 					var slugUrl = '/projects/' + slug;
 					if (wasOpen) {
-						history.pushState({ dialog: slug, owns: false, depth: sessionDepth + 1 }, '', slugUrl);
+						history.pushState({ dialog: slug, depth: sessionDepth + 1 }, '', slugUrl);
 						sessionDepth = sessionDepth + 1;
-						ownsEntry = false;
 					} else {
-						history.pushState({ dialog: slug, owns: true, depth: 1 }, '', slugUrl);
+						history.pushState({ dialog: slug, depth: 1 }, '', slugUrl);
 						sessionDepth = 1;
-						ownsEntry = true;
 					}
 				}
 
@@ -808,6 +813,7 @@
 					var link = event.target.closest ? event.target.closest('.project-title-link') : null;
 					if (!link) return;
 					if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+					if (event.detail === 0) return;
 					var card = link.closest('.project-card');
 					if (!card) return;
 					event.preventDefault();
@@ -847,6 +853,7 @@
 					if (event.target === dialog) dialog.close();
 				});
 				dialog.addEventListener('keydown', function (event) {
+					if (event.target.closest && event.target.closest('a, button, input, textarea, select')) return;
 					if (event.key === 'ArrowRight') {
 						event.preventDefault();
 						navigateToProject(current + 1, 'nav');
@@ -866,14 +873,14 @@
 						var steps = -sessionDepth;
 						sessionDepth = 0;
 						exiting = true;
-						ownsEntry = false;
 						history.go(steps);
 						return;
 					}
-					if (location.pathname.indexOf('/projects/') === 0) {
+					var closeMatch = location.pathname.match(/^\/projects\/(.+)$/);
+					var closeSlug = closeMatch ? closeMatch[1] : '';
+					if (closeSlug && closeSlug !== initialSlug) {
 						history.replaceState({}, '', '/projects');
 					}
-					ownsEntry = false;
 				});
 				window.addEventListener('popstate', function () {
 					if (!total) return;
@@ -882,6 +889,9 @@
 					var d = history.state?.depth || 0;
 					if (exiting) {
 						exiting = false;
+						if (initialSlug && slug === initialSlug) {
+							return;
+						}
 						if (slug && !history.state?.dialog) {
 							history.replaceState({}, '', '/projects');
 						}
@@ -891,7 +901,6 @@
 					if (idx >= 0) {
 						showProject(idx);
 						sessionDepth = d;
-						ownsEntry = !!(history.state && history.state.owns);
 						return;
 					}
 					if (dialog.open) {
@@ -899,7 +908,6 @@
 						dialog.close();
 					}
 					sessionDepth = 0;
-					ownsEntry = false;
 				});
 				/* Scroll reveal */
 				var revealEls = document.querySelectorAll('.reveal');

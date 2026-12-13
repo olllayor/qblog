@@ -143,6 +143,7 @@ static_versioned = versioned_static
 def inject_globals():
     return {
         "now_year": datetime.now(UTC).year,
+        "site_url": os.environ.get("SITE_URL", "https://ollayor.uz").rstrip("/"),
         "versioned_static": versioned_static,
         "static_versioned": static_versioned,
         "icon": render_icon,
