@@ -32,6 +32,90 @@ class TestPublicRoutes:
         assert client.get("/definitely-not-a-page").status_code == 404
 
 
+class TestProjectDetail:
+    def _fake_projects(self):
+        from datetime import datetime
+
+        from projects import Project
+
+        return [
+            Project(
+                title="aicom",
+                description="Commit messages via AI.",
+                image_url="/static/projects/aicom.webp",
+                technologies=["Python"],
+                github_link="https://github.com/example/aicom",
+                live_demo_link=None,
+                date_added=datetime(2026, 1, 2),
+                is_featured=True,
+            ),
+            Project(
+                title="xCall",
+                description="WebRTC calls.",
+                image_url=None,
+                technologies=["WebRTC"],
+                github_link=None,
+                live_demo_link="https://example.com/xcall",
+                date_added=datetime(2026, 2, 2),
+                is_featured=False,
+            ),
+        ]
+
+    def test_project_detail_route_ok(self, client, monkeypatch):
+        import re
+
+        from projects import Project
+
+        monkeypatch.setattr(
+            Project, "get_visible_projects", lambda: self._fake_projects()
+        )
+        resp = client.get("/projects/aicom")
+        assert resp.status_code == 200
+        body = resp.get_data(as_text=True)
+        assert 'data-initial-slug="aicom"' in body
+        assert 'data-slug="aicom"' in body
+        assert 'data-slug="xcall"' in body
+        # 1024w standard rendition candidate for the local cover.
+        assert "/static/projects/aicom-md.webp 1024w" in body
+        # Nav marks Projects current on the detail route too.
+        assert re.search(
+            r'href="/projects"[^>]*aria-current="page"[^>]*>\s*Projects', body, re.S
+        )
+
+    def test_project_detail_unknown_slug_404(self, client, monkeypatch):
+        from projects import Project
+
+        monkeypatch.setattr(
+            Project, "get_visible_projects", lambda: self._fake_projects()
+        )
+        assert client.get("/projects/nope").status_code == 404
+
+    def test_project_detail_json_ld_internal_urls(self, client, monkeypatch):
+        import json
+        import re
+
+        from projects import Project
+
+        monkeypatch.setattr(
+            Project, "get_visible_projects", lambda: self._fake_projects()
+        )
+        body = client.get("/projects/aicom").get_data(as_text=True)
+        blocks = re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', body, re.S
+        )
+        collections = [
+            json.loads(b)
+            for b in blocks
+            if json.loads(b).get("@type") == "CollectionPage"
+        ]
+        assert len(collections) == 1
+        items = collections[0]["mainEntity"]["itemListElement"]
+        assert [i["name"] for i in items] == ["aicom", "xCall"]
+        assert items[0]["url"].endswith("/projects/aicom")
+        assert items[1]["url"].endswith("/projects/xcall")
+        assert all(i["url"].startswith("http://localhost/projects/") for i in items)
+
+
 class TestSeoEndpoints:
     def test_robots_txt_is_generated(self, client):
         resp = client.get("/robots.txt")
@@ -348,8 +432,23 @@ class TestBackendOptimizations:
         assert get_cache_key("index") == "view//"
         assert get_cache_key("blog") == "view//blog"
         assert get_cache_key("projects") == "view//projects"
+        assert get_cache_key("project_detail", slug="aicom") == "view//projects/aicom"
         assert get_cache_key("article", slug="fast-code") == "view//blog/fast-code"
         assert get_cache_key("other", b="2", a="1") == "view//other?a=1&b=2"
+
+    def test_project_slugify_helper_and_filter(self, app):
+        assert app_module._project_slug("xCall") == "xcall"
+        assert app_module._project_slug("Alpha Project") == "alpha-project"
+        assert app_module._project_slug("Hello, World! Foo--Bar") == (
+            "hello-world-foo-bar"
+        )
+        assert app_module._project_slug("  --Weird@@Title--") == "weird-title"
+        assert app_module._project_slug("") == ""
+        assert app_module._project_slug(None) == ""
+        slugify_filter = app.jinja_env.filters["slugify"]
+        assert slugify_filter("xCall") == "xcall"
+        assert slugify_filter("Alpha Project") == "alpha-project"
+        assert slugify_filter("Hello, World!") == "hello-world"
 
     def test_commit_and_rollback_db(self):
         from database import commit_db, rollback_db

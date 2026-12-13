@@ -25,9 +25,11 @@ def make_project(**overrides):
     return SimpleNamespace(**defaults)
 
 
-def render_projects(app, projects):
+def render_projects(app, projects, initial_slug=None):
     with app.test_request_context("/projects"):
-        return render_template("projects.html", projects=projects)
+        return render_template(
+            "projects.html", projects=projects, initial_slug=initial_slug
+        )
 
 
 def test_projects_hero_and_stats_render(app):
@@ -393,8 +395,10 @@ def test_json_ld_collection_page_parses(app):
     items = main_entity["itemListElement"]
     assert [i["name"] for i in items] == ["AlphaProj", "BetaProj"]
     assert [i["position"] for i in items] == [1, 2]
-    assert items[0]["url"] == "https://example.com/alpha"
-    assert items[1]["url"] == "https://github.com/example/beta"
+    assert items[0]["url"].endswith("/projects/alphaproj")
+    assert items[1]["url"].endswith("/projects/betaproj")
+    assert items[0]["url"].startswith("http://localhost/projects/")
+    assert items[1]["url"].startswith("http://localhost/projects/")
     assert "AlphaProj, BetaProj" in html
 
 
@@ -436,10 +440,12 @@ def test_hero_local_cover_uses_picture_source_media(app):
         "/static/projects/aicom-hero.webp 1600w" in source.group(0)
     )
     assert 'sizes="(max-width: 767px) 100vw, 896px"' in source.group(0)
-    # img fallback is the standard variant with xs/sm srcset candidates.
+    # img fallback is the standard variant with xs/sm/md srcset candidates.
     assert (
         "/static/projects/aicom-xs.webp 448w, "
-        "/static/projects/aicom-sm.webp 828w, /static/projects/aicom.webp 1600w" in hero
+        "/static/projects/aicom-sm.webp 828w, "
+        "/static/projects/aicom-md.webp 1024w, /static/projects/aicom.webp 1600w"
+        in hero
     )
 
 
@@ -559,7 +565,9 @@ def test_local_cover_sm_srcset(app):
     card = next(a for a in articles if "SmCard" in a)
     assert (
         "/static/projects/aicom-xs.webp 448w, "
-        "/static/projects/aicom-sm.webp 828w, /static/projects/aicom.webp 1600w" in card
+        "/static/projects/aicom-sm.webp 828w, "
+        "/static/projects/aicom-md.webp 1024w, /static/projects/aicom.webp 1600w"
+        in card
     )
     assert 'sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"' in card
     # Date line renders on non-hero cards too.
@@ -635,6 +643,7 @@ def test_hero_variant_guard_missing_local_file(app):
     assert 'data-image="/static/projects/does-not-exist.webp"' in hero
     assert "/static/projects/does-not-exist-xs.webp 448w" in hero
     assert "/static/projects/does-not-exist-sm.webp 828w" in hero
+    assert "/static/projects/does-not-exist-md.webp 1024w" in hero
 
 
 def test_hero_variant_guard_real_file_has_source(app):
@@ -691,3 +700,40 @@ def test_aiogram_alias_lowercase_chip(app):
     article = ARTICLE_RE.findall(html)[0]
     assert "aiogram" in article
     assert "Aiogram" not in article
+
+
+def test_data_slug_and_initial_slug_attributes(app):
+    projects = [
+        make_project(title="xCall Pro!", is_featured=True),
+        make_project(title="Alpha Project"),
+    ]
+    html = render_projects(app, projects)
+    assert 'data-slug="xcall-pro"' in html
+    assert 'data-slug="alpha-project"' in html
+    assert 'data-initial-slug=""' in html
+
+    html_detail = render_projects(app, projects, initial_slug="alpha-project")
+    assert 'data-initial-slug="alpha-project"' in html_detail
+
+
+def test_description_outside_open_overlay(app):
+    # The stretched .project-open button covers only image+title (top wrapper);
+    # description/date/tech rows below stay selectable (no overlay over them).
+    project = make_project(
+        title="Selectable",
+        description="Selectable description text.",
+        image_url="/static/projects/aicom.webp",
+    )
+    html = render_projects(app, [project])
+    article = ARTICLE_RE.findall(html)[0]
+    assert article.count("project-open") == 1
+    button = re.search(r'<button[^>]*class="([^"]*project-open[^"]*)"', article)
+    assert button and "absolute inset-0" in button.group(1)
+    # Order: title row, then the open button, then the description paragraph.
+    # (The description also appears earlier in data-description; use the
+    # paragraph element position, not the raw text position.)
+    desc_para = re.search(r'class="project-desc', article)
+    assert desc_para is not None
+    assert article.index("<h3") < article.index("project-open")
+    assert article.index("project-open") < desc_para.start()
+    assert "Selectable description text." in article[desc_para.start() :]

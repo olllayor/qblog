@@ -1,10 +1,11 @@
 """Generate evidence-style project cover images.
 
 Each cover shows the real product surface (terminal, browser tabs, call,
-phone chat, conflict diff) rendered with PIL, on a shared dark canvas
-with one accent color. Renditions per slug: ``{slug}.webp`` 1600x1000,
-``{slug}-sm.webp`` 828x518, ``{slug}-xs.webp`` 448x280,
-``{slug}-hero.webp`` 1600x686 and ``{slug}-hero-md.webp`` 896x384.
+phone chat, conflict diff) rendered with PIL, on a per-slug tinted dark
+canvas with one accent color. Renditions per slug: ``{slug}.webp`` 1600x1000,
+``{slug}-md.webp`` 1024x640, ``{slug}-sm.webp`` 828x518,
+``{slug}-xs.webp`` 448x280, ``{slug}-hero.webp`` 1600x686 and
+``{slug}-hero-md.webp`` 896x384.
 Hero variants are composed for the ~21:9 frame, not center-crops.
 Run: uv run --with pillow python scripts/generate_project_covers.py
 """
@@ -125,9 +126,20 @@ def panel_box(w, h, kind="default"):
     return (180, 150, w - 180, h - 150)
 
 
-def canvas(w, h):
+# Per-slug canvas tints (top, bottom): same near-black family, subtle hue
+# shift per project. aicom #101012 neutral, qblog #161210 warm,
+# xcall #0c1416 teal-dark, porla #0e141d blue-dark, aimerge #130f1b violet-dark.
+CANVAS_TINTS = {
+    "aicom": ((16, 16, 18), (10, 10, 11)),
+    "qblog": ((22, 18, 16), (13, 11, 10)),
+    "xcall": ((12, 20, 22), (7, 12, 13)),
+    "porla": ((14, 20, 29), (8, 12, 17)),
+    "aimerge": ((19, 15, 27), (11, 9, 16)),
+}
+
+
+def canvas(w, h, top=(20, 20, 22), bottom=(12, 12, 14)):
     img = Image.new("RGB", (w, h))
-    top, bottom = (20, 20, 22), (12, 12, 14)
     d = ImageDraw.Draw(img)
     for y in range(h):
         t = y / max(h - 1, 1)
@@ -218,7 +230,7 @@ def cover_aicom(w, h):
     box = panel_box(w, h)
     x0, ct, x1, y1 = content_box(box)
     ch = y1 - ct
-    img = canvas(w, h).convert("RGBA")
+    img = canvas(w, h, *CANVAS_TINTS["aicom"]).convert("RGBA")
     d = panel(img, "aicom — terminal", accent, box)
     x = x0 + 90
     # Example from the aicom README (olllayor/aicom).
@@ -258,7 +270,7 @@ def cover_qblog(w, h):
     hero = is_hero(w, h)
     box = panel_box(w, h, kind="qblog")
     x0, _y0, x1, y1 = box
-    img = canvas(w, h).convert("RGBA")
+    img = canvas(w, h, *CANVAS_TINTS["qblog"]).convert("RGBA")
     d = panel_frame(img, box)
     # Tab strip above the URL bar: active tab with amber dot + underline,
     # inactive tab as a blank bar.
@@ -388,7 +400,7 @@ def cover_xcall(w, h):
     # No window chrome: tiles + wordmark direct on canvas.
     accent = (45, 212, 191)
     hero = is_hero(w, h)
-    img = canvas(w, h).convert("RGBA")
+    img = canvas(w, h, *CANVAS_TINTS["xcall"]).convert("RGBA")
     d = ImageDraw.Draw(img)
     cx = w // 2
     word_y = int(h * (0.18 if hero else 0.26))
@@ -469,7 +481,7 @@ def cover_xcall(w, h):
 def cover_porla(w, h):
     accent = (56, 189, 248)
     hero = is_hero(w, h)
-    img = canvas(w, h).convert("RGBA")
+    img = canvas(w, h, *CANVAS_TINTS["porla"]).convert("RGBA")
     # Phone device frame centered; hero frame is wider (wider crop).
     dev_w = int(w * (0.58 if hero else 0.44))
     dev_h = h - (48 if hero else 120)
@@ -642,7 +654,7 @@ def cover_aimerge(w, h):
     hero = is_hero(w, h)
     box = panel_box(w, h, kind="aimerge")
     x0, y0, x1, y1 = box
-    img = canvas(w, h).convert("RGBA")
+    img = canvas(w, h, *CANVAS_TINTS["aimerge"]).convert("RGBA")
     d = panel_frame(img, box)
     pad = 48
     cx = (x0 + x1) // 2
@@ -751,19 +763,37 @@ COVERS = {
 }
 
 
+SIZES = {
+    "std": (1600, 1000),
+    "md": (1024, 640),
+    "sm": (828, 518),
+    "xs": (448, 280),
+    "hero": (1600, 686),
+    "hero-md": (896, 384),
+}
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, fn in COVERS.items():
         std = fn(1600, 1000).convert("RGB")
         hero = fn(1600, 686).convert("RGB")
         renditions = [
-            (f"{name}.webp", std),
-            (f"{name}-sm.webp", std.resize((828, 518), Image.LANCZOS)),
-            (f"{name}-xs.webp", std.resize((448, 280), Image.LANCZOS)),
-            (f"{name}-hero.webp", hero),
-            (f"{name}-hero-md.webp", hero.resize((896, 384), Image.LANCZOS)),
+            (f"{name}.webp", std, "std"),
+            (f"{name}-md.webp", std.resize(SIZES["md"], Image.LANCZOS), "md"),
+            (f"{name}-sm.webp", std.resize(SIZES["sm"], Image.LANCZOS), "sm"),
+            (f"{name}-xs.webp", std.resize(SIZES["xs"], Image.LANCZOS), "xs"),
+            (f"{name}-hero.webp", hero, "hero"),
+            (
+                f"{name}-hero-md.webp",
+                hero.resize(SIZES["hero-md"], Image.LANCZOS),
+                "hero-md",
+            ),
         ]
-        for filename, rend in renditions:
+        for filename, rend, size_key in renditions:
+            assert rend.size == SIZES[size_key], (
+                f"{filename}: {rend.size} != {SIZES[size_key]}"
+            )
             out = OUT / filename
             rend.save(out, "WEBP", quality=85)
             print(f"{out} {rend.size}")

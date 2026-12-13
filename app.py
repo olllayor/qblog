@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from flask import (
     Flask,
     Response,
+    abort,
     flash,
     has_request_context,
     jsonify,
@@ -178,6 +179,16 @@ def image_thumb(url, size="thumb"):
     return urlunparse(parsed._replace(query=new_query))
 
 
+def _project_slug(title):
+    """URL slug for a project title: lowercase, non-alphanumerics become '-'."""
+    return re.sub(r"[^a-z0-9]+", "-", (title or "").lower()).strip("-")
+
+
+@app.template_filter("slugify")
+def slugify(title):
+    return _project_slug(title)
+
+
 @app.template_filter("has_hero_variant")
 def has_hero_variant(image_url):
     """True only for local project covers whose ``-hero.webp`` file exists."""
@@ -274,6 +285,8 @@ def get_cache_key(view_name, **kwargs):
         return "view//"
     if view_name == "projects":
         return "view//projects"
+    if view_name == "project_detail" and "slug" in kwargs:
+        return f"view//projects/{kwargs['slug']}"
     if view_name == "blog":
         return "view//blog"
     if view_name == "article" and "slug" in kwargs:
@@ -627,6 +640,22 @@ def projects():
     visible_projects = Project.get_visible_projects()
     return edge_cache(
         make_response(render_template("projects.html", projects=visible_projects)),
+        300,
+    )
+
+
+@app.route("/projects/<slug>")
+@safe_cached(timeout=180)
+def project_detail(slug):
+    visible_projects = Project.get_visible_projects()
+    if not any(_project_slug(p.title) == slug for p in visible_projects):
+        abort(404)
+    return edge_cache(
+        make_response(
+            render_template(
+                "projects.html", projects=visible_projects, initial_slug=slug
+            )
+        ),
         300,
     )
 
@@ -1252,6 +1281,8 @@ def delete_project(project_id):
 def _invalidate_project_caches():
     try:
         invalidate_multiple_caches("projects", "index")
+        for project in Project.get_visible_projects():
+            invalidate_view_cache("project_detail", slug=_project_slug(project.title))
     except Exception as e:
         logger.warning(f"Cache invalidation failed: {e}")
 
