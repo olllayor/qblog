@@ -163,8 +163,8 @@ PROJECT_DETAILS = {
         ],
         "diff_lines": [
             "- wip: stuff",
-            "+ fix(api): guard empty diff before prompting",
-            "+ fix(auth): reject empty token on refresh",
+            "+ feat(greet): add greet function",
+            "+ 1 file changed, 2 insertions(+)",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
@@ -214,7 +214,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "From draft to published in one push, with nothing else to babysit.",
+        "outcome": "From draft to published in one push, with nothing else to tend.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -262,9 +262,9 @@ PROJECT_DETAILS = {
         "problem": "WebRTC demos usually mean testing yourself in two tabs. Real random pairing hits NAT problems fast — most restrictive networks need a TURN server or the call never connects.",
         "process": "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks.",
         "highlights": [
-            "No audience metrics — just the two of you",
-            "Leave whenever: the other side simply sees the call end",
-            "No feed to scroll after — the call is the whole product",
+            "Your preview shows before anyone joins",
+            "Next swaps strangers while the tab stays open",
+            "Mic and camera toggles stay visible during the call",
         ],
         "highlights_style": "checks",
         "real_width": 448,
@@ -287,8 +287,6 @@ PROJECT_DETAILS = {
             "href": "https://xcall.ollayor.uz",
             "external": True,
         },
-        "real_caption": "xCall, real app (blurred stand-in feeds)",
-        "real_alt": "xCall connected call with two blurred stand-in feeds, You and Friend labels, Next and Stop controls",
         "cover_alt": "Call screen with two participant tiles and call controls",
         "order": [
             "outcome",
@@ -347,7 +345,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "Quizzes graded the moment students tap an answer.",
+        "cta_body": "Homework questions answered inside the thread, grades visible instantly.",
         "cta_button": {
             "label": "Open the bot",
             "href": "https://t.me/porlabot",
@@ -392,7 +390,7 @@ PROJECT_DETAILS = {
         "highlights": [
             {
                 "label": "@@ proposal 1/3 @@",
-                "text": "Skipped proposals leave the conflict markers untouched",
+                "text": "One keystroke skips a bad proposal",
             },
             {
                 "label": "@@ proposal 2/3 @@",
@@ -400,7 +398,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "A whole branch's conflicts resolved before the coffee cools",
+                "text": "Key lives in GEMINI_API_KEY, not in your repo",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
