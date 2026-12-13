@@ -1739,3 +1739,12 @@ def test_dialog_and_focus_links_have_min_height(app):
     )
     assert focus_demo and "min-h-11" in focus_demo.group(1)
     assert "items-center" in focus_demo.group(1)
+
+
+def test_footer_nav_wraps_on_narrow_viewports(app):
+    html = render_projects(app, [make_project()])
+    footer_nav = re.search(r'aria-label="Footer"[^>]*class="([^"]+)"', html, re.S)
+    assert footer_nav is None or "flex-wrap" in footer_nav.group(1)
+    # class attribute precedes aria-label in _footer.html; assert on the nav tag itself.
+    tag = re.search(r"<nav[^>]*aria-label=\"Footer\"[^>]*>", html, re.S)
+    assert tag is not None and "flex-wrap" in tag.group(0)
