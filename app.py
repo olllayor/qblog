@@ -350,7 +350,7 @@ PROJECT_DETAILS = {
         },
         "real_caption": (
             "Porla bot welcome message (Uzbek): 'Welcome to Porla "
-            "freelancing courses — press Start to begin.'"
+            "freelancing courses — press Start to begin.' (middle whitespace trimmed)"
         ),
         "real_alt": "Porla bot welcome message in Uzbek (freelancing courses welcome, press Start to begin) with green Start button",
         "cover_alt": "Illustration of a phone showing a Telegram classroom chat with a Start button",
@@ -391,7 +391,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 2/3 @@",
-                "text": "A whole branch's conflicts cleared in one sitting",
+                "text": "A mistyped answer gets a clear retry, not a crash",
             },
             {
                 "label": "@@ proposal 3/3 @@",

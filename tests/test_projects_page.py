@@ -2770,7 +2770,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 863),
-        ("porla", "porla", 672, 1072),
+        ("porla", "porla", 672, 737),
         ("aimerge", "aimerge", 1200, 1440),
     ]
     import app as app_module
@@ -3343,7 +3343,7 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         real_image = app.jinja_env.filters["real_image"]
         # porla composite: std 672w plus distinct 448w sm candidate.
         porla = real_image("porla")
-        assert porla["width"] == 672 and porla["height"] == 1072
+        assert porla["width"] == 672 and porla["height"] == 737
         assert porla["src"].startswith("/static/projects/porla-real.webp?v=")
         assert len([c for c in porla["srcset"].split(", ") if c]) == 3
         assert " 448w, " in porla["srcset"]
@@ -4394,7 +4394,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 2/3 @@",
-            "text": "A whole branch's conflicts cleared in one sitting",
+            "text": "A mistyped answer gets a clear retry, not a crash",
         },
         {
             "label": "@@ proposal 3/3 @@",
@@ -4413,7 +4413,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
     ]
     assert len(set(headers)) == 3
     for item in aimerge["highlights"]:
-        # Jinja autoescapes the apostrophe in "branch's" to &#39;.
+        # Assert against the unescaped section text.
         assert item["text"] in unescape(section)
 
     # No stats field: outcome band renders the sentence only, no tile grid.
@@ -4471,7 +4471,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
     # porla figcaption (translated welcome + Start) unchanged.
     assert porla_detail["real_caption"] == (
         "Porla bot welcome message (Uzbek): 'Welcome to Porla "
-        "freelancing courses — press Start to begin.'"
+        "freelancing courses — press Start to begin.' (middle whitespace trimmed)"
     )
     assert "Welcome to Porla" in unescape(porla)
     assert "press Start to begin" in unescape(porla)
@@ -5342,7 +5342,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 2/3 @@",
-            "text": "A whole branch's conflicts cleared in one sitting",
+            "text": "A mistyped answer gets a clear retry, not a crash",
         },
         {
             "label": "@@ proposal 3/3 @@",
@@ -6281,7 +6281,7 @@ def test_round36_real_candidates_and_aimerge_464(app):
         porla = real_image("porla")
         assert "/static/projects/porla-real-xs.webp?v=" in porla["srcset"]
         assert " 360w" in porla["srcset"]
-        assert image_dims("/static/projects/porla-real-xs.webp") == (360, 574)
+        assert image_dims("/static/projects/porla-real-xs.webp") == (360, 394)
         aimerge = real_image("aimerge")
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
         for slug in ("porla", "aicom", "qblog", "aimerge"):
@@ -6495,7 +6495,7 @@ def test_round38_aimerge_highlights_copy_and_disjoint():
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert [h["text"] for h in aimerge["highlights"]] == [
         "One keystroke skips a bad proposal",
-        "A whole branch's conflicts cleared in one sitting",
+        "A mistyped answer gets a clear retry, not a crash",
         "Key lives in GEMINI_API_KEY, not in your repo",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
@@ -7455,7 +7455,7 @@ def test_round43_copy_exact_and_disjoint(app):
     aimerge = details["aimerge"]
     assert [h["text"] for h in aimerge["highlights"]] == [
         "One keystroke skips a bad proposal",
-        "A whole branch's conflicts cleared in one sitting",
+        "A mistyped answer gets a clear retry, not a crash",
         "Key lives in GEMINI_API_KEY, not in your repo",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
@@ -7516,10 +7516,10 @@ def test_round43_highlights_lead_and_cta_heading_scales(app):
     )
 
     expected_cta_classes = {
-        "aicom": "font-serif text-2xl font-bold text-neutral-100",
+        "aicom": "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100",
         "qblog": "font-serif italic text-3xl md:text-4xl font-bold tracking-tight",
-        "xcall": "font-serif text-2xl font-bold",
-        "porla": "font-serif text-2xl font-bold",
+        "xcall": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "porla": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
         "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
     }
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -7541,16 +7541,16 @@ def test_round43_porla_recrop_dims_and_start_button_pad(app):
     root = Path(app.root_path) / "static" / "projects"
     with app.test_request_context("/projects"):
         dims = app.jinja_env.filters["image_dims"]
-        assert dims("/static/projects/porla-real.webp") == (672, 1072)
-        assert dims("/static/projects/porla-real-sm.webp") == (448, 714)
-        assert dims("/static/projects/porla-real-xs.webp") == (360, 574)
+        assert dims("/static/projects/porla-real.webp") == (672, 737)
+        assert dims("/static/projects/porla-real-sm.webp") == (448, 491)
+        assert dims("/static/projects/porla-real-xs.webp") == (360, 394)
         real = app.jinja_env.filters["real_image"]("porla")
-        assert (real["width"], real["height"]) == (672, 1072)
+        assert (real["width"], real["height"]) == (672, 737)
         assert " 360w," in real["srcset"]
         assert " 448w," in real["srcset"]
         assert real["srcset"].endswith(" 672w")
     img = Image.open(root / "porla-real.webp").convert("RGB")
-    assert img.size == (672, 1072)
+    assert img.size == (672, 737)
     # Green Start bar sits above a white pad: center pixel 30px above
     # the bottom is green, the bottom rows are white (not flush-cut).
     bar_px = img.getpixel((img.width // 2, img.height - 30))
@@ -7891,9 +7891,183 @@ def test_round45_qblog_cover_hero_copy(app):
     assert sum(1 for value in band.getdata() if value > 150) > 500
 
 
-def test_round45_porla_cta_heading_text_2xl(app):
+def test_round46_porla_cta_heading_text_3xl(app):
+    # Round46 supersedes the round45 text-2xl expectation: bubble CTA
+    # headings join quote/plain at text-3xl md:text-4xl.
     html, _ = _slug_focus_html(app, "porla", "porla")
     cta = _cta_segment(html)
     heading = re.search(r'<h2 class="([^"]*)">', cta)
     assert heading is not None
-    assert heading.group(1) == "font-serif text-2xl font-bold"
+    assert heading.group(1) == (
+        "font-serif text-3xl md:text-4xl font-bold tracking-tight"
+    )
+
+
+def test_round46_slug_illustration_caption_after_aspect_div(app):
+    caption = (
+        '<figcaption class="text-xs text-gray-600 dark:text-gray-400 mt-2">'
+        "Illustration</figcaption>"
+    )
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        assert section.count(caption) == 1, slug
+        figure = re.search(r'<figure class="mt-6 max-w-2xl">', section)
+        assert figure is not None, slug
+        # Outer figure is plain: no crop classes of its own.
+        assert "overflow-hidden" not in figure.group(0), slug
+        assert "aspect-" not in figure.group(0), slug
+        aspect_at = section.index(
+            '<div class="aspect-[16/10] w-full overflow-hidden rounded-2xl">'
+        )
+        assert figure.start() < aspect_at, slug
+        aspect_close = section.index("</div>", aspect_at)
+        caption_at = section.index(caption)
+        # Caption is a sibling after the aspect wrapper closes, still
+        # inside the figure: visible, never cropped by overflow-hidden.
+        assert aspect_close < caption_at, slug
+        assert caption_at < section.index("</figure>", caption_at), slug
+
+
+def test_round46_card_illustration_badge_per_card(app):
+    badge = (
+        '<span class="absolute bottom-2 left-2 rounded-full bg-black/60 '
+        'text-white text-[10px] leading-none px-2 py-1">Illustration</span>'
+    )
+    html = render_projects(app, _five_real_projects(), essay_count=13)
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 5
+    for article in articles:
+        assert article.count(badge) == 1, article[:120]
+        # Badge sits inside the image wrapper: after the cover img,
+        # before the card title row.
+        assert article.index("<img") < article.index(badge)
+        assert article.index(badge) < article.index("project-title-link")
+
+
+def test_round46_porla_splice_whitespace_trimmed(app):
+    from PIL import Image
+
+    root = Path(app.root_path) / "static" / "projects"
+    img = Image.open(root / "porla-real.webp").convert("RGB")
+    assert img.size == (672, 737)
+    assert Image.open(root / "porla-real-sm.webp").size == (448, 491)
+    assert Image.open(root / "porla-real-xs.webp").size == (360, 394)
+    with app.test_request_context("/projects"):
+        real = app.jinja_env.filters["real_image"]("porla")
+        assert (real["width"], real["height"]) == (672, 737)
+
+    width, height = img.size
+    dark_rows = []
+    green_rows = []
+    white_run = []
+    longest_white = 0
+    current_white = 0
+    for y in range(height):
+        px = list(img.crop((0, y, width, y + 1)).getdata())
+        dark = sum(1 for r, g, b in px if r < 120 and g < 120 and b < 120)
+        green = sum(1 for r, g, b in px if g > 100 and g > r + 20 and g > b + 20)
+        near_white = sum(1 for r, g, b in px if r > 242 and g > 242 and b > 242) / width
+        if dark > 20:
+            dark_rows.append(y)
+        if green > width // 2:
+            green_rows.append(y)
+        if near_white > 0.98:
+            current_white += 1
+            white_run.append(y)
+            longest_white = max(longest_white, current_white)
+        else:
+            current_white = 0
+
+    assert dark_rows and green_rows
+    bar_top = green_rows[0]
+    last_text = max(y for y in dark_rows if y < bar_top)
+    # 12px kept under the last text row + 12px above the Start bar.
+    assert bar_top - last_text - 1 == 24
+    # Welcome lines, course lines, and the final instruction line all
+    # keep their ink; the Start bar keeps its full height (unclipped).
+    assert any(y < 200 for y in dark_rows)
+    assert any(300 < y < last_text - 40 for y in dark_rows)
+    assert any(last_text - 20 <= y <= last_text for y in dark_rows)
+    assert green_rows[-1] - green_rows[0] + 1 >= 60
+    # Dead whitespace is gone: the longest near-white run (top margin)
+    # stays under 15% of the spliced height.
+    assert longest_white / height < 0.15
+
+
+def test_round46_porla_caption_notes_trimmed_alt_true(app):
+    import app as app_module
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    assert porla["real_caption"].endswith("(middle whitespace trimmed)")
+    assert porla["real_caption"].startswith(
+        "Porla bot welcome message (Uzbek): 'Welcome to Porla"
+    )
+    assert porla["real_alt"] == (
+        "Porla bot welcome message in Uzbek (freelancing courses welcome, "
+        "press Start to begin) with green Start button"
+    )
+    _, section = _slug_focus_html(app, "porla", "porla")
+    assert porla["real_caption"] in unescape(section)
+
+
+def test_round46_aimerge_retry_highlight_disjoint():
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    target = aimerge["highlights"][1]["text"]
+    assert target == "A mistyped answer gets a clear retry, not a crash"
+    sources = [
+        aimerge["process"],
+        aimerge["outcome"],
+        aimerge["highlights"][0]["text"],
+        aimerge["highlights"][2]["text"],
+    ]
+    for source in sources:
+        assert _norm(target) not in _norm(source), source
+        assert _norm(source) not in _norm(target), source
+    texts = [h["text"] for h in aimerge["highlights"]]
+    for i, one in enumerate(texts):
+        for other in texts[i + 1 :]:
+            assert _norm(one) not in _norm(other)
+            assert _norm(other) not in _norm(one)
+
+
+def test_round46_cta_heading_scale_all_styles(app):
+    expected_cta_classes = {
+        "aicom": (
+            "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100"
+        ),
+        "qblog": "font-serif italic text-3xl md:text-4xl font-bold tracking-tight",
+        "xcall": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "porla": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+    }
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, expected_class in expected_cta_classes.items():
+        html, _ = _slug_focus_html(app, titles[slug], slug)
+        heading = re.search(r'<h2 class="([^"]*)">', _cta_segment(html))
+        assert heading is not None, slug
+        assert heading.group(1) == expected_class, slug
+        assert "text-3xl" in heading.group(1), slug
+        assert "md:text-4xl" in heading.group(1), slug
+
+
+def test_round46_lightbox_img_static_attrs(app):
+    import app as app_module
+
+    for slug in ("aicom", "porla"):
+        html, _ = _slug_focus_html(app, slug, slug)
+        tag = re.search(r'<img id="real-lightbox-image"[^>]*>', html, re.S)
+        assert tag is not None, slug
+        markup = tag.group(0)
+        # No static src: JS assigns src/alt when the lightbox opens.
+        assert "src=" not in markup, slug
+        assert "srcset" not in markup, slug
+        detail = app_module.PROJECT_DETAILS[slug]
+        assert f'alt="{detail["real_alt"]}"' in markup, slug
+        with app.test_request_context("/projects"):
+            real = app.jinja_env.filters["real_image"](slug)
+        assert f'width="{real["width"]}"' in markup, slug
+        assert f'height="{real["height"]}"' in markup, slug
+        assert "lightboxImage.src = link.href;" in html, slug
+        assert "lightboxImage.alt = figureImage ? figureImage.alt : '';" in html, slug
