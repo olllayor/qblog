@@ -163,14 +163,14 @@ PROJECT_DETAILS = {
         ],
         "diff_lines": [
             "- wip: stuff",
-            "+ no editor opens mid-flow",
+            "+ feat: conventional format, every time",
             "+ free model, zero config beyond the key",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
+        "outcome_style": "band",
         "accent": "#34d399",
         "breakout": False,
-        "merge_constraints": True,
         "closing": "Ship the message, keep the flow.",
         "cta": "Ship your next commit without the stall.",
         "cta_body": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
@@ -188,6 +188,7 @@ PROJECT_DETAILS = {
             "real",
             "outcome",
             "stack",
+            "constraints",
             "next",
             "learnings",
         ],
@@ -212,17 +213,18 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "New essays go live with the next deploy — no settings pages to visit.",
+        "outcome": "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "rows",
+        "outcome_style": "band",
         "accent": "#f59e0b",
         "breakout": False,
         "closing": "New essays land here first.",
         "cta": "Essays first, platform second.",
-        "cta_body": "One repo, one deploy, zero admin panels to babysit.",
+        "cta_body": "I build publishing sites where the essay is the whole page.",
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
@@ -275,8 +277,8 @@ PROJECT_DETAILS = {
             "Press Start to pair with a stranger",
         ],
         "accent": "#2dd4bf",
+        "outcome_style": "quote",
         "breakout": True,
-        "merge_learnings": True,
         "closing": "Your next stranger is one click away.",
         "cta": "Strangers, one tab apart.",
         "cta_body": "Open a tab, press Start — talk to a stranger.",
@@ -298,6 +300,7 @@ PROJECT_DETAILS = {
             "stack",
             "constraints",
             "next",
+            "learnings",
         ],
         "constraints": (
             "Browsers require HTTPS and media permissions before any call. "
@@ -338,6 +341,7 @@ PROJECT_DETAILS = {
             "Teachers see results the moment a quiz ends — nothing to export or forward."
         ),
         "highlights_style": "bubbles",
+        "outcome_style": "bubble",
         "accent": "#38bdf8",
         "framed": True,
         "breakout": False,
@@ -388,7 +392,7 @@ PROJECT_DETAILS = {
         "highlights": [
             {
                 "label": "@@ proposal 1/3 @@",
-                "text": "Bad proposals are one keystroke from skipped",
+                "text": "Skipped proposals leave the conflict markers untouched",
             },
             {
                 "label": "@@ proposal 2/3 @@",
@@ -396,7 +400,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Interactive by default — one conflict at a time",
+                "text": "Key lives in GEMINI_API_KEY, not in your repo",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
@@ -406,6 +410,7 @@ PROJECT_DETAILS = {
         ),
         "real_width": 464,
         "highlights_style": "hunks",
+        "outcome_style": "terminal",
         "accent": "#a78bfa",
         "breakout": True,
         "closing": "Conflicts proposed, not fought.",
