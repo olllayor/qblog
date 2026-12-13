@@ -217,7 +217,7 @@
 	{{ tech_chips(techs, 'full') }}
 	{% if detail and detail.merge_constraints and detail.constraints %}
 	<h3 class="text-sm font-semibold mt-4">Constraints</h3>
-	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-4">{{ detail.constraints }}</p>
+	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.constraints }}</p>
 	{% endif %}
 	{% if focus_project.date_added and focus_project.date_added.strftime %}
 	<p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Shipped {{ focus_project.date_added.strftime('%b %Y') }}</p>
@@ -793,6 +793,8 @@
 		</main>
 
 		{% if not focus_project %}
+		{% set _dialog_first = (projects or [])[0] if projects else none %}
+		{% set _dialog_src = (_dialog_first.image_url | cover_url("-md")) if _dialog_first and _dialog_first.image_url and _dialog_first.image_url.startswith('/static/projects/') else '' %}
 		<dialog
 			id="project-dialog"
 			aria-labelledby="project-dialog-title"
@@ -813,6 +815,8 @@
 				>
 					<img
 						id="project-dialog-image"
+						src="{{ _dialog_src }}"
+						loading="lazy"
 						alt="Project cover"
 						width="1024"
 						height="640"
