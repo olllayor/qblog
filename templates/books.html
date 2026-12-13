@@ -108,7 +108,7 @@
 		{% if book.author not in ns.authors %}{% set _ = ns.authors.append(book.author) %}{% endif %}
 	{% endfor %}
 {% endfor %}
-		<main class="w-full max-w-4xl mx-auto px-6 flex-grow py-12">
+		<main id="main-content" class="w-full max-w-4xl mx-auto px-6 flex-grow py-12">
 			<section class="mb-10">
 				<div class="reveal" style="--i: 0">
 					<h1

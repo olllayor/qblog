@@ -3,7 +3,11 @@ module.exports = {
 	content: ['./templates/**/*.html', './icons.py', './app.py', './static/**/*.js'],
 	darkMode: 'class',
 	theme: {
-		extend: {},
+		extend: {
+			fontFamily: {
+				serif: ['Newsreader', 'Georgia', 'serif'],
+			},
+		},
 	},
 	plugins: [],
 };
