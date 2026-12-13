@@ -146,32 +146,67 @@ PROJECT_DETAILS = {
     "aicom": {
         "tagline": "aicom — automated commit messages",
         "claim": "Commit messages without thinking about them.",
-        "why": "Losing flow to hand-written commit messages killed momentum, so aicom reads the staged diff and writes a conventional message instead — then pushes it.",
+        "why": "aicom reads the staged diff, writes a conventional message, and pushes it.",
         "evidence": "1,000+ downloads on npm",
+        "highlights": [
+            "Reads the staged diff and writes a conventional commit message",
+            "Pushes automatically — no copy-paste step",
+            "1,000+ downloads on npm",
+        ],
+        "role": "Solo project — CLI design, implementation, and publishing.",
+        "next": "Broader diff awareness and message-template styles.",
     },
     "qblog": {
         "tagline": "qblog — blog & projects",
         "claim": "This website — blog, projects, and notes in one place.",
         "why": "One fast place to publish writing and ship projects without CMS overhead.",
         "evidence": "Essays published so far",
+        "highlights": [
+            "Custom Flask + PostgreSQL publishing engine",
+            "Full-text search, Redis caching, edge delivery",
+            "Essays, project notes, and reading lists in one place",
+        ],
+        "role": "Solo project — this entire site.",
+        "next": "Publish consistently and keep the page fast.",
     },
     "xcall": {
         "tagline": "xCall — instant random video chat",
         "claim": "A random stranger, an instant video call.",
         "why": "WebRTC demos are usually two tabs of yourself; xCall pairs strangers with almost zero setup.",
         "evidence": "Live at xcall.ollayor.uz",
+        "highlights": [
+            "Random pairing over WebRTC",
+            "Peer-to-peer media with Cloudflare Workers signaling",
+            "No accounts — open the page and talk",
+        ],
+        "role": "Solo build — real-time media and UI.",
+        "next": "Turn controls and simple moderation.",
     },
     "porla": {
         "tagline": "porla — classroom bot for Telegram",
         "claim": "A classroom that runs inside Telegram.",
         "why": "Students already live in Telegram, so porla turns the chat into courses, quizzes, and progress instead of another app to open.",
         "evidence": "Live bot on Telegram",
+        "highlights": [
+            "Courses and quizzes inside Telegram",
+            "Progress tracking for students",
+            "Mentor tools for instructors",
+        ],
+        "role": "Built for a freelancing-course program.",
+        "next": "Richer lesson formats without leaving chat.",
     },
     "aimerge": {
         "tagline": "aimerge — AI merge-conflict fixes",
         "claim": "Merge conflicts, resolved by proposal.",
         "why": "Conflict markers are context switches; aimerge reads both sides and proposes the merged line for your approval.",
         "evidence": "Open source on GitHub",
+        "highlights": [
+            "Gemini proposes the merged line for your approval",
+            "Human reviews before anything is written",
+            "Runs in the terminal you already use",
+        ],
+        "role": "Solo tool — CLI and AI integration.",
+        "next": "More conflict shapes and safer auto-apply rules.",
     },
 }
 
@@ -226,6 +261,51 @@ def _project_slug(title):
 @app.template_filter("slugify")
 def slugify(title):
     return _project_slug(title)
+
+
+@app.template_filter("detail_claim")
+def detail_claim(details, description):
+    """Claim copy, suppressed when the description already starts with it."""
+    claim = (details or {}).get("claim", "") if isinstance(details, dict) else ""
+    if claim and (description or "").startswith(claim):
+        return ""
+    return claim
+
+
+@app.template_filter("detail_evidence")
+def detail_evidence(details, description):
+    """Evidence copy, suppressed when its core already appears in the description.
+
+    ``details`` may be a detail dict or a precomputed evidence string
+    (the qblog count-aware line).
+    """
+    raw = details.get("evidence", "") if isinstance(details, dict) else (details or "")
+    core = raw.replace("+", "").split(" on ")[0].strip().lower()
+    if core and core in (description or "").lower():
+        return ""
+    return raw
+
+
+@app.template_filter("detail_description")
+def detail_description(details, description):
+    """Description with a leading claim sentence stripped (focus block)."""
+    claim = (details or {}).get("claim", "") if isinstance(details, dict) else ""
+    desc = description or ""
+    if claim and desc.startswith(claim):
+        return desc[len(claim) :].strip()
+    return desc
+
+
+@app.template_filter("sentence_truncate")
+def sentence_truncate(text, limit=160):
+    """Truncate at a sentence boundary within ``limit`` chars, never mid-word."""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    if "." in cut:
+        return cut[: cut.rfind(".") + 1].strip()
+    return cut.rsplit(" ", 1)[0].strip() if " " in cut else cut.strip()
 
 
 @app.template_filter("has_hero_variant")

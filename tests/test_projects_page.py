@@ -956,7 +956,10 @@ def test_focus_detail_merged_into_hero_known_slug(app):
         '<div class="grid grid-cols-1', 1
     )[0]
     assert re.search(r"<h1[^>]*>\s*aicom\s*</h1>", section, re.S)
-    assert "Losing flow to hand-written commit messages killed momentum" in section
+    assert (
+        "aicom reads the staged diff, writes a conventional message, and pushes it."
+        in section
+    )
     # All stack chips render in the focus block, not just the card's first 3.
     for tech in ("Python", "PostgreSQL", "Redis", "Docker"):
         assert tech in section
@@ -984,8 +987,9 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     assert graph[0]["name"] == "aicom — automated commit messages · Ollayor"
     assert graph[0]["url"] == "https://ollayor.uz/projects/aicom"
     assert graph[1]["name"] == "aicom"
-    assert graph[1]["description"].startswith(
-        "Commit messages without thinking about them. Losing flow"
+    assert graph[1]["description"] == (
+        "Commit messages without thinking about them. "
+        "aicom reads the staged diff, writes a conventional message, and pushes it."
     )
     assert "CollectionPage" not in html
 
@@ -1038,8 +1042,8 @@ def test_data_why_known_unknown_and_dialog_element(app):
     known_article = next(a for a in articles if 'data-slug="aicom"' in a)
     unknown_article = next(a for a in articles if 'data-slug="alpha-project"' in a)
     assert (
-        'data-why="Losing flow to hand-written commit messages killed momentum'
-        in known_article
+        'data-why="aicom reads the staged diff, writes a conventional message, '
+        'and pushes it."' in known_article
     )
     assert 'data-why=""' in unknown_article
     assert 'id="project-dialog-why"' in html
@@ -1180,15 +1184,25 @@ def test_history_js_navigate_structure_light(app):
         in html
     )
     assert "a, button, input, textarea, select" not in html
-    assert 'aria-keyshortcuts="ArrowLeft ArrowRight"' in html
+    # Shortcuts live on the prev/next buttons, not the dialog element.
+    dialog_tag = re.search(r"<dialog[^>]*>", html, re.S)
+    assert dialog_tag is not None
+    assert "aria-keyshortcuts" not in dialog_tag.group(0)
+    prev_tag = re.search(r'<button[^>]*id="project-dialog-prev"[^>]*>', html, re.S)
+    next_tag = re.search(r'<button[^>]*id="project-dialog-next"[^>]*>', html, re.S)
+    assert prev_tag is not None and 'aria-keyshortcuts="ArrowLeft"' in prev_tag.group(0)
+    assert next_tag is not None and 'aria-keyshortcuts="ArrowRight"' in next_tag.group(
+        0
+    )
     arrow_guard_at = html.index("event.target.closest('input, textarea")
     assert arrow_guard_at < html.index("if (event.key === 'ArrowRight')")
-    # Title links are intercepted and navigated as closed-source opens,
-    # except modified/non-primary clicks and keyboard Enter (detail 0),
-    # which keep native behavior with no preventDefault.
+    # Title links are intercepted and navigated as closed-source opens.
+    # Modified/non-primary clicks keep native behavior (guard first);
+    # keyboard activation (detail 0, Enter or Space) preventDefaults and
+    # opens the dialog instead of following the link.
     assert "event.target.closest('.project-title-link')" in html
     click_handler = re.search(
-        r"document\.addEventListener\('click'.*?(?=document\.querySelectorAll\('\.tech-more-btn'\))",
+        r"document\.addEventListener\('click'.*?(?=document\.addEventListener\('keydown', function \(event\) \{\n\t+if \(event\.key !== ' ')",
         html,
         re.S,
     )
@@ -1197,17 +1211,33 @@ def test_history_js_navigate_structure_light(app):
         "if (event.metaKey || event.ctrlKey || event.shiftKey || "
         "event.altKey || event.button !== 0) return;"
     )
-    detail_guard = "if (event.detail === 0) return;"
     assert guard in click_handler.group(0)
-    assert detail_guard in click_handler.group(0)
     assert click_handler.group(0).index(guard) < click_handler.group(0).index(
-        detail_guard
-    )
-    assert click_handler.group(0).index(detail_guard) < click_handler.group(0).index(
         "event.preventDefault();"
     )
-    assert "event.preventDefault();" in html
-    assert html.count(", 'closed')") == 2
+    detail_branch = re.search(
+        r"if \(event\.detail === 0\) \{([^}]*)\}", click_handler.group(0), re.S
+    )
+    assert detail_branch is not None
+    assert "navigateToProject(parseInt(card.dataset.index, 10), 'closed');" in (
+        detail_branch.group(1)
+    )
+    assert "event.preventDefault();" in click_handler.group(0)
+    # Space on a focused title link opens the dialog (no page scroll).
+    space_handler = re.search(
+        r"document\.addEventListener\('keydown', function \(event\) \{\n\t+if \(event\.key !== ' '.*?\}\);",
+        html,
+        re.S,
+    )
+    assert space_handler is not None
+    assert "event.target.closest('.project-title-link')" in space_handler.group(0)
+    assert "event.preventDefault();" in space_handler.group(0)
+    assert "navigateToProject(parseInt(card.dataset.index, 10), 'closed');" in (
+        space_handler.group(0)
+    )
+    # Closed-source opens: overlay button, title click (mouse + detail-0
+    # branch), and Space keydown.
+    assert html.count(", 'closed')") == 4
     assert html.count(", 'nav')") == 4
     # No auto-open on deep links (initialSlug only steers close/popstate).
     assert "data-initial-slug" not in html
@@ -1795,20 +1825,38 @@ def test_project_open_overlay_not_a_tab_stop(app):
         assert "aria-label=" in button
 
 
-def test_font_preloads_match_font_face_urls_unversioned(app):
+def test_font_preloads_match_versioned_font_face_urls(app):
     html = render_projects(app, [make_project()])
     head = html.split("<body", 1)[0]
     font_hrefs = re.findall(r'<link rel="preload" as="font"[^>]*href="([^"]+)"', head)
-    assert "/static/fonts/jetbrains-mono-400.woff2" in font_hrefs
-    assert "/static/fonts/newsreader-700.woff2" in font_hrefs
+    # Every preload is cache-busted and matches an inline @font-face src
+    # exactly, so the preloaded bytes are the bytes the CSS actually uses.
+    face_urls = re.findall(r"@font-face \{[^}]*src: url\(\"([^\"]+)\"\)", head)
+    assert len(face_urls) == 4
     for href in font_hrefs:
-        assert "?v=" not in href
+        assert "?v=" in href
+        assert href in face_urls
+    assert any("jetbrains-mono-400.woff2?v=" in h for h in font_hrefs)
+    assert any("newsreader-700.woff2?v=" in h for h in font_hrefs)
+    for family_face in (
+        "jetbrains-mono-700.woff2",
+        "newsreader-600.woff2",
+        "newsreader-700.woff2",
+    ):
+        assert family_face in " ".join(face_urls)
+
+    # @font-face declarations moved out of the built stylesheet into the
+    # templates; tailwind.css carries none of these families anymore.
     static_dir = Path(app.root_path) / "static"
     tailwind_css = (static_dir / "tailwind.css").read_text()
+    assert "@font-face" not in tailwind_css
+    assert "jetbrains-mono-400.woff2" not in tailwind_css
+    assert "newsreader-700.woff2" not in tailwind_css
+    # blog-styles.css keeps its own unversioned mono faces for admin pages.
     blog_styles_css = (static_dir / "blog-styles.css").read_text()
-    assert "/static/fonts/jetbrains-mono-400.woff2" in tailwind_css
     assert "/static/fonts/jetbrains-mono-400.woff2" in blog_styles_css
-    assert "/static/fonts/newsreader-700.woff2" in tailwind_css
+    input_css = (static_dir / "src" / "input.css").read_text()
+    assert "@font-face" not in input_css
 
     with app.test_request_context("/books"):
         books_html = render_template("books.html", book_sections=[])
@@ -1816,9 +1864,38 @@ def test_font_preloads_match_font_face_urls_unversioned(app):
     books_font_hrefs = re.findall(
         r'<link rel="preload" as="font"[^>]*href="([^"]+)"', books_head
     )
-    assert "/static/fonts/newsreader-700.woff2" in books_font_hrefs
+    books_face_urls = re.findall(
+        r"@font-face \{[^}]*src: url\(\"([^\"]+)\"\)", books_head
+    )
+    assert any("newsreader-700.woff2?v=" in h for h in books_font_hrefs)
     for href in books_font_hrefs:
-        assert "?v=" not in href
+        assert "?v=" in href
+        assert href in books_face_urls
+
+    # The homepage head carries the same inline faces (it loads
+    # tailwind.css only, no blog-styles.css).
+    with app.test_request_context("/"):
+        index_html = render_template(
+            "index.html",
+            projects=[],
+            all_time_readers=0,
+            hp={
+                "hero_emoji": "",
+                "hero_greeting": "",
+                "hero_line1": "",
+                "hero_line2": "",
+                "blog_cta_text": "",
+                "show_readers_badge": False,
+                "show_projects": False,
+            },
+        )
+    index_head = index_html.split("<body", 1)[0]
+    index_face_urls = re.findall(
+        r"@font-face \{[^}]*src: url\(\"([^\"]+)\"\)", index_head
+    )
+    assert len(index_face_urls) == 4
+    for face_url in face_urls:
+        assert face_url in index_face_urls
 
 
 def test_focus_section_renders_full_description_before_grid(app):
@@ -1879,3 +1956,233 @@ def test_print_reveal_project_details_and_excluded_source(app):
     with app.test_request_context("/projects"):
         context_details = app_module.inject_globals()["project_details"]
     assert context_details is app_module.PROJECT_DETAILS
+
+
+def _focus_section(html):
+    main = html.split('id="main-content"', 1)[1]
+    return main.split('<div class="grid grid-cols-1', 1)[0]
+
+
+def test_focus_claim_sentence_once_and_remainder_paragraph(app):
+    focus = make_project(
+        title="xCall",
+        description="A random stranger, an instant video call. Talk instantly.",
+        image_url="/static/projects/xcall.webp",
+        technologies=["WebRTC"],
+    )
+    html = render_projects(
+        app,
+        [focus],
+        focus_project=focus,
+        request_path="/projects/xcall",
+    )
+    section = _focus_section(html)
+    # Claim sentence appears exactly once in the focus block: the claim
+    # paragraph shows it and the description paragraph renders only the
+    # trimmed remainder after the claim.
+    assert section.count("A random stranger, an instant video call.") == 1
+    assert "Talk instantly." in section
+    assert "A random stranger, an instant video call. Talk instantly." not in section
+
+    # Description equal to the claim: remainder is empty, paragraph omitted,
+    # claim still shown once.
+    exact = make_project(
+        title="xCall",
+        description="A random stranger, an instant video call.",
+        image_url="/static/projects/xcall.webp",
+        technologies=["WebRTC"],
+    )
+    exact_html = render_projects(
+        app,
+        [exact],
+        focus_project=exact,
+        request_path="/projects/xcall",
+    )
+    exact_section = _focus_section(exact_html)
+    assert exact_section.count("A random stranger, an instant video call.") == 1
+
+
+def test_focus_ship_date_once_per_slug_fixture(app):
+    cases = [
+        ("aicom", "/static/projects/aicom.webp"),
+        ("qblog", "/static/projects/qblog.webp"),
+        ("xCall", "/static/projects/xcall.webp"),
+        ("porla", "/static/projects/porla.webp"),
+        ("aimerge", "/static/projects/aimerge.webp"),
+    ]
+    for title, image_url in cases:
+        focus = make_project(
+            title=title,
+            description="DB description.",
+            image_url=image_url,
+            date_added=datetime(2026, 1, 2),
+        )
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        html = render_projects(
+            app,
+            [focus],
+            focus_project=focus,
+            request_path=f"/projects/{slug}",
+            essay_count=13,
+        )
+        section = _focus_section(html)
+        assert section.count("Shipped Jan 2026") == 1, title
+
+
+def test_aicom_meta_description_sentence_boundary(app):
+    focus = make_project(
+        title="aicom",
+        description="DB description.",
+        image_url="/static/projects/aicom.webp",
+    )
+    html = render_projects(
+        app,
+        [focus],
+        focus_project=focus,
+        request_path="/projects/aicom",
+    )
+    og = re.search(r'property="og:description" content="([^"]+)"', html)
+    assert og is not None
+    description = unescape(og.group(1))
+    assert description.endswith(".")
+    assert "..." not in description
+    assert len(description) <= 160
+    assert description == (
+        "Commit messages without thinking about them. "
+        "aicom reads the staged diff, writes a conventional message, and pushes it."
+    )
+    meta = re.search(r'<meta name="description" content="([^"]+)"', html)
+    assert meta is not None
+    assert unescape(meta.group(1)) == description
+
+
+def test_sentence_truncate_filter_cuts_at_sentence_boundary(app):
+    from app import sentence_truncate as fn
+
+    long_text = "Short one. " + "x" * 200 + ". Tail."
+    result = fn(long_text, 160)
+    assert result == "Short one."
+    assert result.endswith(".")
+    assert len(result) <= 160
+
+    short = "Exactly fits."
+    assert fn(short, 160) == short
+
+
+def test_detail_dedupe_filters_shared_by_card_and_focus(app):
+    from app import detail_claim, detail_description, detail_evidence
+
+    details = {"claim": "Claim here.", "evidence": "1,000+ downloads on npm"}
+    assert detail_claim(details, "Claim here. More text.") == ""
+    assert detail_claim(details, "Other text.") == "Claim here."
+    assert detail_description(details, "Claim here. More text.") == "More text."
+    assert detail_description(details, "Claim here.") == ""
+    assert detail_description(details, "Other text.") == "Other text."
+    assert detail_evidence(details, "already 1,000 downloads and counting") == ""
+    assert detail_evidence(details, "Other text.") == "1,000+ downloads on npm"
+    assert detail_evidence("13 essays published so far", "DB description.") == (
+        "13 essays published so far"
+    )
+    assert detail_evidence({}, "anything") == ""
+
+
+def test_dialog_open_page_link_hint_and_description_toggle(app):
+    html = render_projects(app, [make_project(title="aicom")])
+    dialog = html.split('id="project-dialog"', 1)[1]
+    page_link = re.search(r'<a[^>]*id="project-dialog-page"[^>]*>', dialog, re.S)
+    assert page_link is not None
+    assert ">Open page</a>" in dialog
+    # Plain anchor: no project-title-link class, JS only sets its href.
+    assert "project-title-link" not in page_link.group(0)
+    assert "var dialogPage = document.getElementById('project-dialog-page');" in html
+    assert "dialogPage.href = data.slug ? '/projects/' + data.slug : '';" in html
+    assert "← → to browse" in dialog
+    hint = re.search(r'<span class="([^"]*)">← → to browse</span>', dialog)
+    assert hint is not None
+    assert "text-xs" in hint.group(1)
+    assert "text-gray-400" in hint.group(1)
+    # Empty dialog description hides the paragraph like claim/why/evidence.
+    assert "dialogDescription.textContent = data.description || '';" in html
+    assert (
+        "dialogDescription.style.display = dialogDescription.textContent ? '' : 'none'"
+        in html
+    )
+
+
+def test_focus_highlights_role_next_and_full_chips(app):
+    cases = [
+        (
+            "aicom",
+            "/static/projects/aicom.webp",
+            "Reads the staged diff and writes a conventional commit message",
+            "Solo project — CLI design, implementation, and publishing.",
+            "Broader diff awareness and message-template styles.",
+        ),
+        (
+            "xCall",
+            "/static/projects/xcall.webp",
+            "Random pairing over WebRTC",
+            "Solo build — real-time media and UI.",
+            "Turn controls and simple moderation.",
+        ),
+        (
+            "porla",
+            "/static/projects/porla.webp",
+            "Courses and quizzes inside Telegram",
+            "Built for a freelancing-course program.",
+            "Richer lesson formats without leaving chat.",
+        ),
+        (
+            "aimerge",
+            "/static/projects/aimerge.webp",
+            "Gemini proposes the merged line for your approval",
+            "Solo tool — CLI and AI integration.",
+            "More conflict shapes and safer auto-apply rules.",
+        ),
+        (
+            "qblog",
+            "/static/projects/qblog.webp",
+            "Essays, project notes, and reading lists in one place",
+            "Solo project — this entire site.",
+            "Publish consistently and keep the page fast.",
+        ),
+    ]
+    for title, image_url, highlight, role, nxt in cases:
+        focus = make_project(
+            title=title,
+            description="DB description.",
+            image_url=image_url,
+            technologies=["Python", "PostgreSQL", "Redis", "Docker"],
+        )
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        html = render_projects(
+            app,
+            [focus],
+            focus_project=focus,
+            request_path=f"/projects/{slug}",
+            essay_count=13,
+        )
+        section = _focus_section(html)
+        assert ">Highlights</h2>" in section, title
+        assert highlight in section, title
+        assert ">Stack &amp; role</h2>" in section, title
+        assert role in section, title
+        assert ">What's next</h2>" in section, title
+        assert nxt in section, title
+        # Full chip mode: every tech plain, no card expand affordance.
+        for tech in ("Python", "PostgreSQL", "Redis", "Docker"):
+            assert tech in section, title
+        assert 'class="tech-extra' not in section, title
+        assert 'class="tech-more-btn' not in section, title
+        # Heading order: h1 focus, then Highlights, Stack & role, What's next.
+        assert section.index("<h1") < section.index(">Highlights</h2>")
+        assert section.index(">Highlights</h2>") < section.index(
+            ">Stack &amp; role</h2>"
+        )
+        assert section.index(">Stack &amp; role</h2>") < section.index(
+            ">What's next</h2>"
+        )
+
+    # Index page renders no focus detail sections.
+    plain = render_projects(app, [make_project(title="aicom")])
+    assert ">Highlights</h2>" not in plain.split('id="project-dialog"', 1)[0]
