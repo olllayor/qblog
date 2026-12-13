@@ -59,11 +59,19 @@ def test_self_hosted_fonts_exist():
 
 
 def test_font_face_font_display_swap():
-    """Verify @font-face includes font-display: swap."""
-    css_file = STATIC_DIR / "tailwind.css"
-    content = css_file.read_text(encoding="utf-8")
-    assert "font-display:swap" in content or "font-display: swap" in content
-    assert "JetBrains Mono" in content
+    """Verify @font-face includes font-display: swap.
+
+    Faces live in versioned inline <style> blocks in base.html/index.html
+    now; the built tailwind.css carries no @font-face at all.
+    """
+    content = (STATIC_DIR / "tailwind.css").read_text(encoding="utf-8")
+    assert "@font-face" not in content
+    templates_dir = STATIC_DIR.parent / "templates"
+    for name in ("base.html", "index.html"):
+        template = (templates_dir / name).read_text(encoding="utf-8")
+        assert "font-display: swap" in template
+        assert "JetBrains Mono" in template
+        assert "Newsreader" in template
 
 
 def test_static_cache_busting():

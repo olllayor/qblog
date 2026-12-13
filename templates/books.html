@@ -4,7 +4,7 @@
 {% set page_description = "Books read by Ollayor Maxammadnabiyev. Uzbek literature and translated classics, from Choʻlpon and Qodiriy to Remarque and Dostoevsky." %}
 
 {% block head_extra %}
-<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/newsreader-700.woff2') }}" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ static_versioned('fonts/newsreader-700.woff2') }}" />
 <script>
 	document.documentElement.classList.add('books-reveal');
 </script>

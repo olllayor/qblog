@@ -24,6 +24,38 @@
 		<link rel="apple-touch-icon" sizes="180x180" href="{{ static_versioned('favicon-256x256.png') }}" />
 
 		<link rel="stylesheet" href="{{ static_versioned('tailwind.css') }}" />
+		<style>
+			@font-face {
+				font-family: 'JetBrains Mono';
+				font-style: normal;
+				font-weight: 400;
+				font-display: swap;
+				src: url("{{ static_versioned('fonts/jetbrains-mono-400.woff2') }}") format('woff2');
+				unicode-range: U+0000-00FF, U+02BB, U+2000-206F, U+2190-2199, U+2713-2714;
+			}
+			@font-face {
+				font-family: 'JetBrains Mono';
+				font-style: normal;
+				font-weight: 700;
+				font-display: swap;
+				src: url("{{ static_versioned('fonts/jetbrains-mono-700.woff2') }}") format('woff2');
+				unicode-range: U+0000-00FF, U+02BB, U+2000-206F, U+2190-2199, U+2713-2714;
+			}
+			@font-face {
+				font-family: 'Newsreader';
+				font-style: normal;
+				font-weight: 600;
+				font-display: swap;
+				src: url("{{ static_versioned('fonts/newsreader-600.woff2') }}") format('woff2');
+			}
+			@font-face {
+				font-family: 'Newsreader';
+				font-style: normal;
+				font-weight: 700;
+				font-display: swap;
+				src: url("{{ static_versioned('fonts/newsreader-700.woff2') }}") format('woff2');
+			}
+		</style>
 		{% include '_theme.html' %}
 		{% include 'analytics.html' %}
 	</head>
