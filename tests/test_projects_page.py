@@ -2188,7 +2188,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aimerge",
             "/static/projects/aimerge.webp",
-            "Review, edit, or skip each AI suggestion",
+            "Bad proposals are one keystroke from skipped",
             "Solo tool — CLI and AI integration.",
             "More conflict shapes and safer auto-apply rules.",
         ),
@@ -2355,7 +2355,7 @@ def test_focus_problem_process_run_outcome_sections(app):
         (
             "aicom",
             "Hand-writing a conventional commit message is a context switch at the worst moment — right before you ship. The diff is right there, but turning it into an accurate message takes longer than the commit itself.",
-            "aicom reads the staged diff, sends it to a model, and prints a conventional message for approval before committing.",
+            "aicom reads the staged diff, sends it to a model, and prints a conventional message ready to commit on Enter.",
             "Commits land with a consistent message, even on a Friday-afternoon diff.",
         ),
         (
@@ -2759,7 +2759,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 750),
-        ("xCall", "xcall", 1242, 810),
+        ("xCall", "xcall", 1244, 716),
         ("porla", "porla", 672, 667),
         ("aimerge", "aimerge", 927, 626),
     ]
@@ -2796,8 +2796,8 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "xcall": ">Illustration of an xCall connected call (blurred test feeds)</figcaption>",
-            "aimerge": ">Terminal: conflict proposed and resolved</figcaption>",
+            "xcall": ">xCall, real app (test feeds)</figcaption>",
+            "aimerge": ">Terminal: conflict proposed and resolved (local path redacted)</figcaption>",
         }
         if slug == "porla":
             # real_caption renders through {{ }} (autoescaped quotes).
@@ -3340,10 +3340,10 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         assert porla_sm.is_file()
         # xcall connected capture cropped to tiles+controls (below header).
         xcall = real_image("xcall")
-        assert xcall["width"] == 1242
-        assert xcall["height"] == 810
+        assert xcall["width"] == 1244
+        assert xcall["height"] == 716
         assert " 672w, " in xcall["srcset"]
-        assert xcall["srcset"].endswith(" 1242w")
+        assert xcall["srcset"].endswith(" 1244w")
         assert xcall["sizes"] == "(max-width: 767px) 100vw, 576px"
         assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 640px"
         assert real_image("aicom")["sizes"] == "(max-width: 767px) 100vw, 672px"
@@ -3369,11 +3369,11 @@ def test_accent_and_real_alt_per_slug():
         "aicom": "aicom terminal committing feat(greet): add greet function",
         "qblog": "ollayor.uz blog index with numbered essay list",
         "xcall": (
-            "Illustrated xCall call screen with two blurred stand-in feeds, "
+            "xCall connected call with two test-pattern feeds, "
             "You and Friend labels, Next and Stop controls"
         ),
         "porla": "Porla bot welcome message in Uzbek with Start button",
-        "aimerge": "Terminal showing a merge conflict, AI proposal applied, and resolved prompt",
+        "aimerge": "Terminal showing a merge conflict, AI proposal applied, and resolved prompt; local path redacted",
     }
     expected_cover_alts = {
         "aicom": "Diagram of a staged diff becoming a conventional commit message",
@@ -4119,8 +4119,8 @@ def test_highlight_variants_per_slug_markers(app):
     for line in (
         "- hand-written messages at 6pm",
         "+ feat: conventional format, every time",
-        "+ from staged diff to done in one command",
-        "+ conventional, every single time",
+        "+ staged diff in, ready message out",
+        "+ approved by you before it lands",
     ):
         assert line in rows, line
 
@@ -4225,8 +4225,8 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "xcall": "Illustration of an xCall connected call (blurred test feeds)",
-        "aimerge": "Terminal: conflict proposed and resolved",
+        "xcall": "xCall, real app (test feeds)",
+        "aimerge": "Terminal: conflict proposed and resolved (local path redacted)",
     }
     for slug, caption in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["real_caption"] == caption, slug
@@ -4293,8 +4293,8 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
     assert detail["diff_lines"] == [
         "- hand-written messages at 6pm",
         "+ feat: conventional format, every time",
-        "+ from staged diff to done in one command",
-        "+ conventional, every single time",
+        "+ staged diff in, ready message out",
+        "+ approved by you before it lands",
     ]
     assert "run" not in detail["order"]
     _, section = _slug_focus_html(app, "aicom", "aicom")
@@ -4351,15 +4351,15 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
     assert aimerge["highlights"] == [
         {
             "label": "@@ proposal 1/3 @@",
-            "text": "Review, edit, or skip each AI suggestion",
+            "text": "Bad proposals are one keystroke from skipped",
         },
         {
             "label": "@@ proposal 2/3 @@",
-            "text": "Works per conflict, file by file",
+            "text": "A whole branch's conflicts cleared in one sitting",
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Batch mode available (--auto)",
+            "text": "Nothing lands until you say yes",
         },
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -4374,7 +4374,8 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
     ]
     assert len(set(headers)) == 3
     for item in aimerge["highlights"]:
-        assert item["text"] in section
+        # Jinja autoescapes the apostrophe in "branch's" to &#39;.
+        assert item["text"] in unescape(section)
 
     # No stats field: outcome band renders the sentence only, no tile grid.
     assert "stats" not in aimerge
@@ -4557,7 +4558,7 @@ def test_round25_copy_echoes_disjoint_from_process_and_why():
     assert norm(qblog["highlights"][0]) not in q_others
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["diff_lines"][2] == "+ from staged diff to done in one command"
+    assert aicom["diff_lines"][2] == "+ staged diff in, ready message out"
     a_others = norm(" ".join([aicom["why"], aicom["problem"], aicom["process"]]))
     assert norm(aicom["diff_lines"][2].lstrip("+ ").strip()) not in a_others
 
@@ -4580,12 +4581,9 @@ def test_round25_xcall_real_caption_alt_and_cover_alt():
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert (
-        xcall["real_caption"]
-        == "Illustration of an xCall connected call (blurred test feeds)"
-    )
+    assert xcall["real_caption"] == "xCall, real app (test feeds)"
     assert xcall["real_alt"] == (
-        "Illustrated xCall call screen with two blurred stand-in feeds, "
+        "xCall connected call with two test-pattern feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     assert (
@@ -4857,11 +4855,11 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     assert aicom["diff_lines"] == [
         "- hand-written messages at 6pm",
         "+ feat: conventional format, every time",
-        "+ from staged diff to done in one command",
-        "+ conventional, every single time",
+        "+ staged diff in, ready message out",
+        "+ approved by you before it lands",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
-    assert "+ conventional, every single time" in aicom_section
+    assert "+ approved by you before it lands" in aicom_section
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
@@ -5004,10 +5002,13 @@ def test_round27_aimerge_real_crop_dims_and_caption(app):
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 640px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
-        == "Terminal: conflict proposed and resolved"
+        == "Terminal: conflict proposed and resolved (local path redacted)"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
-    assert ">Terminal: conflict proposed and resolved</figcaption>" in section
+    assert (
+        ">Terminal: conflict proposed and resolved (local path redacted)</figcaption>"
+        in section
+    )
 
 
 def test_round27_aicom_cover_no_window_chrome(app):
@@ -5032,11 +5033,9 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == (
-        "Illustration of an xCall connected call (blurred test feeds)"
-    )
+    assert xcall["real_caption"] == ("xCall, real app (test feeds)")
     assert xcall["real_alt"] == (
-        "Illustrated xCall call screen with two blurred stand-in feeds, "
+        "xCall connected call with two test-pattern feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     # Cover figure copy is unchanged by the illustration relabel.
@@ -5044,10 +5043,7 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
         xcall["cover_alt"] == "Call screen with two participant tiles and call controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert (
-        ">Illustration of an xCall connected call (blurred test feeds)</figcaption>"
-        in section
-    )
+    assert ">xCall, real app (test feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
 
@@ -5064,12 +5060,12 @@ def test_round28_aimerge_real_recrop_dims_redacted_and_alt(app):
         assert " 672w," in real["srcset"]
         assert real["srcset"].endswith(" 927w")
     assert app_module.PROJECT_DETAILS["aimerge"]["real_alt"] == (
-        "Terminal showing a merge conflict, AI proposal applied, and resolved prompt"
+        "Terminal showing a merge conflict, AI proposal applied, and resolved prompt; local path redacted"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
         'alt="Terminal showing a merge conflict, AI proposal applied, '
-        'and resolved prompt"' in section
+        'and resolved prompt; local path redacted"' in section
     )
     # Pixel readback: the /Users/.../ path segment is blacked out while
     # "example.txt" (ink from x=641 on the INFO: Updated line) survives.
@@ -5127,8 +5123,8 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     assert details["aicom"]["diff_lines"] == [
         "- hand-written messages at 6pm",
         "+ feat: conventional format, every time",
-        "+ from staged diff to done in one command",
-        "+ conventional, every single time",
+        "+ staged diff in, ready message out",
+        "+ approved by you before it lands",
     ]
     assert details["aimerge"]["run"] == [
         "$ git merge feature-branch",
@@ -5171,7 +5167,7 @@ def test_round28_per_slug_cta_and_qblog_closing(app):
 
     expected_ctas = {
         "aicom": "Want a tool like this for your team?",
-        "qblog": "Want a site this fast for your writing?",
+        "qblog": "Want the same quiet corner for your writing?",
         "xcall": "Want real-time magic in your product?",
         "porla": "Want learning inside Telegram?",
         "aimerge": "Want fewer merge headaches?",
@@ -5230,3 +5226,190 @@ def test_round28_width_truth_final(app):
             assert f'style="width:min({width}px, calc(100vw - 3rem))"' in section, slug
         else:
             assert f'style="max-width:{width}px"' in section, slug
+
+
+def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["real_caption"] == "xCall, real app (test feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two test-pattern feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    assert ">xCall, real app (test feeds)</figcaption>" in section
+    assert f'alt="{xcall["real_alt"]}"' in section
+
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/xcall-real.webp") == (1244, 716)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 387)
+        real = app.jinja_env.filters["real_image"]("xcall")
+        assert real["width"] == 1244 and real["height"] == 716
+        assert " 672w, " in real["srcset"]
+        assert real["srcset"].endswith(" 1244w")
+
+    # Pixel readback: two distinct high-variance tiles (test patterns, not
+    # blurred silhouettes), graded muted rather than garish raw bars.
+    import statistics
+
+    from PIL import Image
+
+    img = Image.open(
+        Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
+    ).convert("RGB")
+    assert img.size == (1244, 716)
+    left = img.crop((60, 80, 560, 560))
+    right = img.crop((680, 80, 1180, 560))
+    for tile in (left, right):
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 40
+    left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
+    right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
+    assert abs(left_mean - right_mean) > 0.05
+    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sats = [
+        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
+        for r, g, b in sampled
+    ]
+    assert statistics.mean(sats) < 0.7
+
+
+def test_round29_aimerge_redaction_disclosure(app):
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["real_caption"] == (
+        "Terminal: conflict proposed and resolved (local path redacted)"
+    )
+    assert aimerge["real_alt"] == (
+        "Terminal showing a merge conflict, AI proposal applied, "
+        "and resolved prompt; local path redacted"
+    )
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert (
+        ">Terminal: conflict proposed and resolved (local path redacted)"
+        "</figcaption>" in section
+    )
+    assert f'alt="{aimerge["real_alt"]}"' in section
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/aimerge-real.webp") == (927, 626)
+
+
+def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    details = app_module.PROJECT_DETAILS
+
+    qblog = details["qblog"]
+    assert qblog["cta"] == "Want the same quiet corner for your writing?"
+    combined = " ".join(
+        [
+            qblog["outcome"],
+            qblog["constraints"],
+            qblog["next"],
+            qblog["learnings"],
+            qblog["cta"],
+        ]
+    )
+    assert combined.count("fast") == 0
+
+    aicom = details["aicom"]
+    assert aicom["process"] == (
+        "aicom reads the staged diff, sends it to a model, and prints a "
+        "conventional message ready to commit on Enter."
+    )
+    assert aicom["diff_lines"] == [
+        "- hand-written messages at 6pm",
+        "+ feat: conventional format, every time",
+        "+ staged diff in, ready message out",
+        "+ approved by you before it lands",
+    ]
+    a_others = norm(
+        " ".join([aicom["why"], aicom["problem"], aicom["process"], aicom["outcome"]])
+    )
+    for line in aicom["diff_lines"]:
+        assert norm(line.lstrip("+- ").strip()) not in a_others
+
+    aimerge = details["aimerge"]
+    assert aimerge["highlights"] == [
+        {
+            "label": "@@ proposal 1/3 @@",
+            "text": "Bad proposals are one keystroke from skipped",
+        },
+        {
+            "label": "@@ proposal 2/3 @@",
+            "text": "A whole branch's conflicts cleared in one sitting",
+        },
+        {
+            "label": "@@ proposal 3/3 @@",
+            "text": "Nothing lands until you say yes",
+        },
+    ]
+    am_others = norm(" ".join([aimerge["process"], aimerge["outcome"]]))
+    for item in aimerge["highlights"]:
+        assert norm(item["text"]) not in am_others
+    assert norm(aimerge["outcome"]) not in norm(
+        " ".join(
+            [aimerge["process"]]
+            + [h["text"] for h in aimerge["highlights"]]
+            + [h["label"] for h in aimerge["highlights"]]
+        )
+    )
+
+
+def test_round29_merged_h3_both_mt4(app):
+    _, aicom = _slug_focus_html(app, "aicom", "aicom")
+    assert '<h3 class="text-sm font-semibold mt-4">Constraints</h3>' in aicom
+    assert '<h3 class="text-sm font-semibold mt-3">Constraints</h3>' not in aicom
+    _, xcall = _slug_focus_html(app, "xCall", "xcall")
+    assert '<h3 class="text-sm font-semibold mt-4">Learnings</h3>' in xcall
+    assert '<h3 class="text-sm font-semibold mt-3">Learnings</h3>' not in xcall
+
+
+def test_round29_dialog_image_dims_json_and_js(app):
+    local = make_project(title="DimLocal", image_url="/static/projects/aicom.webp")
+    external = make_project(
+        title="DimExt", image_url="https://example.com/a.png", is_featured=True
+    )
+    plain = make_project(title="DimNone", image_url=None)
+    html = render_projects(app, [local, external, plain])
+    # The JSON image is the -md variant; its file dims are 1024x640.
+    assert _entry(html, "dimlocal")["image_width"] == 1024
+    assert _entry(html, "dimlocal")["image_height"] == 640
+    assert _entry(html, "dimext")["image_width"] == 0
+    assert _entry(html, "dimext")["image_height"] == 0
+    assert _entry(html, "dimnone")["image_width"] == 0
+    assert _entry(html, "dimnone")["image_height"] == 0
+    # JS sets dims from the JSON values before assigning src; the markup
+    # dialog img carries no width/height of its own.
+    assert "dialogImage.width = data.image_width;" in html
+    assert "dialogImage.height = data.image_height;" in html
+    assert html.index("dialogImage.width = data.image_width;") < html.index(
+        "dialogImage.src = data.image;"
+    )
+    assert "dialogImage.removeAttribute('width');" in html
+    assert "dialogImage.removeAttribute('height');" in html
+    dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
+    assert dialog_img is not None
+    assert "width=" not in dialog_img.group(0)
+    assert "height=" not in dialog_img.group(0)
+
+
+def test_round29_constraints_ruled_break_comment(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    comment = (
+        "{# Deliberate ruled break: this wrapper carries mt-10 pt-8 border-t "
+        "to separate the stack from the closing sections. #}"
+    )
+    assert comment in source
+    wrapper = '<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">'
+    assert source.index(comment) < source.index(wrapper)
+    # Comment only: it never reaches rendered output.
+    _, section = _slug_focus_html(app, "qblog", "qblog")
+    assert "Deliberate ruled break" not in section
+    assert wrapper in section

@@ -152,7 +152,7 @@ PROJECT_DETAILS = {
         "claim": "Commit messages without thinking about them.",
         "why": "For developers who commit many times a day and keep breaking flow to write messages.",
         "problem": "Hand-writing a conventional commit message is a context switch at the worst moment — right before you ship. The diff is right there, but turning it into an accurate message takes longer than the commit itself.",
-        "process": "aicom reads the staged diff, sends it to a model, and prints a conventional message for approval before committing.",
+        "process": "aicom reads the staged diff, sends it to a model, and prints a conventional message ready to commit on Enter.",
         "next": "Broader diff awareness and message-template styles.",
         "outcome": (
             "Commits land with a consistent message, even on a Friday-afternoon diff."
@@ -163,8 +163,8 @@ PROJECT_DETAILS = {
         "diff_lines": [
             "- hand-written messages at 6pm",
             "+ feat: conventional format, every time",
-            "+ from staged diff to done in one command",
-            "+ conventional, every single time",
+            "+ staged diff in, ready message out",
+            "+ approved by you before it lands",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
@@ -217,7 +217,7 @@ PROJECT_DETAILS = {
         "accent": "#f59e0b",
         "breakout": False,
         "closing": "New essays land here first.",
-        "cta": "Want a site this fast for your writing?",
+        "cta": "Want the same quiet corner for your writing?",
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
         "real_alt": "ollayor.uz blog index with numbered essay list",
@@ -273,9 +273,9 @@ PROJECT_DETAILS = {
         "merge_learnings": True,
         "closing": "Your next stranger is one click away.",
         "cta": "Want real-time magic in your product?",
-        "real_caption": "Illustration of an xCall connected call (blurred test feeds)",
+        "real_caption": "xCall, real app (test feeds)",
         "real_alt": (
-            "Illustrated xCall call screen with two blurred stand-in feeds, "
+            "xCall connected call with two test-pattern feeds, "
             "You and Friend labels, Next and Stop controls"
         ),
         "cover_alt": "Call screen with two participant tiles and call controls",
@@ -373,15 +373,15 @@ PROJECT_DETAILS = {
         "highlights": [
             {
                 "label": "@@ proposal 1/3 @@",
-                "text": "Review, edit, or skip each AI suggestion",
+                "text": "Bad proposals are one keystroke from skipped",
             },
             {
                 "label": "@@ proposal 2/3 @@",
-                "text": "Works per conflict, file by file",
+                "text": "A whole branch's conflicts cleared in one sitting",
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Batch mode available (--auto)",
+                "text": "Nothing lands until you say yes",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
@@ -395,8 +395,8 @@ PROJECT_DETAILS = {
         "breakout": True,
         "closing": "Conflicts proposed, not fought.",
         "cta": "Want fewer merge headaches?",
-        "real_caption": "Terminal: conflict proposed and resolved",
-        "real_alt": "Terminal showing a merge conflict, AI proposal applied, and resolved prompt",
+        "real_caption": "Terminal: conflict proposed and resolved (local path redacted)",
+        "real_alt": "Terminal showing a merge conflict, AI proposal applied, and resolved prompt; local path redacted",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",
