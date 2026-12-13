@@ -149,11 +149,6 @@ PROJECT_DETAILS = {
         "why": "For developers who commit many times a day and keep breaking flow to write messages.",
         "problem": "Hand-writing a conventional commit message is a context switch at the worst moment — right before you ship. The diff is right there, but turning it into an accurate message takes longer than the commit itself.",
         "process": "aicom reads the staged diff, sends it to a model, and prints a conventional message for approval before committing.",
-        "highlights": [
-            "Conventional-commit format every time",
-            "Works from the terminal you already use",
-            "Approval before anything is committed",
-        ],
         "next": "Broader diff awareness and message-template styles.",
         "outcome": (
             "Commits land with a consistent message, even on a Friday-afternoon diff."
@@ -207,10 +202,7 @@ PROJECT_DETAILS = {
         "next": "Publish consistently and keep the page fast.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": (
-            "One deploy ships the whole site — essays, projects, and books "
-            "from the same repo."
-        ),
+        "outcome": "Reading stays quiet — no popups or feeds between you and the essay.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -309,17 +301,23 @@ PROJECT_DETAILS = {
         "problem": "Course platforms ask students to juggle another app, another login, and another notification stream. Attendance and homework feedback fall through the cracks between them.",
         "process": "Lessons, quizzes, and progress live inside the Telegram chat itself. Students tap through inline buttons, while mentors get progress and webinar tooling in the same flow.",
         "highlights": [
-            {"text": "Courses delivered as chat lessons", "side": "incoming"},
-            {"text": "Quizzes with instant feedback", "side": "incoming"},
             {
-                "text": "Progress visible to students and mentors",
+                "text": "Freelancing track: e-commerce, SMM, personal brand, Upwork",
+                "side": "incoming",
+            },
+            {
+                "text": "Mentor guidance from experienced practitioners",
+                "side": "incoming",
+            },
+            {
+                "text": "Progress you check without leaving the thread",
                 "side": "outgoing",
             },
         ],
         "real_width": 576,
         "next": "Richer lesson formats without leaving chat.",
         "outcome": (
-            "Mentors check scores in the same thread — no exports, no screenshots."
+            "Teachers see results the moment a quiz ends — nothing to export or forward."
         ),
         "highlights_style": "bubbles",
         "accent": "#38bdf8",
@@ -361,15 +359,29 @@ PROJECT_DETAILS = {
         "problem": "Merge conflicts demand holding two versions of a file in your head while the rest of your day waits. Resolving them by hand is slow, and under time pressure it is where mistakes creep in.",
         "process": "aimerge extracts each conflict hunk, sends both sides to Gemini, and proposes the merged line in the terminal.",
         "highlights": [
-            "Review, edit, or skip each AI suggestion",
-            "Works per conflict, file by file",
-            "Bring your own Gemini key",
+            {
+                "label": "@@ proposal 1/3 @@",
+                "text": "Review, edit, or skip each AI suggestion",
+            },
+            {
+                "label": "@@ proposal 2/3 @@",
+                "text": "Works per conflict, file by file",
+            },
+            {
+                "label": "@@ proposal 3/3 @@",
+                "text": "Batch mode available (--auto)",
+            },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
         "outcome": (
             "Review cycles shrink from marker-editing sessions to a single "
             "approval prompt."
         ),
+        "stats": [
+            {"value": "Interactive", "label": "default mode"},
+            {"value": "GEMINI_API_KEY", "label": "set in your environment"},
+            {"value": "CLI", "label": "runs in your terminal"},
+        ],
         "real_width": 896,
         "highlights_style": "hunks",
         "accent": "#a78bfa",
