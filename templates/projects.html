@@ -19,6 +19,7 @@
 {% set _focus_claim_text = _focus_detail.claim if _focus_detail else ((focus_project.description or '') if focus_project else '') %}
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
 {% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}
+{% set _display_w = _focus_detail.real_width if _focus_detail and _focus_detail.real_width else cover_display_px %}
 {% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
@@ -151,20 +152,22 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro sec_real(detail, real, title) %}
+{% macro sec_real(detail, real, title, display_w=none) %}
+	{% set _display_w = display_w if display_w else cover_display_px %}
+	{% set _sizes = "(max-width: 767px) 100vw, " ~ _display_w ~ "px" %}
 	{% if real and real.src %}
 	<figure
 		class="mt-8{% if detail and detail.breakout %} relative left-1/2 -translate-x-1/2{% endif %}{% if detail and detail.framed %} bg-white dark:bg-neutral-900 rounded-2xl p-2 ring-1 ring-gray-200 dark:ring-white/10{% endif %}"
 		{% if detail and detail.breakout %}
-		style="width:min({{ detail.real_width if detail and detail.real_width else cover_display_px }}px, calc(100vw - 3rem))"
+		style="width:min({{ _display_w }}px, calc(100vw - 3rem))"
 		{% else %}
-		style="max-width:{{ detail.real_width if detail and detail.real_width else cover_display_px }}px"
+		style="max-width:{{ _display_w }}px"
 		{% endif %}
 	>
 		<img
 			src="{{ real.src }}"
 			srcset="{{ real.srcset }}"
-			sizes="{{ real.sizes }}"
+			sizes="{{ _sizes }}"
 			alt="{{ detail.real_alt if detail and detail.real_alt else ('Real ' ~ title ~ ' screenshot') }}"
 			width="{{ real.width }}"
 			height="{{ real.height }}"
@@ -186,7 +189,16 @@
 
 {% macro sec_outcome(detail, slug, outcome_text, essay_count) %}
 	{% if outcome_text %}
+	{% set _outcome_style = detail.outcome_style if detail and detail.outcome_style else 'band' %}
+	{% if _outcome_style == 'quote' %}
+	<div class="mt-12 max-w-2xl">
+	{% elif _outcome_style == 'bubble' %}
+	<div class="mt-12 max-w-2xl">
+	{% elif _outcome_style == 'terminal' %}
+	<div class="mt-12 max-w-2xl">
+	{% else %}
 	<div class="mt-12 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
+	{% endif %}
 	<h2 class="font-serif text-2xl font-bold mb-3">Outcome</h2>
 	{% if detail and detail.stats %}
 	{% if detail.stats | length == 1 %}
@@ -210,7 +222,15 @@
 	</div>
 	{% endif %}
 	{% endif %}
+	{% if _outcome_style == 'quote' %}
+	<p class="font-serif italic text-2xl text-center text-gray-700 dark:text-gray-300 leading-relaxed mt-4">{{ outcome_text }}</p>
+	{% elif _outcome_style == 'bubble' %}
+	<p class="rounded-2xl bg-sky-100 dark:bg-sky-900/40 px-5 py-4 max-w-[85%] mr-auto text-gray-700 dark:text-gray-300 leading-relaxed mt-4">{{ outcome_text }}</p>
+	{% elif _outcome_style == 'terminal' %}
+	<p class="bg-neutral-900 rounded-xl p-4 font-mono text-sm text-neutral-100 mt-4"><span aria-hidden="true">→ </span>{{ outcome_text }}</p>
+	{% else %}
 	<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mt-4">{{ outcome_text }}</p>
+	{% endif %}
 	</div>
 	{% endif %}
 {% endmacro %}
@@ -221,10 +241,6 @@
 	<h2 class="font-serif text-xl font-bold mb-3">Stack</h2>
 	{% endif %}
 	{{ tech_chips(techs, 'full') }}
-	{% if detail and detail.merge_constraints and detail.constraints %}
-	<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Constraints</h3>
-	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.constraints }}</p>
-	{% endif %}
 	{% if focus_project.date_added and focus_project.date_added.strftime %}
 	<p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Shipped {{ focus_project.date_added.strftime('%b %Y') }}</p>
 	{% endif %}
@@ -246,10 +262,6 @@
 	<div class="mt-10">
 	<h2 class="font-serif text-xl font-bold mb-3">What's next</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
-	{% if detail.merge_learnings and detail.learnings %}
-	<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Learnings</h3>
-	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.learnings }}</p>
-	{% endif %}
 	</div>
 	{% endif %}
 {% endmacro %}
@@ -690,7 +702,7 @@
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
 						{% elif _section == 'highlights' %}{{ sec_highlights(_focus_detail) }}
-						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title) }}
+						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title, _display_w) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count) }}
 						{% elif _section == 'stack' %}{{ sec_stack(_focus_detail, _focus_techs, focus_project) }}
@@ -826,8 +838,6 @@
 						src="{{ _dialog_src }}"
 						loading="lazy"
 						alt="Project cover"
-						width="1024"
-						height="640"
 						decoding="async"
 						class="h-full w-full object-cover"
 					/>
