@@ -227,6 +227,7 @@
 
 {% macro sec_constraints(detail) %}
 	{% if detail and detail.constraints %}
+	{# Deliberate ruled break: this wrapper carries mt-10 pt-8 border-t to separate the stack from the closing sections. #}
 	<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">
 	<h2 class="font-serif text-2xl font-bold mb-3">Constraints</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.constraints }}</p>
@@ -328,7 +329,7 @@
 				{% set dm = project.live_demo_link or '' %}
 				{% set lbl = namespace(demo_label='', github_label='', github_btn_label='', pill_label='') %}
 				{{ link_labels(project.title, gh, dm, lbl) }}
-				{% set _ = data_ns.data.append({"slug": project.title | slugify, "title": project.title, "description": project.description or '', "claim": claim_text, "why": details.get('why', ''), "evidence": evidence_text, "image": (project.image_url or '') | cover_url("-md"), "cover_alt": cover_alt, "github": gh, "demo": dm, "github_label": lbl.github_btn_label, "demo_label": lbl.demo_label, "techs": trimmed_techs, "featured": true if project.is_featured else false, "date": project.date_added.strftime('%b %Y') if project.date_added and project.date_added.strftime else ''}) %}
+				{% set _ = data_ns.data.append({"slug": project.title | slugify, "title": project.title, "description": project.description or '', "claim": claim_text, "why": details.get('why', ''), "evidence": evidence_text, "image": (project.image_url or '') | cover_url("-md"), "image_width": (((project.image_url or '') | cover_url("-md")) | image_dims)[0], "image_height": (((project.image_url or '') | cover_url("-md")) | image_dims)[1], "cover_alt": cover_alt, "github": gh, "demo": dm, "github_label": lbl.github_btn_label, "demo_label": lbl.demo_label, "techs": trimmed_techs, "featured": true if project.is_featured else false, "date": project.date_added.strftime('%b %Y') if project.date_added and project.date_added.strftime else ''}) %}
 				{% set is_local_cover = project.image_url and project.image_url.startswith('/static/projects/') %}
 				{% set _card_dims = project.image_url | image_dims %}
 				{% set _card_w = _card_dims[0] %}
@@ -990,6 +991,13 @@
 					var data = projectData[current] || {};
 					dialogImageWrap.style.display = data.image ? '' : 'none';
 					if (data.image) {
+						if (data.image_width > 0 && data.image_height > 0) {
+							dialogImage.width = data.image_width;
+							dialogImage.height = data.image_height;
+						} else {
+							dialogImage.removeAttribute('width');
+							dialogImage.removeAttribute('height');
+						}
 						dialogImage.src = data.image;
 						dialogImage.alt = data.cover_alt || (data.title ? data.title + ' project cover' : '');
 					} else {
