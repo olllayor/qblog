@@ -18,17 +18,16 @@
 {% endif %}
 {% set _focus_claim_text = _focus_detail.claim if _focus_detail else ((focus_project.description or '') if focus_project else '') %}
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
-{% set _focus_description_text = (_focus_detail | detail_description(focus_project.description or '')) if _focus_detail else '' %}
 {% set _focus_outcome_text = (_qblog_evidence if _focus_slug == 'qblog' and _qblog_evidence else (_focus_detail.outcome if _focus_detail else '')) %}
 {% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
-{% if focus_project and focus_project.image_url and focus_project.image_url.startswith('/static/') %}
-	{% set page_image_ns.url = site_url + static_versioned(focus_project.image_url[8:]) %}
-	{% if focus_project.image_url.startswith('/static/projects/') %}{% set page_image_ns.alt = focus_project.title ~ ' project cover' %}{% endif %}
+{% if focus_project and focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
+	{% set page_image_ns.url = site_url + (focus_project.image_url | cover_url) %}
+	{% set page_image_ns.alt = focus_project.title ~ ' project cover' %}
 {% else %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
 	{% for _p in _og_candidates %}
-	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/') %}{% set page_image_ns.url = site_url + static_versioned(_p.image_url[8:]) %}{% if _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.alt = _p.title ~ ' project cover' %}{% endif %}{% endif %}
+	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.url = site_url + (_p.image_url | cover_url) %}{% set page_image_ns.alt = _p.title ~ ' project cover' %}{% endif %}
 {% endfor %}
 {% endif %}
 {% set page_image = page_image_ns.url %}
@@ -72,11 +71,9 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro link_labels(title, gh, dm, ns) %}{% set ns.demo_label = 'npm package' if 'npmjs.com' in dm else ('Open in Telegram' if 't.me' in dm else ('Launch post' if 'x.com' in dm or 'twitter.com' in dm else ('Live site' if 'ollayor.uz' in dm else 'Live demo'))) %}{% set ns.github_label = 'GitHub repository for ' ~ title if 'github.com' in gh else 'Repository for ' ~ title %}{% set ns.github_btn_label = 'GitHub' if 'github.com' in gh else 'Repository' %}{% endmacro %}
+{% macro link_labels(title, gh, dm, ns) %}{% set ns.demo_label = 'npm package' if 'npmjs.com' in dm else ('Open in Telegram' if 't.me' in dm else ('Launch post' if 'x.com' in dm or 'twitter.com' in dm else ('Live site' if 'ollayor.uz' in dm else 'Live demo'))) %}{% set ns.github_label = 'GitHub repository for ' ~ title if 'github.com' in gh else 'Repository for ' ~ title %}{% set ns.github_btn_label = 'GitHub' if 'github.com' in gh else 'Repository' %}{% set ns.pill_label = 'Live bot' if 't.me' in dm else ('' if 'npmjs.com' in dm or 'x.com' in dm or 'twitter.com' in dm else ('Live' if dm else '')) %}{% endmacro %}
 
-{% macro project_links(title, gh, dm, mode) %}
-	{% set lbl = namespace(demo_label='', github_label='', github_btn_label='') %}
-	{{ link_labels(title, gh, dm, lbl) }}
+{% macro project_links(title, gh, dm, mode, lbl) %}
 	{% set links_demo_label = lbl.demo_label %}
 	{% set links_github_label = lbl.github_label %}
 	{% set links_github_btn_label = lbl.github_btn_label %}
@@ -88,7 +85,7 @@
 			href="{{ gh }}"
 			target="_blank"
 			rel="noopener noreferrer"
-			class="inline-flex items-center justify-center p-2 -m-2 min-h-11 min-w-11 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
+			class="inline-flex items-center justify-center p-2 -m-2 min-h-11 min-w-11 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
 			aria-label="{{ links_github_label }}"
 		>
 			{{ icon('github', 'w-5 h-5') }}
@@ -99,7 +96,7 @@
 			href="{{ dm }}"
 			target="_blank"
 			rel="noopener noreferrer"
-			class="inline-flex items-center gap-1.5 min-h-11 px-2 -mx-2 py-2 -my-2 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
+			class="inline-flex items-center gap-1.5 min-h-11 px-2 -mx-2 py-2 -my-2 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
 			aria-label="{{ links_demo_label }} for {{ title }}"
 		>
 			{{ links_demo_label }} {{ icon('external-link', 'w-4 h-4') }}
@@ -110,10 +107,10 @@
 	{% else %}
 	<div class="flex flex-wrap items-center gap-3 mt-4">
 		{% if gh %}
-		<a href="{{ gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_github_label }}" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white">{{ icon('github', 'w-4 h-4') }}<span>{{ links_github_btn_label }}</span></a>
+		<a href="{{ gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_github_label }}" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">{{ icon('github', 'w-4 h-4') }}<span>{{ links_github_btn_label }}</span></a>
 		{% endif %}
 		{% if dm %}
-		<a href="{{ dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_demo_label }} for {{ title }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"><span>{{ links_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
+		<a href="{{ dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_demo_label }} for {{ title }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"><span>{{ links_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
 		{% endif %}
 	</div>
 	{% endif %}
@@ -132,7 +129,7 @@
 				{% set is_eager_image = (project == first_image_project) and not focus_project %}
 				{% set gh = project.github_link or '' %}
 				{% set dm = project.live_demo_link or '' %}
-				{% set lbl = namespace(demo_label='', github_label='', github_btn_label='') %}
+				{% set lbl = namespace(demo_label='', github_label='', github_btn_label='', pill_label='') %}
 				{{ link_labels(project.title, gh, dm, lbl) }}
 				{% set _ = data_ns.data.append({"slug": project.title | slugify, "title": project.title, "description": project.description or '', "claim": claim_text, "why": details.get('why', ''), "evidence": evidence_text, "image": (project.image_url or '') | cover_url("-md"), "github": gh, "demo": dm, "github_label": lbl.github_btn_label, "demo_label": lbl.demo_label, "techs": trimmed_techs, "featured": true if project.is_featured else false, "date": project.date_added.strftime('%b %Y') if project.date_added and project.date_added.strftime else ''}) %}
 				{% set hero_image_url = project.image_url %}
@@ -143,7 +140,6 @@
 				{% set std_md_url = project.image_url | cover_url("-md") if is_local_cover else '' %}
 				{% set hero_std_url = project.image_url | cover_url("-hero") if is_local_cover else '' %}
 				{% set hero_md_url = project.image_url | cover_url("-hero-md") if is_local_cover else '' %}
-				{% set pill_label = 'Live bot' if 't.me' in dm else ('' if 'npmjs.com' in dm or 'x.com' in dm or 'twitter.com' in dm else ('Live' if dm else '')) %}
 				{% if wide and is_local_cover %}{% set hero_image_url = hero_std_url %}{% endif %}
 				<article
 					class="group project-card reveal relative{% if wide %} md:col-span-2{% endif %}"
@@ -230,10 +226,10 @@
 							>Featured</span
 						>
 						{% endif %}
-						{% if pill_label %}
+						{% if lbl.pill_label %}
 						<span
 							class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
-							><span class="bg-emerald-500 rounded-full w-2 h-2" aria-hidden="true"></span>{{ pill_label }}</span
+							><span class="bg-emerald-500 rounded-full w-2 h-2" aria-hidden="true"></span>{{ lbl.pill_label }}</span
 						>
 						{% elif gh %}
 						<span
@@ -258,12 +254,12 @@
 					</p>
 					{% endif %}
 					{% if project.date_added and project.date_added.strftime %}
-					<p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+					<p class="text-xs text-gray-600 dark:text-gray-400 mt-2">
 						Shipped {{ project.date_added.strftime('%b %Y') }}
 					</p>
 					{% endif %}
 					{{ tech_chips(trimmed_techs, 'card') }}
-					{{ project_links(project.title, gh, dm, 'card') }}
+					{{ project_links(project.title, gh, dm, 'card', lbl) }}
 				</article>
 {% endmacro %}
 
@@ -450,6 +446,8 @@
 			{% endfor %}
 			{% set _focus_gh = focus_project.github_link or '' %}
 			{% set _focus_dm = focus_project.live_demo_link or '' %}
+			{% set _focus_lbl = namespace(demo_label='', github_label='', github_btn_label='', pill_label='') %}
+			{{ link_labels(focus_project.title, _focus_gh, _focus_dm, _focus_lbl) }}
 			{% set _focus_is_local_cover = focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
 			{% set _focus_std_url = focus_project.image_url | cover_url if _focus_is_local_cover else '' %}
 			{% set _focus_std_xs_url = focus_project.image_url | cover_url("-xs") if _focus_is_local_cover else '' %}
@@ -461,9 +459,6 @@
 					{% endif %}
 					{% if _focus_why_text %}
 						<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ _focus_why_text }}</p>
-					{% endif %}
-					{% if _focus_description_text %}
-						<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ _focus_description_text }}</p>
 					{% endif %}
 					{% if _focus_is_local_cover %}
 						<figure class="mt-6 aspect-[16/10] w-full max-w-2xl overflow-hidden rounded-2xl">
@@ -498,7 +493,21 @@
 					{% endfor %}
 					</ul>
 					{% endif %}
+					{% if _focus_slug in ['qblog', 'aimerge', 'porla'] and _focus_is_local_cover %}
+					<figure class="mt-8 max-w-2xl">
+						<img
+							src="{{ focus_project.image_url | cover_url("-real") }}"
+							alt="Real {{ focus_project.title }} screenshot"
+							loading="lazy"
+							decoding="async"
+							class="w-full rounded-2xl"
+							onerror="this.remove()"
+						/>
+						<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{{ focus_project.title }}, real app</figcaption>
+					</figure>
+					{% endif %}
 					{% if _focus_detail and _focus_detail.run %}
+					<h3 class="font-serif text-xl font-bold mt-8 mb-3">Run it</h3>
 					<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ _focus_detail.run | join('\n') }}</pre>
 					{% endif %}
 					{% if _focus_detail and _focus_detail.role %}
@@ -514,9 +523,14 @@
 					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ _focus_detail.next }}</p>
 					{% endif %}
 					{% if _focus_outcome_text %}
-						<p class="text-sm font-medium text-gray-700 dark:text-gray-300 mt-6">Outcome — {{ _focus_outcome_text }}</p>
+					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Outcome</h2>
+					<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">{{ _focus_outcome_text }}</p>
 					{% endif %}
-					{{ project_links(focus_project.title, _focus_gh, _focus_dm, 'full') }}
+					{% if _focus_detail and _focus_detail.learnings %}
+					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Learnings</h2>
+					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ _focus_detail.learnings }}</p>
+					{% endif %}
+					{{ project_links(focus_project.title, _focus_gh, _focus_dm, 'full', _focus_lbl) }}
 				</div>
 			{% else %}
 				<div class="reveal" style="--i: 1">
@@ -818,7 +832,7 @@
 					dialogImageWrap.style.display = data.image ? '' : 'none';
 					if (data.image) {
 						dialogImage.src = data.image;
-						dialogImage.alt = data.title ? data.title + ' project preview' : '';
+						dialogImage.alt = data.title ? data.title + ' project cover' : '';
 					} else {
 						dialogImage.removeAttribute('src');
 					}

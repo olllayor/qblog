@@ -974,7 +974,7 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     )[0]
     assert re.search(r"<h1[^>]*>\s*aicom\s*</h1>", section, re.S)
     assert (
-        "aicom reads the staged diff, writes a conventional message, and pushes it."
+        "For developers who commit many times a day and keep breaking flow to write messages."
         in section
     )
     # All stack chips render in the focus block, not just the card's first 3.
@@ -1006,7 +1006,7 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     assert graph[1]["name"] == "aicom"
     assert graph[1]["description"] == (
         "Commit messages without thinking about them. "
-        "aicom reads the staged diff, writes a conventional message, and pushes it."
+        "For developers who commit many times a day and keep breaking flow to write messages."
     )
     assert "CollectionPage" not in html
 
@@ -1056,7 +1056,7 @@ def test_project_data_why_known_unknown_and_dialog_element(app):
     unknown = make_project(title="Alpha Project")
     html = render_projects(app, [known, unknown])
     assert _entry(html, "aicom")["why"] == (
-        "aicom reads the staged diff, writes a conventional message, and pushes it."
+        "For developers who commit many times a day and keep breaking flow to write messages."
     )
     assert _entry(html, "alpha-project")["why"] == ""
     assert 'id="project-dialog-why"' in html
@@ -1895,7 +1895,9 @@ def test_font_preloads_match_versioned_font_face_urls(app):
         assert face_url in index_face_urls
 
 
-def test_focus_section_renders_full_description_before_grid(app):
+def test_focus_section_description_known_removed_unknown_fallback(app):
+    # Known slugs have full detail copy, so the DB description paragraph
+    # is not rendered standalone in the focus block.
     focus = make_project(
         title="xCall",
         description="Unique focus description sentence for xcall.",
@@ -1909,14 +1911,31 @@ def test_focus_section_renders_full_description_before_grid(app):
         focus_project=focus,
         request_path="/projects/xcall",
     )
-    main = html.split('id="main-content"', 1)[1]
-    focus_section = main.split('<div class="grid grid-cols-1', 1)[0]
-    assert "Unique focus description sentence for xcall." in focus_section
-    assert focus_section.index(
-        "Unique focus description sentence for xcall."
-    ) < focus_section.index("<figure")
+    focus_section = _focus_section(html)
+    assert "Unique focus description sentence for xcall." not in focus_section
+    assert "A random stranger, an instant video call." in focus_section
     # The focus project itself stays out of the grid.
     assert 'data-slug="xcall"' not in html
+
+    # Unknown slugs keep the fallback: the description renders as the
+    # claim paragraph before the cover figure.
+    unknown = make_project(
+        title="UniqueTool",
+        description="Unique focus description sentence for unknown.",
+        image_url="/static/projects/xcall.webp",
+        technologies=["WebRTC"],
+    )
+    unknown_html = render_projects(
+        app,
+        [other, unknown],
+        focus_project=unknown,
+        request_path="/projects/uniquetool",
+    )
+    unknown_section = _focus_section(unknown_html)
+    assert "Unique focus description sentence for unknown." in unknown_section
+    assert unknown_section.index(
+        "Unique focus description sentence for unknown."
+    ) < unknown_section.index("<figure")
 
 
 def test_data_date_month_year_precision(app):
@@ -1960,7 +1979,7 @@ def _focus_section(html):
     return main.split('<div class="grid grid-cols-1', 1)[0]
 
 
-def test_focus_claim_sentence_once_and_remainder_paragraph(app):
+def test_focus_claim_sentence_once_and_description_removed_known(app):
     focus = make_project(
         title="xCall",
         description="A random stranger, an instant video call. Talk instantly.",
@@ -1974,11 +1993,11 @@ def test_focus_claim_sentence_once_and_remainder_paragraph(app):
         request_path="/projects/xcall",
     )
     section = _focus_section(html)
-    # Claim sentence appears exactly once in the focus block: the claim
-    # paragraph shows it and the description paragraph renders only the
-    # trimmed remainder after the claim.
+    # Claim sentence appears exactly once in the focus block: known slugs
+    # render no standalone DB description paragraph, so neither the
+    # remainder nor the full description text shows up.
     assert section.count("A random stranger, an instant video call.") == 1
-    assert "Talk instantly." in section
+    assert "Talk instantly." not in section
     assert "A random stranger, an instant video call. Talk instantly." not in section
 
     # Description equal to the claim: remainder is empty, paragraph omitted,
@@ -2046,7 +2065,7 @@ def test_aicom_meta_description_sentence_boundary(app):
     assert len(description) <= 160
     assert description == (
         "Commit messages without thinking about them. "
-        "aicom reads the staged diff, writes a conventional message, and pushes it."
+        "For developers who commit many times a day and keep breaking flow to write messages."
     )
     meta = re.search(r'<meta name="description" content="([^"]+)"', html)
     assert meta is not None
@@ -2111,35 +2130,35 @@ def test_focus_highlights_role_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "Reads the staged diff and writes a conventional commit message",
+            "Conventional-commit format every time",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
         (
             "xCall",
             "/static/projects/xcall.webp",
-            "Random pairing over WebRTC",
+            "Random pairing, no accounts",
             "Solo build — real-time media and UI.",
             "Turn controls and simple moderation.",
         ),
         (
             "porla",
             "/static/projects/porla.webp",
-            "Courses and quizzes inside Telegram",
+            "Courses delivered as chat lessons",
             "Built for a freelancing-course program.",
             "Richer lesson formats without leaving chat.",
         ),
         (
             "aimerge",
             "/static/projects/aimerge.webp",
-            "Gemini proposes the merged line for your approval",
+            "Review, edit, or skip each AI suggestion",
             "Solo tool — CLI and AI integration.",
             "More conflict shapes and safer auto-apply rules.",
         ),
         (
             "qblog",
             "/static/projects/qblog.webp",
-            "Essays, project notes, and reading lists in one place",
+            "Full-text search across essays",
             "Solo project — this entire site.",
             "Publish consistently and keep the page fast.",
         ),
@@ -2194,9 +2213,10 @@ def test_project_details_have_problem_process_outcome_run(app):
         assert detail["problem"], slug
         assert detail["process"], slug
         assert detail["outcome"], slug
+        assert detail["learnings"], slug
         assert 2 <= len(detail["run"]) <= 3, slug
     assert details["porla"]["why"] == (
-        "Courses and quizzes run inside the chat — no extra app to install."
+        "For freelancing students who already live in Telegram every day."
     )
     # qblog outcome stays count-free in app.py; the template substitutes
     # the live essay count.
@@ -2269,32 +2289,32 @@ def test_focus_problem_process_run_outcome_sections(app):
     cases = [
         (
             "aicom",
-            "Hand-writing commit messages breaks flow right before you ship.",
-            "aicom reads the staged diff, asks a model for a conventional message, and pushes — one command, no copy-paste.",
+            "Hand-writing a conventional commit message is a context switch at the worst moment — right before you ship. The diff is right there, but turning it into an accurate message takes longer than the commit itself.",
+            "aicom reads the staged diff, sends it to a model, and prints a conventional message for approval before committing. One command replaces the editor round-trip, and only the staged diff leaves your machine.",
             "1,000+ downloads on npm",
         ),
         (
             "qblog",
-            "Publishing needed a CMS I did not want to maintain.",
-            "Flask and PostgreSQL with full-text search and Redis caching, deployed at the edge.",
+            "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
+            "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
             "13 essays published so far",
         ),
         (
             "xCall",
-            "WebRTC demos usually mean testing yourself in two tabs.",
-            "Random pairing with peer-to-peer media; signaling runs on Cloudflare Workers.",
+            "WebRTC demos usually mean testing yourself in two tabs. Real random pairing hits NAT problems fast — most restrictive networks need a TURN server or the call never connects.",
+            "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks, and the call UI is deliberately just two tiles and four controls.",
             "Live at xcall.ollayor.uz",
         ),
         (
             "porla",
-            "Students should not have to install another app just to learn.",
-            "Courses, quizzes, and progress live inside Telegram chat, with mentor tools in the same flow.",
+            "Course platforms ask students to juggle another app, another login, and another notification stream. Attendance and homework feedback fall through the cracks between them.",
+            "Lessons, quizzes, and progress live inside the Telegram chat itself. Students tap through inline buttons, while mentors get progress and webinar tooling in the same flow.",
             "Live bot on Telegram",
         ),
         (
             "aimerge",
-            "Conflict markers force a context switch in the middle of a merge.",
-            "Gemini reads both sides, proposes the merged line, and writes it only after you approve.",
+            "Merge conflicts demand holding two versions of a file in your head while the rest of your day waits. Resolving them by hand is slow, and under time pressure it is where mistakes creep in.",
+            "aimerge extracts each conflict hunk, sends both sides to Gemini, and proposes the merged line in the terminal. In interactive mode, nothing is written until you approve the proposal — the model drafts, you decide.",
             "Open source on GitHub",
         ),
     ]
@@ -2317,8 +2337,10 @@ def test_focus_problem_process_run_outcome_sections(app):
         assert ">The problem</h2>" in section, title
         assert problem in section, title
         assert ">How it works</h2>" in section, title
-        assert process in section, title
-        assert f"Outcome — {outcome}" in section, title
+        assert process in unescape(section), title
+        assert ">Outcome</h2>" in section, title
+        assert outcome in section, title
+        assert ">Learnings</h2>" in section, title
         # No standalone evidence paragraph on slug pages (the outcome
         # line replaces it); the dialog keeps its own evidence element.
         assert 'id="project-dialog-evidence"' in html
@@ -2331,10 +2353,12 @@ def test_focus_problem_process_run_outcome_sections(app):
             section.index(">The problem</h2>"),
             section.index(">How it works</h2>"),
             section.index(">Highlights</h2>"),
+            section.index(">Run it</h3>"),
             section.index("<pre"),
             section.index(">Stack &amp; role</h2>"),
             section.index(">What's next</h2>"),
-            section.index("Outcome —"),
+            section.index(">Outcome</h2>"),
+            section.index(">Learnings</h2>"),
         ]
         assert order == sorted(order), title
 
@@ -2347,7 +2371,9 @@ def test_focus_problem_process_run_outcome_sections(app):
     html = render_projects(
         app, [focus], focus_project=focus, request_path="/projects/qblog"
     )
-    assert "Outcome — Essays published so far" in _focus_section(html)
+    fallback_section = _focus_section(html)
+    assert ">Outcome</h2>" in fallback_section
+    assert "Essays published so far" in fallback_section
 
 
 def test_focus_terminal_run_lines_per_slug(app):
@@ -2371,7 +2397,7 @@ def test_focus_terminal_run_lines_per_slug(app):
         "aimerge": [
             "$ git merge feature-branch",
             "$ aimerge",
-            "✅ Resolved 1/1 conflicts",
+            "Resolved 1/1 conflicts",
         ],
     }
     for slug, lines in expected.items():
@@ -2411,7 +2437,10 @@ def test_porla_og_description_fits_both_sentences(app):
     assert len(description) <= 160
     assert description.count(".") >= 2
     assert "A classroom that runs inside Telegram." in description
-    assert "Courses and quizzes run inside the chat" in description
+    assert (
+        "For freelancing students who already live in Telegram every day."
+        in description
+    )
 
 
 def test_project_data_json_order_count_and_no_data_attrs(app):
@@ -2466,3 +2495,162 @@ def test_project_data_json_order_count_and_no_data_attrs(app):
         for a in ARTICLE_RE.findall(slug_html)
     ]
     assert all(e["slug"] != "xcall" for e in slug_entries)
+
+
+def _slug_focus_html(app, title, slug, essay_count=13):
+    focus = make_project(
+        title=title,
+        description="DB description.",
+        image_url=f"/static/projects/{slug}.webp",
+        technologies=["Python"],
+        github_link="https://github.com/example/tool",
+        live_demo_link="https://example.com/tool",
+    )
+    html = render_projects(
+        app,
+        [focus],
+        focus_project=focus,
+        request_path=f"/projects/{slug}",
+        essay_count=essay_count,
+    )
+    # Scope strictly to the focus <section>: with a single project there
+    # is no grid div, so _focus_section would swallow the dialog/scripts.
+    scoped = html.split('<section class="mb-10">', 1)[1].split("</section>", 1)[0]
+    return html, scoped
+
+
+KNOWN_SLUGS = (
+    ("aicom", "aicom"),
+    ("qblog", "qblog"),
+    ("xCall", "xcall"),
+    ("porla", "porla"),
+    ("aimerge", "aimerge"),
+)
+
+
+def test_focus_section_sentences_unique_per_known_slug(app):
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        # Visible text only, scoped to the focus section (meta/JSON-LD
+        # repeats of the claim stay out). Block tags become line breaks
+        # so each paragraph, heading, and run line splits on its own.
+        text = re.sub(
+            r"</?(p|h[1-6]|li|figcaption|pre|figure|div|ul|section|span)[^>]*>",
+            "\n",
+            section,
+        )
+        text = unescape(re.sub(r"<[^>]+>", "", text))
+        sentences = []
+        for line in text.splitlines():
+            line = " ".join(line.split())
+            if not line:
+                continue
+            sentences.extend(
+                s.strip() for s in re.split(r"(?<=[.!?])\s+", line) if s.strip()
+            )
+        dupes = sorted({s for s in sentences if sentences.count(s) > 1})
+        assert not dupes, (slug, dupes)
+
+
+def test_focus_problem_process_learnings_outcome_headings_all_slugs(app):
+    import app as app_module
+
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        for heading in (
+            ">The problem</h2>",
+            ">How it works</h2>",
+            ">Highlights</h2>",
+            ">Stack &amp; role</h2>",
+            ">What's next</h2>",
+            ">Outcome</h2>",
+            ">Learnings</h2>",
+        ):
+            assert heading in section, (slug, heading)
+        assert app_module.PROJECT_DETAILS[slug]["learnings"] in section, slug
+        # Outcome renders as promoted text, not a small evidence line.
+        assert 'class="text-lg text-gray-700 dark:text-gray-300' in section, slug
+
+
+def test_focus_second_visual_real_figure_and_run_it_heading(app):
+    for slug in ("qblog", "aimerge", "porla"):
+        _, section = _slug_focus_html(app, slug, slug)
+        assert f"/static/projects/{slug}-real.webp?v=" in section, slug
+        assert f'alt="Real {slug} screenshot"' in section, slug
+        assert "<figcaption" in section and f">{slug}, real app</figcaption>" in section
+        assert ">Run it</h3>" in section, slug
+        assert section.index(">Run it</h3>") < section.index("<pre"), slug
+        real_file = Path(app.root_path) / "static" / "projects" / f"{slug}-real.webp"
+        assert real_file.is_file(), slug
+    for title, slug in (("aicom", "aicom"), ("xCall", "xcall")):
+        _, section = _slug_focus_html(app, title, slug)
+        assert "-real.webp" not in section, slug
+        assert ">Run it</h3>" in section, slug
+        assert section.index(">Run it</h3>") < section.index("<pre"), slug
+
+
+def test_og_image_cover_url_and_no_slice_path(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "[8:]" not in source
+    focus = make_project(
+        title="porla",
+        description="DB description.",
+        image_url="/static/projects/porla.webp",
+    )
+    html = render_projects(
+        app, [focus], focus_project=focus, request_path="/projects/porla"
+    )
+    og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
+    assert og is not None
+    assert og.group(1).startswith("https://ollayor.uz/static/projects/porla.webp?v=")
+
+
+def test_link_labels_single_literal_and_computation_site(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert source.count("{% macro link_labels") == 1
+    assert source.count("ns.pill_label =") == 1
+    assert source.count("ns.demo_label =") == 1
+    assert "set pill_label" not in source
+    # Definition plus the two call sites (card macro, focus block);
+    # project_links itself no longer recomputes labels.
+    assert source.count("link_labels(") == 3
+    assert "macro project_links(title, gh, dm, mode, lbl)" in source
+
+
+def test_project_links_focus_visible_ring_and_dialog_alt_and_card_date(app):
+    project = make_project(
+        title="RingLinks",
+        github_link="https://github.com/example/ring",
+        live_demo_link="https://example.com/ring",
+        date_added=datetime(2026, 3, 1),
+    )
+    html = render_projects(app, [project])
+    article = ARTICLE_RE.findall(html)[0]
+    for anchor in re.findall(r"<a\b[^>]*>", article, re.S):
+        if "project-title-link" in anchor:
+            continue
+        assert "focus-visible:ring-2" in anchor, anchor
+        assert "focus-visible:outline-none" in anchor, anchor
+    # Card date line uses the higher-contrast gray.
+    date_line = re.search(
+        r'<p class="text-xs ([^"]*)"[^>]*>\s*Shipped Mar 2026', article
+    )
+    assert date_line is not None
+    assert "text-gray-600" in date_line.group(1)
+    # Dialog image alt is set from the title when an image is present.
+    assert "dialogImage.alt = data.title ? data.title + ' project cover' : '';" in html
+    assert "' project preview'" not in html
+
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    for anchor in re.findall(r"<a\b[^>]*>", section, re.S):
+        assert "focus-visible:ring-2" in anchor, anchor
+
+
+def test_aimerge_run_lines_have_no_emoji(app):
+    import app as app_module
+
+    run_text = "\n".join(app_module.PROJECT_DETAILS["aimerge"]["run"])
+    assert "✅" not in run_text
+    assert "Resolved 1/1 conflicts" in run_text
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert "✅" not in section
