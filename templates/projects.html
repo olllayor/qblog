@@ -32,7 +32,7 @@
 {% endif %}
 {% set page_image = page_image_ns.url %}
 {% if page_image_ns.alt %}{% set page_image_alt = page_image_ns.alt %}{% endif %}
-{% if page_image and '/static/projects/' in page_image and '.webp' in page_image %}{% set page_image_width = 1600 %}{% set page_image_height = 1000 %}{% endif %}
+{% set _og_dims = page_image | image_dims %}{% if _og_dims[0] %}{% set page_image_width = _og_dims[0] %}{% set page_image_height = _og_dims[1] %}{% endif %}
 
 {% macro tech_chips(techs, mode) %}
 	{% if techs %}
@@ -141,6 +141,7 @@
 				{% set hero_image_url = project.image_url %}
 				{% set is_local_cover = project.image_url and project.image_url.startswith('/static/projects/') %}
 				{% set std_versioned_url = project.image_url | cover_url if is_local_cover else '' %}
+				{% set _card_dims = project.image_url | image_dims %}
 				{% if wide and is_local_cover %}{% set hero_image_url = project.image_url | cover_url("-hero") %}{% endif %}
 				<article
 					class="group project-card reveal relative{% if wide %} md:col-span-2{% endif %}"
@@ -169,8 +170,8 @@
 									srcset="{{ project.image_url | cover_srcset }}"
 									sizes="(max-width: 767px) 100vw, 896px"
 									alt=""
-									width="800"
-									height="500"
+									width="{{ _card_dims[0] or 800 }}"
+									height="{{ _card_dims[1] or 500 }}"
 									loading="{{ 'eager' if is_eager_image else 'lazy' }}"
 									{% if is_eager_image %}fetchpriority="high"{% endif %}
 									decoding="async"
@@ -184,8 +185,8 @@
 								srcset="{{ project.image_url | cover_srcset }}"
 								sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"
 								alt=""
-								width="800"
-								height="500"
+								width="{{ _card_dims[0] or 800 }}"
+								height="{{ _card_dims[1] or 500 }}"
 								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
 								{% if is_eager_image %}fetchpriority="high"{% endif %}
 								decoding="async"
@@ -196,8 +197,8 @@
 							<img
 								src="{{ hero_image_url | image_thumb }}"
 								alt=""
-								width="800"
-								height="500"
+								width="{{ _card_dims[0] or 800 }}"
+								height="{{ _card_dims[1] or 500 }}"
 								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
 								{% if is_eager_image %}fetchpriority="high"{% endif %}
 								decoding="async"
@@ -451,6 +452,7 @@
 			{{ link_labels(focus_project.title, _focus_gh, _focus_dm, _focus_lbl) }}
 			{% set _focus_is_local_cover = focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
 			{% set _focus_std_url = focus_project.image_url | cover_url if _focus_is_local_cover else '' %}
+			{% set _focus_dims = focus_project.image_url | image_dims %}
 			<div class="reveal" style="--i: 1">
 					{% if _focus_claim_text %}
 						<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">{{ _focus_claim_text }}</p>
@@ -465,8 +467,8 @@
 								srcset="{{ focus_project.image_url | cover_srcset }}"
 								sizes="(max-width: 767px) 100vw, 672px"
 								alt="{{ focus_project.title }} project cover"
-								width="800"
-								height="500"
+								width="{{ _focus_dims[0] or 800 }}"
+								height="{{ _focus_dims[1] or 500 }}"
 								loading="eager"
 								fetchpriority="high"
 								decoding="async"
@@ -495,12 +497,12 @@
 					{% if _focus_slug in ['qblog', 'aimerge', 'porla', 'aicom', 'xcall'] and _focus_is_local_cover %}
 					{% set r = _focus_slug | real_image %}
 					{% if r %}
-					<figure class="mt-8 max-w-2xl">
+					<figure class="{% if _focus_slug == 'xcall' %}mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2{% elif _focus_slug == 'porla' %}mt-8 max-w-xl mx-auto{% else %}mt-8 max-w-2xl{% endif %}">
 						<img
 							src="{{ r.src }}"
 							srcset="{{ r.srcset }}"
 							sizes="{{ r.sizes }}"
-							alt="Real {{ focus_project.title }} screenshot"
+							alt="{{ _focus_detail.real_alt if _focus_detail and _focus_detail.real_alt else ('Real ' ~ focus_project.title ~ ' screenshot') }}"
 							width="{{ r.width }}"
 							height="{{ r.height }}"
 							loading="lazy"
@@ -517,7 +519,7 @@
 					<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ _focus_detail.run | join('\n') }}</pre>
 					{% endif %}
 					{% if _focus_outcome_text %}
-					<div class="mt-8 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6">
+					<div class="mt-8 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }} 8%, transparent)">
 					<h2 class="font-serif text-2xl font-bold">Outcome</h2>
 					{% if _focus_detail and _focus_detail.stats %}
 					<div class="grid grid-cols-1 min-[480px]:grid-cols-3 gap-4 mt-4">
@@ -542,8 +544,10 @@
 					<p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Shipped {{ focus_project.date_added.strftime('%b %Y') }}</p>
 					{% endif %}
 					{% if _focus_detail and _focus_detail.constraints %}
-					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Constraints</h2>
+					<div class="mt-16 pt-10 border-t border-gray-200 dark:border-white/10">
+					<h2 class="font-serif text-2xl font-bold mb-3">Constraints</h2>
 					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ _focus_detail.constraints }}</p>
+					</div>
 					{% endif %}
 					{% if _focus_detail and _focus_detail.next %}
 					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">What's next</h2>
@@ -668,8 +672,8 @@
 					<img
 						id="project-dialog-image"
 						alt=""
-						width="800"
-						height="500"
+						width="1024"
+						height="640"
 						decoding="async"
 						class="h-full w-full object-cover"
 					/>

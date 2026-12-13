@@ -234,21 +234,20 @@ def cover_aicom(w, h, detail="full"):
     img = canvas(w, h, *CANVAS_TINTS["aicom"]).convert("RGBA")
     d = panel(img, "aicom — terminal", accent, box, detail=detail)
     x = x0 + 90
-    # Example from the aicom README (olllayor/aicom). At xs the stat line
-    # is dropped and the feat line shortened so the rest can run large
-    # (61px at design size is ~17px on the 448px canvas).
+    # Distinct fix(api) example. At xs the stat line is dropped so the
+    # rest can run large (61px at design size is ~17px on the 448px canvas).
     if xs:
         lines = [
-            ("$ git add src/auth.ts", TEXT, None),
+            ("$ git add .", TEXT, None),
             ("$ aicom", TEXT, None),
-            ("feat: add JWT authentication", accent, "check"),
+            ("fix(api): guard empty diff before prompting", accent, "check"),
         ]
     else:
         lines = [
-            ("$ git add src/auth.ts", TEXT, None),
+            ("$ git add .", TEXT, None),
             ("$ aicom", TEXT, None),
-            ("feat: add JWT authentication to user service", accent, "check"),
-            ("1 file changed, 45 insertions(+), 3 deletions(-)", MUTED, None),
+            ("fix(api): guard empty diff before prompting", accent, "check"),
+            ("1 file changed, 3 insertions(+), 1 deletion(-)", MUTED, None),
         ]
     f = fit_font(
         d,
