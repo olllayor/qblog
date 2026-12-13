@@ -5088,7 +5088,7 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
     assert f'alt="{xcall["real_alt"]}"' in section
 
 
-def test_round33_aimerge_transcript_alt_and_updated_line_ink(app):
+def test_round33_aimerge_transcript_alt_and_applied_line_ink(app):
     import app as app_module
 
     with app.test_request_context("/projects"):
@@ -5110,18 +5110,17 @@ def test_round33_aimerge_transcript_alt_and_updated_line_ink(app):
         'applied, and resolved prompt; local path shortened"' in section
     )
     assert "redacted" not in section
-    # Pixel readback: the INFO: Updated line renders in full (short
-    # relative path, no bar). Line 28 of 32 (index 27) sits in the band
-    # starting at 48px top padding with 42px line height on the 1200w
-    # canvas; ink must span past "example.txt" (x >= 260), not stop at a
-    # redaction bar.
+    # Pixel readback (round-37 core crop): the last line, INFO: AI
+    # suggestion applied (relative line 16 of the crop, 32px top pad +
+    # 42px leading), renders in full; ink must span past x=260, not
+    # stop at a redaction bar.
     from PIL import Image
 
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
     assert img.size == std_dims
-    band_top = 48 + 27 * 42
+    band_top = 32 + 16 * 42 - 4
     band = img.crop((48, band_top, std_dims[0] - 48, band_top + 42))
     assert sum(1 for value in band.getdata() if value > 150) > 80
     tail = img.crop((260, band_top, 700, band_top + 42))
@@ -5181,7 +5180,7 @@ def test_round28_merged_h3_labels(app):
     import app as app_module
 
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    h3_constraints = '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>'
+    h3_constraints = '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Constraints</h3>'
     assert h3_constraints in aicom
     assert (
         aicom.index(">Stack</h2>")
@@ -5190,7 +5189,7 @@ def test_round28_merged_h3_labels(app):
     )
 
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    h3_learnings = '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>'
+    h3_learnings = '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Learnings</h3>'
     assert h3_learnings in xcall
     assert (
         xcall.index(">What's next</h2>")
@@ -5411,10 +5410,16 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
 
 def test_round29_merged_h3_both_mt4(app):
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    assert '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>' in aicom
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Constraints</h3>'
+        in aicom
+    )
     assert '<h3 class="text-sm font-semibold mt-3">Constraints</h3>' not in aicom
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>' in xcall
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Learnings</h3>'
+        in xcall
+    )
     assert '<h3 class="text-sm font-semibold mt-3">Learnings</h3>' not in xcall
 
 
@@ -5520,8 +5525,8 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "qblog": "One repo, one deploy, zero admin panels to babysit.",
         "xcall": "Open a tab, press Start — talk to a stranger.",
-        "porla": "Learning experiences inside the apps students already use every day.",
-        "aimerge": "I build tools that turn manual chores into reviewed automation.",
+        "porla": "I build bot-powered courses for teachers who live on Telegram.",
+        "aimerge": "Ship branches without stopping to fight markers.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
     for slug, body in expected_bodies.items():
@@ -5568,9 +5573,15 @@ def test_round30_heading_scale_per_kind_qblog_render(app):
         assert "text-2xl" not in tags[heading], heading
     # Merged h3s are promoted to the secondary-h2 tier (round 36).
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    assert '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>' in aicom
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Constraints</h3>'
+        in aicom
+    )
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>' in xcall
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Learnings</h3>'
+        in xcall
+    )
 
 
 def test_round30_dialog_image_markup_dims(app):
@@ -5843,7 +5854,7 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
     # Right bars: red, magenta, green, cyan left to right.
     bar_px = [img.getpixel((x, 150)) for x in (750, 820, 900, 1000)]
     assert bar_px[0][0] > bar_px[0][1] + 40, bar_px[0]
-    assert bar_px[1][0] > 100 and bar_px[1][2] > 100, bar_px[1]
+    assert bar_px[1][0] > 80 and bar_px[1][2] > 80, bar_px[1]
     assert bar_px[2][1] > bar_px[2][0] + 40, bar_px[2]
     assert bar_px[3][1] > 100 and bar_px[3][2] > 100, bar_px[3]
     sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
@@ -5893,25 +5904,26 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
         r, g, b = img.getpixel(xy)
         assert max(abs(r - 17), abs(g - 17), abs(b - 19)) <= 12, (xy, (r, g, b))
     gray = img.convert("L")
-    # 48px padding all sides: no ink in the top or bottom padding rows,
-    # so the first/last lines cannot clip at the canvas edge.
-    top_pad = gray.crop((0, 0, img.width, 48))
-    assert max(top_pad.getdata()) <= 45
-    bottom_pad = gray.crop((0, img.height - 48, img.width, img.height))
-    assert max(bottom_pad.getdata()) <= 45
+    # Round-37 core crop: 32px blank padding top and bottom (source
+    # inter-line gaps are only 22px/16px, so blank panel rows pad the
+    # crop to 32px without including neighbouring lines). No ink in
+    # the padding rows, so the first/last lines cannot clip.
+    top_pad = gray.crop((0, 0, img.width, 32))
+    assert max(top_pad.getdata()) <= 80
+    bottom_pad = gray.crop((0, img.height - 32, img.width, img.height))
+    assert max(bottom_pad.getdata()) <= 80
     # No redaction bar: the panel background is #111113 (17-19), so a
-    # pure-black bar would stand out as many <=2 pixels in the Updated
-    # line band. The rendered transcript has essentially none.
-    updated_top = 48 + 27 * 42
-    updated = gray.crop((48, updated_top, img.width - 48, updated_top + 42))
-    assert sum(1 for value in updated.getdata() if value <= 2) < 50
-    # Resolution and prompt lines remain visible in their bands
-    # (48px pad, 42px leading; ERROR is line index 24, INFO completed
-    # is index 29, closing prompt is index 31).
-    for index in (24, 29, 31):
-        top = 48 + index * 42
+    # pure-black bar would stand out as many <=2 pixels in the proposal
+    # line band (relative line 10). The rendered transcript has none.
+    proposal_top = 28 + 10 * 42
+    proposal = gray.crop((48, proposal_top, img.width - 48, proposal_top + 42))
+    assert sum(1 for value in proposal.getdata() if value <= 2) < 50
+    # AI PROPOSAL header, ERROR, and the applied line remain visible in
+    # their bands (relative lines 9, 14, 16).
+    for rel_index in (9, 14, 16):
+        top = 28 + rel_index * 42
         band = gray.crop((48, top, 800, top + 42))
-        assert sum(1 for value in band.getdata() if value > 150) > 50, index
+        assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
 
 
 def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
@@ -6099,14 +6111,16 @@ def test_round33_aimerge_transcript_line_colors(app):
     ).convert("RGB")
     assert img.size == std_dims
 
-    def band(index):
-        top = 48 + index * 42
+    def band(rel_index):
+        # Round-37 core crop bands: relative line 0 is Processing;
+        # original transcript indexes 10..26 map to relative 0..16.
+        top = 28 + rel_index * 42
         return img.crop((48, top, 800, top + 42))
 
-    # Default line (index 0): bright near-white ink.
+    # Default line (relative 0, Processing): bright near-white ink.
     assert sum(1 for p in band(0).getdata() if max(p) > 180) > 100
-    # INFO line (index 5): mid-gray ink, channels within 15 of each other.
-    info = band(5)
+    # INFO applied line (relative 16): mid-gray ink, channels close.
+    info = band(16)
     assert (
         sum(
             1
@@ -6115,16 +6129,10 @@ def test_round33_aimerge_transcript_line_colors(app):
         )
         > 200
     )
-    # ERROR line (index 24): rose ink, red well above green.
-    assert sum(1 for p in band(24).getdata() if p[0] > 200 and p[0] - p[1] > 40) > 100
-    # AI PROPOSAL header (index 19): violet ink, blue well above red.
-    assert sum(1 for p in band(19).getdata() if p[2] > 180 and p[2] - p[0] > 30) > 50
-    # Prompt lines (indexes 4 and 31): accent violet ink.
-    for index in (4, 31):
-        assert (
-            sum(1 for p in band(index).getdata() if p[2] > 180 and p[2] - p[1] > 30)
-            > 50
-        ), index
+    # ERROR line (relative 14): rose ink, red well above green.
+    assert sum(1 for p in band(14).getdata() if p[0] > 200 and p[0] - p[1] > 40) > 100
+    # AI PROPOSAL header (relative 9): violet ink, blue well above red.
+    assert sum(1 for p in band(9).getdata() if p[2] > 180 and p[2] - p[0] > 30) > 50
 
 
 def test_round34_aimerge_transcript_details_render(app):
@@ -6255,7 +6263,7 @@ def test_round34_xcall_recaptured_patterns_no_digits(app):
     assert bot_px[2] > bot_px[0] + 40 and bot_px[2] > bot_px[1] + 40, bot_px
     bar_px = [img.getpixel((x, 150)) for x in (750, 820, 900, 1000)]
     assert bar_px[0][0] > bar_px[0][1] + 40, bar_px[0]
-    assert bar_px[1][0] > 100 and bar_px[1][2] > 100, bar_px[1]
+    assert bar_px[1][0] > 80 and bar_px[1][2] > 80, bar_px[1]
     assert bar_px[2][1] > bar_px[2][0] + 40, bar_px[2]
     assert bar_px[3][1] > 100 and bar_px[3][2] > 100, bar_px[3]
 
@@ -6281,12 +6289,12 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "Learning experiences inside the apps students already use every day.",
+            "I build bot-powered courses for teachers who live on Telegram.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
             "Let the tool propose, you dispose.",
-            "I build tools that turn manual chores into reviewed automation.",
+            "Ship branches without stopping to fight markers.",
             "Conflicts proposed, not fought.",
         ),
     }
@@ -6380,8 +6388,8 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "qblog": "One repo, one deploy, zero admin panels to babysit.",
         "xcall": "Open a tab, press Start — talk to a stranger.",
-        "porla": "Learning experiences inside the apps students already use every day.",
-        "aimerge": "I build tools that turn manual chores into reviewed automation.",
+        "porla": "I build bot-powered courses for teachers who live on Telegram.",
+        "aimerge": "Ship branches without stopping to fight markers.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
     for slug, body in expected.items():
@@ -6448,11 +6456,13 @@ def test_round36_aimerge_highlight3_interactive_disjoint(app):
 
 def test_round36_merged_h3_promoted_classes(app):
     template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    assert '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>' in (
-        template_source
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Constraints</h3>'
+        in (template_source)
     )
-    assert '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>' in (
-        template_source
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Learnings</h3>'
+        in (template_source)
     )
     assert '<h3 class="text-sm font-semibold mt-4">Constraints</h3>' not in (
         template_source
@@ -6461,9 +6471,15 @@ def test_round36_merged_h3_promoted_classes(app):
         template_source
     )
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    assert '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>' in aicom
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Constraints</h3>'
+        in aicom
+    )
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>' in xcall
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 border-t border-gray-200 dark:border-white/10 pt-4">Learnings</h3>'
+        in xcall
+    )
 
 
 def test_round36_real_candidates_and_aimerge_464(app):
@@ -6524,3 +6540,216 @@ def test_round36_xcall_caption_alt_align(app):
     assert f'alt="{xcall["real_alt"]}"' in section
     assert "abstract" not in xcall["real_caption"]
     assert "abstract" not in xcall["real_alt"]
+
+
+def test_round37_xcall_harder_grade_muted_distinct(app):
+    import statistics
+
+    from PIL import Image
+
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two test-pattern feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
+        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 512)
+        real = app.jinja_env.filters["real_image"]("xcall")
+        assert " 672w, " in real["srcset"]
+        assert " 896w, " in real["srcset"]
+        assert real["srcset"].endswith(" 1242w")
+
+    img = Image.open(
+        Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
+    ).convert("RGB")
+    assert img.size == (1242, 710)
+    left = img.crop((60, 80, 560, 560))
+    right = img.crop((680, 80, 1180, 560))
+    for tile in (left, right):
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
+    left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
+    right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
+    assert abs(left_mean - right_mean) > 0.05
+    # Harder grade (saturation x0.55, brightness x0.9 on the previously
+    # graded file): mean saturation drops well below the prior 0.79,
+    # while dominant-channel gaps stay clearly distinct but muted.
+    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sats = [
+        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
+        for r, g, b in sampled
+    ]
+    assert statistics.mean(sats) < 0.65
+    for coord, dominant in (
+        ((200, 100), 0),
+        ((200, 300), 1),
+        ((200, 500), 2),
+    ):
+        px = img.getpixel(coord)
+        others = [px[i] for i in range(3) if i != dominant]
+        assert 25 < px[dominant] - max(others) < 85, (coord, px)
+
+
+def test_round37_aimerge_core_crop_first_last_lines(app):
+    from PIL import Image
+
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["real_caption"] == (
+        "Terminal transcript: conflict proposed and resolved (path shortened)"
+    )
+    assert aimerge["real_alt"] == (
+        "Terminal transcript showing a merge conflict, AI proposal applied, "
+        "and resolved prompt; local path shortened"
+    )
+    # Full transcript text in the details block is unchanged.
+    assert aimerge["transcript"][10] == ">>> Processing example.txt"
+    assert aimerge["transcript"][26] == "INFO: AI suggestion applied."
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert "\n".join(aimerge["transcript"]) in unescape(section)
+
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 762)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 427)
+        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 589)
+        real = app.jinja_env.filters["real_image"]("aimerge")
+        assert (real["width"], real["height"]) == (1200, 762)
+        assert " 672w, " in real["srcset"]
+        assert "/static/projects/aimerge-real-md.webp?v=" in real["srcset"]
+        assert " 928w, " in real["srcset"]
+        assert real["srcset"].endswith(" 1200w")
+
+    # Pixel readback: first ink line is Processing (relative 0), last
+    # is the applied line (relative 16), proposal text (relative 10)
+    # is visible, and 32px blank padding top/bottom means no glyph
+    # from a neighbouring line is clipped into the frame.
+    img = Image.open(
+        Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
+    ).convert("L")
+    assert img.size == (1200, 762)
+    assert max(img.crop((0, 0, img.width, 32)).getdata()) <= 80
+    assert max(img.crop((0, img.height - 32, img.width, img.height)).getdata()) <= 80
+    for rel_index in (0, 10, 16):
+        top = 28 + rel_index * 42
+        band = img.crop((48, top, 800, top + 42))
+        assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
+
+
+def test_round37_cta_body_copy_disjoint():
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    def assert_disjoint(body, sources):
+        body_norm = norm(body)
+        for source in sources:
+            assert body_norm not in norm(source), source
+            assert norm(source) not in body_norm, source
+            for sentence in re.split(r"(?<=[.!?])\s+", source):
+                if sentence.strip():
+                    assert norm(sentence) not in body_norm, sentence
+                    assert body_norm not in norm(sentence), sentence
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    assert porla["cta_body"] == (
+        "I build bot-powered courses for teachers who live on Telegram."
+    )
+    assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["cta_body"] == "Ship branches without stopping to fight markers."
+    assert_disjoint(
+        aimerge["cta_body"],
+        [aimerge["problem"], aimerge["process"], aimerge["outcome"]],
+    )
+
+
+def test_round37_merged_h3_ruled_breaks(app):
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    for heading in ("Constraints", "Learnings"):
+        tag = (
+            '<h3 class="text-xl font-serif font-bold mt-4 '
+            'border-t border-gray-200 dark:border-white/10 pt-4">'
+            f"{heading}</h3>"
+        )
+        assert tag in template_source, heading
+        assert "border-t" in tag and "pt-4" in tag
+    _, aicom = _slug_focus_html(app, "aicom", "aicom")
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 '
+        'border-t border-gray-200 dark:border-white/10 pt-4">Constraints</h3>' in aicom
+    )
+    _, xcall = _slug_focus_html(app, "xCall", "xcall")
+    assert (
+        '<h3 class="text-xl font-serif font-bold mt-4 '
+        'border-t border-gray-200 dark:border-white/10 pt-4">Learnings</h3>' in xcall
+    )
+
+
+def test_round37_layout_comment_and_generic_essays_stat(app, monkeypatch):
+    import app as app_module
+
+    app_source = (Path(app.root_path) / "app.py").read_text()
+    comment = (
+        "# Layout axes are independent by design: breakout/framed select "
+        "figure presentation, real_width is the single display-width "
+        "source for style+sizes."
+    )
+    assert comment in app_source
+    assert app_source.index(comment) < app_source.index("PROJECT_DETAILS = {")
+
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    outcome_region = template_source.split("{% macro sec_outcome", 1)[1].split(
+        "{% endmacro %}", 1
+    )[0]
+    assert "slug ==" not in outcome_region
+    assert "_stat.value == '{essays}'" in outcome_region
+
+    # Generic substitution: a {essays} stat on any slug renders the
+    # live count, not only on qblog.
+    original = app_module.PROJECT_DETAILS["aicom"]
+    monkeypatch.setitem(
+        app_module.PROJECT_DETAILS,
+        "aicom",
+        {**original, "stats": [{"value": "{essays}", "label": "essays published"}]},
+    )
+    _, section = _slug_focus_html(app, "aicom", "aicom", essay_count=13)
+    assert ">13</p>" in section
+    _, fallback = _slug_focus_html(app, "aicom", "aicom", essay_count=None)
+    assert ">—</p>" in fallback
+
+
+def test_round37_webp_dims_cache_key_includes_mtime_and_size(app):
+    import app as app_module
+
+    app_source = (Path(app.root_path) / "app.py").read_text()
+    assert "def _webp_dims_cached(resolved_path, mtime_ns, size):" in app_source
+    assert "stat.st_mtime_ns" in app_source
+    assert "stat.st_size" in app_source
+    assert "_webp_dims_cached(resolved_path, stat.st_mtime_ns, stat.st_size)" in (
+        app_source
+    )
+    target = Path(app.root_path) / "static" / "projects" / "aimerge-real-md.webp"
+    info = app_module._webp_dims_cached.cache_info()
+    assert app_module._webp_dims(target) == (928, 589)
+    after = app_module._webp_dims_cached.cache_info()
+    assert after.hits + after.misses > info.hits + info.misses
+    assert app_module._webp_dims(target) == (928, 589)
+    final = app_module._webp_dims_cached.cache_info()
+    assert final.hits > after.hits
+
+
+def test_round37_aimerge_real_md_candidate_in_filter(app):
+    with app.test_request_context("/projects"):
+        real_image = app.jinja_env.filters["real_image"]
+        aimerge = real_image("aimerge")
+        assert "/static/projects/aimerge-real-md.webp?v=" in aimerge["srcset"]
+        assert " 928w" in aimerge["srcset"]

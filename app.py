@@ -146,6 +146,7 @@ COVER_DISPLAY_PX = 672
 # evidence line needs the live essay count, so this holds the fallback
 # text; templates/projects.html swaps in the count-aware line when
 # essay_count is available.
+# Layout axes are independent by design: breakout/framed select figure presentation, real_width is the single display-width source for style+sizes.
 PROJECT_DETAILS = {
     "aicom": {
         "tagline": "aicom — automated commit messages",
@@ -342,7 +343,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
-        "cta_body": "Learning experiences inside the apps students already use every day.",
+        "cta_body": "I build bot-powered courses for teachers who live on Telegram.",
         "cta_button": {
             "label": "Open the bot",
             "href": "https://t.me/porlabot",
@@ -409,7 +410,7 @@ PROJECT_DETAILS = {
         "breakout": True,
         "closing": "Conflicts proposed, not fought.",
         "cta": "Let the tool propose, you dispose.",
-        "cta_body": "I build tools that turn manual chores into reviewed automation.",
+        "cta_body": "Ship branches without stopping to fight markers.",
         "cta_button": {
             "label": "Star on GitHub",
             "href": "https://github.com/olllayor/aimerge",
@@ -591,11 +592,16 @@ def cover_url(image_url, suffix=""):
 
 def _webp_dims(path):
     """(width, height) from the WebP header, or None. No PIL at runtime."""
-    return _webp_dims_cached(str(Path(path).resolve()))
+    resolved_path = str(Path(path).resolve())
+    try:
+        stat = Path(resolved_path).stat()
+    except OSError:
+        return None
+    return _webp_dims_cached(resolved_path, stat.st_mtime_ns, stat.st_size)
 
 
 @lru_cache(maxsize=None)  # noqa: UP033
-def _webp_dims_cached(resolved_path):
+def _webp_dims_cached(resolved_path, mtime_ns, size):
     try:
         with open(resolved_path, "rb") as f:
             data = f.read(32)
