@@ -222,7 +222,7 @@
 	{% endif %}
 	{{ tech_chips(techs, 'full') }}
 	{% if detail and detail.merge_constraints and detail.constraints %}
-	<h3 class="text-sm font-semibold mt-4">Constraints</h3>
+	<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.constraints }}</p>
 	{% endif %}
 	{% if focus_project.date_added and focus_project.date_added.strftime %}
@@ -247,7 +247,7 @@
 	<h2 class="font-serif text-xl font-bold mb-3">What's next</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
 	{% if detail.merge_learnings and detail.learnings %}
-	<h3 class="text-sm font-semibold mt-4">Learnings</h3>
+	<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.learnings }}</p>
 	{% endif %}
 	</div>

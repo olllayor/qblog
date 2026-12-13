@@ -7,7 +7,7 @@ import re
 import threading
 import time
 from datetime import UTC, datetime
-from functools import wraps
+from functools import lru_cache, wraps
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 from xml.sax.saxutils import escape as xml_escape
@@ -161,7 +161,7 @@ PROJECT_DETAILS = {
             {"value": "2,300+", "label": "downloads on npm"},
         ],
         "diff_lines": [
-            "- hand-written messages at 6pm",
+            "- wip: stuff",
             "+ no editor opens mid-flow",
             "+ free model, zero config beyond the key",
         ],
@@ -172,7 +172,7 @@ PROJECT_DETAILS = {
         "merge_constraints": True,
         "closing": "Ship the message, keep the flow.",
         "cta": "Ship your next commit without the stall.",
-        "cta_body": "I build developer tools that remove busywork from the terminal.",
+        "cta_body": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "cta_button": {
             "label": "Discuss a tool build",
             "href": "mailto:contact@ollayor.uz",
@@ -221,7 +221,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "New essays land here first.",
         "cta": "Essays first, platform second.",
-        "cta_body": "I build publishing sites that put the writing first — everything else second.",
+        "cta_body": "One repo, one deploy, zero admin panels to babysit.",
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
@@ -278,17 +278,14 @@ PROJECT_DETAILS = {
         "merge_learnings": True,
         "closing": "Your next stranger is one click away.",
         "cta": "Strangers, one tab apart.",
-        "cta_body": "I build real-time web apps that connect people in the browser.",
+        "cta_body": "Open a tab, press Start — talk to a stranger.",
         "cta_button": {
             "label": "Try the live demo",
             "href": "https://xcall.ollayor.uz",
             "external": True,
         },
-        "real_caption": "xCall, real app (abstract test feeds)",
-        "real_alt": (
-            "xCall connected call with two abstract test feeds, "
-            "You and Friend labels, Next and Stop controls"
-        ),
+        "real_caption": "xCall, real app (test-pattern feeds)",
+        "real_alt": "xCall connected call with two test-pattern feeds, You and Friend labels, Next and Stop controls",
         "cover_alt": "Call screen with two participant tiles and call controls",
         "order": [
             "outcome",
@@ -345,7 +342,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
-        "cta_body": "I build learning experiences inside the apps people already use.",
+        "cta_body": "Learning experiences inside the apps students already use every day.",
         "cta_button": {
             "label": "Open the bot",
             "href": "https://t.me/porlabot",
@@ -398,7 +395,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Key lives in GEMINI_API_KEY, not in your repo",
+                "text": "Interactive by default — one conflict at a time",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
@@ -406,7 +403,7 @@ PROJECT_DETAILS = {
             "Review cycles shrink from marker-editing sessions to a single "
             "approval prompt."
         ),
-        "real_width": 512,
+        "real_width": 464,
         "highlights_style": "hunks",
         "accent": "#a78bfa",
         "breakout": True,
@@ -594,8 +591,13 @@ def cover_url(image_url, suffix=""):
 
 def _webp_dims(path):
     """(width, height) from the WebP header, or None. No PIL at runtime."""
+    return _webp_dims_cached(str(Path(path).resolve()))
+
+
+@lru_cache(maxsize=None)  # noqa: UP033
+def _webp_dims_cached(resolved_path):
     try:
-        with open(path, "rb") as f:
+        with open(resolved_path, "rb") as f:
             data = f.read(32)
     except OSError:
         return None
@@ -672,9 +674,10 @@ def image_dims(image_url):
 
 @app.template_filter("real_image")
 def real_image(slug):
-    """Src/srcset/sizes/dims for ``{slug}-real.webp`` (+ ``-real-sm.webp``).
+    """Src/srcset/sizes/dims for ``{slug}-real.webp`` (+ sized variants).
 
-    Candidates dedupe by width. Returns {} when the std file is missing.
+    Candidates (-xs/-sm/-md/std) dedupe by parsed width and sort by
+    width. Returns {} when the std file is missing.
     """
     if not slug or not re.fullmatch(r"[a-z0-9-]+", str(slug)):
         return {}
@@ -683,18 +686,17 @@ def real_image(slug):
     std_dims = _webp_dims(std_path) if std_path.is_file() else None
     if std_dims is None:
         return {}
-    candidates = []
-    seen_widths = set()
-    sm_path = static_dir / f"{slug}-real-sm.webp"
-    sm_dims = _webp_dims(sm_path) if sm_path.is_file() else None
-    for url_name, dims in (
-        (f"{slug}-real-sm.webp", sm_dims),
-        (f"{slug}-real.webp", std_dims),
-    ):
-        if dims is None or dims[0] in seen_widths:
+    by_width = {}
+    for suffix in ("-real-xs.webp", "-real-sm.webp", "-real-md.webp", "-real.webp"):
+        url_name = f"{slug}{suffix}"
+        path = static_dir / url_name
+        if not path.is_file():
             continue
-        seen_widths.add(dims[0])
-        candidates.append(f"{static_versioned(f'projects/{url_name}')} {dims[0]}w")
+        dims = _webp_dims(path)
+        if dims is None or dims[0] in by_width:
+            continue
+        by_width[dims[0]] = f"{static_versioned(f'projects/{url_name}')} {dims[0]}w"
+    candidates = [by_width[w] for w in sorted(by_width)]
     real_width = (PROJECT_DETAILS.get(slug) or {}).get("real_width", COVER_DISPLAY_PX)
     sizes = f"(max-width: 767px) 100vw, {real_width}px"
     return {
