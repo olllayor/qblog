@@ -432,11 +432,13 @@ def test_hero_local_cover_uses_picture_source_media(app):
     source = re.search(r"<source[^>]*>", hero)
     assert source and 'media="(min-width: 768px)"' in source.group(0)
     assert (
-        "/static/projects/aicom-hero-sm.webp 828w, "
+        "/static/projects/aicom-hero-md.webp 896w, "
         "/static/projects/aicom-hero.webp 1600w" in source.group(0)
     )
-    # img fallback is the standard variant with its own sm srcset.
+    assert 'sizes="(max-width: 767px) 100vw, 896px"' in source.group(0)
+    # img fallback is the standard variant with xs/sm srcset candidates.
     assert (
+        "/static/projects/aicom-xs.webp 448w, "
         "/static/projects/aicom-sm.webp 828w, /static/projects/aicom.webp 1600w" in hero
     )
 
@@ -454,6 +456,10 @@ def test_og_dims_and_alt_for_local_cover(app):
     assert '<meta property="og:image:height" content="1000" />' in html
     alt = re.search(r'property="og:image:alt"[^>]*content="([^"]+)"', html, re.S)
     assert alt and "OgCoverTitle project cover" in alt.group(1)
+    twitter_alt = re.search(
+        r'name="twitter:image:alt"[^>]*content="([^"]+)"', html, re.S
+    )
+    assert twitter_alt and twitter_alt.group(1) == alt.group(1)
 
 
 def test_seeded_tech_aliases_render_canonical_chips(app):
@@ -552,6 +558,7 @@ def test_local_cover_sm_srcset(app):
     articles = ARTICLE_RE.findall(html)
     card = next(a for a in articles if "SmCard" in a)
     assert (
+        "/static/projects/aicom-xs.webp 448w, "
         "/static/projects/aicom-sm.webp 828w, /static/projects/aicom.webp 1600w" in card
     )
     assert 'sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"' in card
@@ -568,3 +575,119 @@ def test_dialog_close_and_theme_toggle_targets(app):
     assert close and "h-11 w-11" in close.group(1)
     toggle = re.search(r'id="theme-toggle"[^>]*class="([^"]+)"', html, re.S)
     assert toggle and "w-11 h-11" in toggle.group(1)
+    assert "min-h-11" in toggle.group(1)
+    assert "min-w-11" in toggle.group(1)
+
+
+def test_status_pill_per_demo_host(app):
+    def render_article(**overrides):
+        html = render_projects(app, [make_project(**overrides)])
+        return ARTICLE_RE.findall(html)[0]
+
+    npm = render_article(
+        title="NpmPill",
+        live_demo_link="https://www.npmjs.com/package/tool",
+        github_link="https://github.com/example/tool",
+    )
+    assert "bg-emerald-500 rounded-full w-2 h-2" in npm
+    assert ">On npm<" in npm.replace("\n", "") or "On npm</span" in npm
+    assert "Open source" not in npm
+
+    tg = render_article(
+        title="TgPill", live_demo_link="https://t.me/somebot", github_link=None
+    )
+    assert "bg-emerald-500" in tg
+    assert "Live bot</span" in tg
+
+    subdomain = render_article(
+        title="SubPill", live_demo_link="https://blog.ollayor.uz/post", github_link=None
+    )
+    assert "Live</span" in subdomain
+
+    other = render_article(
+        title="OtherPill", live_demo_link="https://example.com/app", github_link=None
+    )
+    assert "Live</span" in other
+
+    x_no_github = render_article(
+        title="XNoGh",
+        live_demo_link="https://x.com/example/status/1",
+        github_link=None,
+    )
+    assert "bg-emerald-500" not in x_no_github
+    assert "Open source" not in x_no_github
+
+
+def test_hero_variant_guard_missing_local_file(app):
+    projects = [
+        make_project(
+            title="MissingHero",
+            image_url="/static/projects/does-not-exist.webp",
+            is_featured=True,
+        ),
+        make_project(title="PlainSecond", image_url=None),
+    ]
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    hero = next(a for a in articles if "MissingHero" in a)
+    assert "<source" not in hero
+    assert "-hero.webp" not in hero
+    assert 'data-image="/static/projects/does-not-exist.webp"' in hero
+    assert "/static/projects/does-not-exist-xs.webp 448w" in hero
+    assert "/static/projects/does-not-exist-sm.webp 828w" in hero
+
+
+def test_hero_variant_guard_real_file_has_source(app):
+    projects = [
+        make_project(
+            title="RealHero",
+            image_url="/static/projects/aicom.webp",
+            is_featured=True,
+        ),
+    ]
+    html = render_projects(app, projects)
+    hero = ARTICLE_RE.findall(html)[0]
+    assert "<source" in hero
+    assert "/static/projects/aicom-hero-md.webp 896w" in hero
+    assert "/static/projects/aicom-hero.webp 1600w" in hero
+
+
+def test_title_icon_arrow_and_chip_pointer_events(app):
+    project = make_project(
+        title="CueArrow",
+        technologies=["Python", "Flask", "Redis", "Docker"],
+    )
+    html = render_projects(app, [project])
+    article = ARTICLE_RE.findall(html)[0]
+    # Arrow-right glyph (horizontal line) in the title, slides right on hover.
+    assert '<line x1="5" y1="12" x2="19" y2="12"></line>' in article
+    assert "group-hover:translate-x-0.5" in article
+    assert "group-hover:-translate-y-0.5" not in article
+    chips = re.search(r'<div class="([^"]*flex flex-wrap gap-2 mt-3[^"]*)"', article)
+    assert chips and "pointer-events-none" in chips.group(1)
+    more = re.search(r'class="([^"]*tech-more-btn[^"]*)"', article)
+    assert more and "pointer-events-auto" in more.group(1)
+
+
+def test_aiogram_alias_lowercase_chip(app):
+    from projects import Project
+
+    row = (
+        9,
+        "BotProj",
+        "Bot description.",
+        None,
+        "aiogram, Python",
+        None,
+        None,
+        datetime(2026, 1, 2),
+        True,
+        False,
+        0,
+    )
+    project = Project._from_row(row)
+    assert project.technologies == ["aiogram", "Python"]
+    html = render_projects(app, [project])
+    article = ARTICLE_RE.findall(html)[0]
+    assert "aiogram" in article
+    assert "Aiogram" not in article

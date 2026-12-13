@@ -178,6 +178,19 @@ def image_thumb(url, size="thumb"):
     return urlunparse(parsed._replace(query=new_query))
 
 
+@app.template_filter("has_hero_variant")
+def has_hero_variant(image_url):
+    """True only for local project covers whose ``-hero.webp`` file exists."""
+    if not image_url or not str(image_url).startswith("/static/projects/"):
+        return False
+    base = Path(str(image_url)).name
+    stem = base[: -len(".webp")] if base.endswith(".webp") else Path(base).stem
+    if not stem:
+        return False
+    static_dir = Path(app.static_folder or "static")
+    return (static_dir / "projects" / f"{stem}-hero.webp").is_file()
+
+
 # Simple User class for Flask-Login
 class User(UserMixin):
     def __init__(self, id):

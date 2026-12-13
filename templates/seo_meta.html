@@ -3,8 +3,7 @@
 page_description = page_description or "Ollayor Maxammadnabiyev is a Software Engineer from Uzbekistan specializing in
 Python, JS/TS, NestJs,(Node.js) Flask, FastAPI, web development, ai integrations, telegram bots and building innovative
 solutions. Available for freelance projects." %} {% set page_url = page_url or request.base_url %} {% set page_image =
-page_image or url_for('static', filename='myself-social-optimized.jpg', _external=True) %} {% set site_name = "Ollayor
-Maxammadnabiyev" %}
+page_image or url_for('static', filename='myself-social-optimized.jpg', _external=True) %} {% set site_name = "Ollayor Maxammadnabiyev" %}
 
 <!-- Basic Meta Tags -->
 <title>{{ page_title }}</title>
@@ -38,7 +37,7 @@ Maxammadnabiyev" %}
 <meta name="twitter:image" content="{{ page_image }}" />
 <meta
 	name="twitter:image:alt"
-	content="{% if page_type == 'article' %}{{ page_title }}{% else %}Ollayor Maxammadnabiyev - Software Engineer{% endif %}"
+	content="{{ page_image_alt or (page_title if page_type == 'article' else 'Ollayor Maxammadnabiyev - Software Engineer') }}"
 />
 <meta name="twitter:creator" content="@olllayor" />
 <meta name="twitter:site" content="@olllayor" />
