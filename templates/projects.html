@@ -81,7 +81,7 @@
 	<ol class="max-w-2xl space-y-3 mt-4 list-none">
 	{% for _step in detail.process_steps %}
 	<li class="flex gap-3 items-center">
-	<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-white/10 text-sm font-bold text-gray-700 dark:text-gray-200" aria-hidden="true">{{ loop.index }}</span>
+	<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-white/10 text-sm font-bold text-gray-700 dark:text-gray-200 step-pulse" aria-hidden="true">{{ loop.index }}</span>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ _step }}</p>
 	</li>
 	{% endfor %}
@@ -94,17 +94,17 @@
 
 {% macro sec_highlights(detail) %}
 	{% if detail and (detail.diff_lines or detail.highlights) %}
-	<h2 class="font-serif text-xl font-bold mt-8 mb-3">Highlights</h2>
+	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Highlights</h2>
 	{% if detail.highlights_style == 'diff' %}
 	<ul class="bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 space-y-2 font-mono text-sm max-w-2xl mt-4 list-none">
 	{% for _line in detail.diff_lines %}
-	<li class="{% if _line.startswith('+') %}text-emerald-400{% elif _line.startswith('-') %}text-rose-400{% else %}text-neutral-100{% endif %}">{{ _line }}</li>
+	<li class="diff-line {% if _line.startswith('+') %}text-emerald-400{% elif _line.startswith('-') %}text-rose-400{% else %}text-neutral-100{% endif %}">{{ _line }}</li>
 	{% endfor %}
 	</ul>
 	{% elif detail.highlights_style == 'hunks' %}
 	<ul class="space-y-3 max-w-2xl mt-4 list-none">
 	{% for _highlight in detail.highlights %}
-	{% set _hl_label = (_highlight.get('label') if _highlight is mapping else '@@ proposal @@') or '@@ proposal @@' %}
+	{% set _hl_label = (_highlight.get('label') if _highlight is mapping else '@@ proposal ' ~ loop.index ~ ' @@') or ('@@ proposal ' ~ loop.index ~ ' @@') %}
 	{% set _hl_text = _highlight.get('text') if _highlight is mapping else _highlight %}
 	<li class="border border-rose-300/60 dark:border-rose-400/30 border-l-4 rounded-r-lg px-4 py-3 font-mono text-sm bg-rose-50/60 dark:bg-rose-400/5 text-gray-700 dark:text-gray-300">
 	<p class="text-xs text-rose-700 dark:text-rose-300 mb-1">{{ _hl_label }}</p>
@@ -117,7 +117,7 @@
 	{% for _highlight in detail.highlights %}
 	{% set _hl_text = _highlight.text if _highlight is mapping else _highlight %}
 	{% set _hl_side = (_highlight.get('side') if _highlight is mapping else none) or 'incoming' %}
-	<li class="max-w-[85%] w-fit block rounded-2xl {% if _hl_side == 'outgoing' %}ml-auto bg-sky-100 dark:bg-sky-900/40{% else %}mr-auto bg-gray-100 dark:bg-white/5{% endif %} px-4 py-3 text-gray-700 dark:text-gray-300 leading-relaxed">{% if _hl_side == 'outgoing' %}<span class="sr-only">You:</span>{% else %}<span class="sr-only">Bot:</span>{% endif %}{{ _hl_text }}</li>
+	<li class="max-w-[85%] w-fit block rounded-2xl {% if _hl_side == 'outgoing' %}ml-auto bg-sky-100 dark:bg-sky-900/40{% else %}mr-auto bg-gray-100 dark:bg-white/5{% endif %} px-4 py-3 text-gray-700 dark:text-gray-300 leading-relaxed bubble-in">{% if _hl_side == 'outgoing' %}<span class="sr-only">You:</span>{% else %}<span class="sr-only">Bot:</span>{% endif %}{{ _hl_text }}</li>
 	{% endfor %}
 	</ul>
 	{% elif detail.highlights_style == 'checks' %}
@@ -138,7 +138,7 @@
 
 {% macro sec_run(detail) %}
 	{% if detail and detail.run %}
-	<h2 class="font-serif text-xl font-bold mt-8 mb-3">Run it</h2>
+	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Run it</h2>
 	<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ detail.run | join('\n') }}</pre>
 	{% endif %}
 {% endmacro %}
@@ -215,7 +215,7 @@
 
 {% macro sec_next(detail) %}
 	{% if detail and detail.next %}
-	<h2 class="font-serif text-xl font-bold mt-8 mb-3">What's next</h2>
+	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">What's next</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
 	{% endif %}
 {% endmacro %}
@@ -306,7 +306,7 @@
 				{% set _card_h = _card_dims[1] %}
 				{% set cover_src = (project.image_url | cover_url) if is_local_cover else (project.image_url | image_thumb) %}
 				{% set cover_srcset = project.image_url | cover_srcset if is_local_cover else '' %}
-				{% set cover_sizes = "(max-width: 767px) 100vw, 896px" if wide else "(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px" %}
+				{% set cover_sizes = ("(max-width: 767px) 100vw, " ~ hero_slot_px ~ "px") if wide else ("(max-width: 767px) 100vw, (max-width: 1023px) 50vw, " ~ card_slot_px ~ "px") %}
 				{% set show_hero_source = wide and is_local_cover and (project.image_url | has_hero_variant) %}
 				{% set hero_srcset = project.image_url | cover_srcset('hero') if show_hero_source else '' %}
 				<article
@@ -330,7 +330,7 @@
 								<source
 									media="(min-width: 768px)"
 									srcset="{{ hero_srcset }}"
-									sizes="(max-width: 767px) 100vw, 896px"
+									sizes="(max-width: 767px) 100vw, {{ hero_slot_px }}px"
 								/>
 								{% endif %}
 							{% endif %}
@@ -426,9 +426,9 @@
 	{% if not preload_ns.project and projects %}{% set preload_ns.project = (projects or [])[0] %}{% endif %}
 {% if preload_ns.project and preload_ns.project.image_url and preload_ns.project.image_url.startswith('/static/projects/') %}
 {% if preload_ns.project.image_url | has_hero_variant %}
-<link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" imagesrcset="{{ preload_ns.project.image_url | cover_srcset('hero') }}" imagesizes="(max-width: 767px) 100vw, 896px" href="{{ preload_ns.project.image_url | cover_url("-hero-md") }}" />
+<link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" imagesrcset="{{ preload_ns.project.image_url | cover_srcset('hero') }}" imagesizes="(max-width: 767px) 100vw, {{ hero_slot_px }}px" href="{{ preload_ns.project.image_url | cover_url("-hero-md") }}" />
 {% endif %}
-<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ preload_ns.project.image_url | cover_srcset }}" imagesizes="(max-width: 767px) 100vw, 448px" href="{{ preload_ns.project.image_url | cover_url("-xs") }}" />
+<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ preload_ns.project.image_url | cover_srcset }}" imagesizes="(max-width: 767px) 100vw, {{ card_slot_px }}px" href="{{ preload_ns.project.image_url | cover_url("-xs") }}" />
 {% endif %}
 {% endif %}
 {% if not focus_project %}
@@ -523,6 +523,25 @@
 			opacity: 1;
 			transform: none;
 		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		@keyframes pu-fade-up {
+			from { opacity: 0; transform: translateY(6px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+		@keyframes pu-pulse {
+			0%, 100% { opacity: 0.65; }
+			50% { opacity: 1; }
+		}
+		.diff-line { animation: pu-fade-up .45s ease-out both; }
+		.diff-line:nth-child(2) { animation-delay: 60ms; }
+		.diff-line:nth-child(3) { animation-delay: 120ms; }
+		.diff-line:nth-child(4) { animation-delay: 180ms; }
+		.bubble-in { animation: pu-fade-up .4s ease-out both; }
+		.bubble-in:nth-child(2) { animation-delay: 60ms; }
+		.bubble-in:nth-child(3) { animation-delay: 120ms; }
+		.bubble-in:nth-child(4) { animation-delay: 180ms; }
+		.step-pulse { animation: pu-pulse 2.2s ease-in-out infinite; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.projects-js .reveal {
@@ -650,6 +669,7 @@
 			{% endif %}
 			</section>
 			{% if projects %}
+			{% if not focus_project %}
 			{% set first_image_project = (projects | selectattr('image_url') | first) %}
 			{% if hero_ns.index >= 0 %}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
@@ -705,6 +725,7 @@
 				{% endfor %}
 			</div>
 			{% endif %}
+			{% endif %}
 
 			<section
 				class="reveal mt-20 border-t border-gray-200 dark:border-white/10 pt-12"
@@ -751,7 +772,7 @@
 				>
 					<img
 						id="project-dialog-image"
-						alt=""
+						alt="Project cover"
 						decoding="async"
 						class="h-full w-full object-cover"
 					/>

@@ -981,9 +981,7 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     assert "Commit messages without thinking about them." in html
     assert "Project detail" not in html
 
-    section = html.split('id="main-content"', 1)[1].split(
-        '<div class="grid grid-cols-1 md:grid-cols-2', 1
-    )[0]
+    section = _focus_section(html)
     assert re.search(r"<h1[^>]*>\s*aicom\s*</h1>", section, re.S)
     assert (
         "For developers who commit many times a day and keep breaking flow to write messages."
@@ -1352,18 +1350,17 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert 'height="1000"' in figure_img.group(0)
     for candidate in ("xcall-xs", "xcall-sm", "xcall-md"):
         assert f"/static/projects/{candidate}.webp?v=" in figure_img.group(0)
-    # Focus is excluded from every grid loop: only the hero card remains
-    # (no xCall article, no Recent work heading for hero+focus only).
+    # Grid dropped on slug pages: no articles at all, CTA remains.
     articles = ARTICLE_RE.findall(html)
-    assert len(articles) == 1
-    assert 'data-slug="aicom"' in articles[0]
+    assert articles == []
     assert 'data-slug="xcall"' not in html
-    # Heading order in the slug page body: h1 focus, h2 hero card, h2 CTA.
+    assert 'data-slug="aicom"' not in html
+    assert _project_data(html) == []
+    # Heading order in the slug page body: h1 focus, detail h2s, h2 CTA.
     h1_at = main.index("<h1")
-    hero_h2_at = main.index("<h2")
     cta_at = main.index("Want the same for your product?")
     assert "Recent work" not in main
-    assert h1_at < hero_h2_at < cta_at
+    assert h1_at < cta_at
 
 
 def test_focus_titles_single_em_dash_and_at_most_55_chars(app):
@@ -1463,10 +1460,12 @@ def test_dialog_claim_evidence_data_attrs_and_elements(app):
     assert "dialogDescription.textContent = data.description || '';" in html
     assert "dialogEvidence.textContent = data.evidence || ''" in html
     assert "dialogEvidence.style.display = data.evidence ? '' : 'none'" in html
-    # Dialog image carries no src until JS sets one.
+    # Dialog image carries no src until JS sets one; its markup alt is
+    # the generic default JS overwrites per project.
     dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
     assert dialog_img is not None
     assert "src=" not in dialog_img.group(0)
+    assert 'alt="Project cover"' in dialog_img.group(0)
     assert "dialogImage.removeAttribute('src')" in html
 
 
@@ -1510,8 +1509,9 @@ def _five_real_projects():
     ]
 
 
-def test_focus_excluded_from_all_grid_loops_both_cases(app):
-    # Focus xCall: hero aicom card plus the three other grids = 4 articles.
+def test_slug_pages_drop_grid_index_renders_five(app):
+    # Slug page (focus xCall): grid dropped entirely, dialog JSON empty,
+    # detail block and CTA remain.
     projects = _five_real_projects()
     focus = projects[2]
     html = render_projects(
@@ -1520,22 +1520,18 @@ def test_focus_excluded_from_all_grid_loops_both_cases(app):
         focus_project=focus,
         request_path="/projects/xcall",
     )
-    articles = ARTICLE_RE.findall(html)
-    assert len(articles) == 4
-    hero = next(a for a in articles if 'data-slug="aicom"' in a)
-    assert "md:col-span-2" in hero
-    assert 'data-slug="xcall"' not in html
-    for slug in ("qblog", "porla", "aimerge"):
-        assert f'data-slug="{slug}"' in html
+    assert ARTICLE_RE.findall(html) == []
+    assert _project_data(html) == []
+    for slug in ("aicom", "qblog", "xcall", "porla", "aimerge"):
+        assert f'data-slug="{slug}"' not in html
     assert "<title>xCall — instant random video chat · Ollayor</title>" in html
     assert "A random stranger, an instant video call." in html
     assert "Share the link, skip the setup, talk." in html
     assert 'id="project-dialog-evidence"' in html
-    assert "Recent work" in html
-    assert "3 more projects" in html
+    assert "Recent work" not in html
+    assert "Want the same for your product?" in html
 
-    # Focus aicom (the hero candidate): hero skipped entirely, the four
-    # remaining projects render as normal cards under Recent work.
+    # Slug page (focus aicom, the hero candidate): same, zero cards.
     projects = _five_real_projects()
     focus = projects[0]
     html = render_projects(
@@ -1544,17 +1540,18 @@ def test_focus_excluded_from_all_grid_loops_both_cases(app):
         focus_project=focus,
         request_path="/projects/aicom",
     )
-    articles = ARTICLE_RE.findall(html)
-    assert len(articles) == 4
-    assert all("md:col-span-2" not in a for a in articles)
-    assert 'data-slug="aicom"' not in html
-    for slug in ("qblog", "xcall", "porla", "aimerge"):
-        assert f'data-slug="{slug}"' in html
+    assert ARTICLE_RE.findall(html) == []
+    assert _project_data(html) == []
     assert "<title>aicom — automated commit messages · Ollayor</title>" in html
-    assert "Recent work" in html
-    assert "4 more projects" in html
+    assert "Recent work" not in html
     main = html.split('id="main-content"', 1)[1]
     assert main.count("<h1") == 1
+    assert "Want the same for your product?" in main
+
+    # Index page renders all five cards and five dialog entries.
+    index_html = render_projects(app, _five_real_projects(), essay_count=13)
+    assert len(ARTICLE_RE.findall(index_html)) == 5
+    assert len(_project_data(index_html)) == 5
 
 
 def test_qblog_evidence_unified_index_card_and_focus_block(app):
@@ -1584,9 +1581,7 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
         request_path="/projects/qblog",
         essay_count=13,
     )
-    section = focus_html.split('id="main-content"', 1)[1].split(
-        '<div class="grid grid-cols-1 md:grid-cols-2', 1
-    )[0]
+    section = _focus_section(focus_html)
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
     assert (
@@ -1736,13 +1731,9 @@ def test_focus_slug_page_has_exactly_one_eager_lcp_image(app):
         in eager_imgs[0]
     )
     assert 'loading="eager"' in eager_imgs[0]
-    # The grid hero card image is deferred on slug pages: the focus
-    # figure is the single LCP image.
-    articles = ARTICLE_RE.findall(html)
-    assert len(articles) == 1
-    assert 'data-slug="aicom"' in articles[0]
-    assert 'loading="lazy"' in articles[0]
-    assert "fetchpriority" not in articles[0]
+    # Grid dropped on slug pages: no card images compete with the
+    # focus figure, the single LCP image.
+    assert ARTICLE_RE.findall(html) == []
 
 
 def test_dialog_copy_dedupe_claim_and_evidence(app):
@@ -2018,7 +2009,9 @@ def test_print_reveal_project_details_and_excluded_source(app):
 
 def _focus_section(html):
     main = html.split('id="main-content"', 1)[1]
-    return main.split('<div class="grid grid-cols-1 md:grid-cols-2', 1)[0]
+    # Slug pages drop the grid entirely; the CTA section that always
+    # follows the focus block marks its end.
+    return main.split("Want the same for your product?", 1)[0]
 
 
 def test_focus_claim_sentence_once_and_description_removed_known(app):
@@ -2176,7 +2169,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "xCall",
             "/static/projects/xcall.webp",
-            "One click pairs you with a stranger",
+            "No feeds, no viewers — just the two of you",
             "Solo build — real-time media and UI.",
             "Turn controls and simple moderation.",
         ),
@@ -2197,7 +2190,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "qblog",
             "/static/projects/qblog.webp",
-            "Full-text search across essays",
+            "Project deep-dives next to the essays",
             "Solo project — this entire site.",
             "Publish consistently and keep the page fast.",
         ),
@@ -2653,7 +2646,8 @@ def test_project_data_json_order_count_and_no_data_attrs(app):
     assert "card.dataset" not in html
     assert html.count("dataset.") == 1  # tech-more button only
 
-    # Slug page: dialog array holds only grid-rendered cards (focus out).
+    # Slug page: grid dropped, so the dialog array is empty (JS guards
+    # total==0; prev/next hidden via the total<2 logic).
     focus = projects[2]  # xCall
     slug_html = render_projects(
         app,
@@ -2662,13 +2656,8 @@ def test_project_data_json_order_count_and_no_data_attrs(app):
         request_path="/projects/xcall",
         essay_count=13,
     )
-    slug_entries = _project_data(slug_html)
-    assert len(slug_entries) == 4
-    assert [e["slug"] for e in slug_entries] == [
-        re.search(r'data-slug="([^"]+)"', a).group(1)
-        for a in ARTICLE_RE.findall(slug_html)
-    ]
-    assert all(e["slug"] != "xcall" for e in slug_entries)
+    assert _project_data(slug_html) == []
+    assert ARTICLE_RE.findall(slug_html) == []
 
 
 def _slug_focus_html(app, title, slug, essay_count=13):
@@ -2793,7 +2782,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "xcall": ">xCall, real app (illustrated test feeds)</figcaption>",
+            "xcall": ">Illustration of an xCall connected call (test feeds)</figcaption>",
             "aimerge": ">Terminal: conflict proposed and resolved</figcaption>",
         }
         if slug == "porla":
@@ -3353,8 +3342,8 @@ def test_accent_and_real_alt_per_slug():
         "aicom": "aicom terminal committing feat(greet): add greet function",
         "qblog": "ollayor.uz blog index with numbered essay list",
         "xcall": (
-            "xCall connected call with two illustrated test feeds, You and Friend "
-            "labels, Next and Stop controls"
+            "Illustrated xCall call screen with two participant tiles (test feeds), "
+            "You and Friend labels, Next and Stop controls"
         ),
         "porla": "Porla bot welcome message in Uzbek with Start button",
         "aimerge": "Terminal showing a merge conflict and AI proposal",
@@ -3503,7 +3492,8 @@ def test_aicom_cover_script_lines(app):
     assert '"$ aicom"' not in source
     assert '"diff"' in source
     assert '"→"' in source
-    assert '"aicom — terminal"' in source
+    assert '"aicom — diff to message"' in source
+    assert '"aicom — terminal"' not in source
     assert '"fix(api): guard empty diff before prompting"' in source
     assert '"1 file changed, 3 insertions(+), 1 deletion(-)"' in source
     assert "feat: add JWT authentication" not in source
@@ -3520,7 +3510,10 @@ def test_figure_class_per_slug_and_run_it_order_variant(app):
         "aicom": "mt-8 max-w-2xl",
         "qblog": "mt-8 max-w-2xl sm:translate-x-6",
         "xcall": "mt-8 max-w-xl mx-auto",
-        "porla": "mt-8 max-w-xl mx-auto",
+        "porla": (
+            "mt-8 max-w-xl mx-auto bg-white dark:bg-neutral-900 rounded-2xl p-2 "
+            "ring-1 ring-gray-200 dark:ring-white/10"
+        ),
         "aimerge": breakout,
     }
     for title, slug in KNOWN_SLUGS:
@@ -3750,21 +3743,14 @@ def test_focus_section_heading_order_per_slug(app):
                     section.index(f">{heading_by_section[token]}</h2>")
                 )
         assert token_positions == sorted(token_positions), slug
-        # Headline variety: highlights/run/next are text-xl, others text-2xl.
-        small_headings = (
-            ("Highlights", "What's next")
-            if slug == "aicom"
-            else ("Highlights", "Run it", "What's next")
-        )
-        for small in small_headings:
-            assert (
-                f'<h2 class="font-serif text-xl font-bold mt-8 mb-3">{small}</h2>'
-                in section
-            ), slug
+        # Heading scale unified: every section h2 is text-2xl.
         assert (
             '<h2 class="font-serif text-2xl font-bold mt-8 mb-3">'
             "The problem</h2>" in section
         ), slug
+        for tag in re.findall(r"<h2[^>]*>", section):
+            assert "text-2xl" in tag, slug
+            assert "text-xl" not in tag, slug
         orders.append(tuple(headings))
     # All five heading orders are distinct.
     assert len(set(orders)) == 5
@@ -4040,7 +4026,7 @@ def test_structural_variants_bubbles_steps_quote(app):
     _, section = _slug_focus_html(app, "xCall", "xcall")
     assert section.count('aria-hidden="true">✓</span>') == 3
     for phrase in (
-        "One click pairs you with a stranger",
+        "No feeds, no viewers — just the two of you",
         "Your camera stays off until you allow it",
         "The tab closes and the call ends",
     ):
@@ -4071,7 +4057,7 @@ def test_highlight_variants_per_slug_markers(app):
     for line in (
         "- hand-written messages at 6pm",
         "+ feat: conventional format, every time",
-        "+ approved by you before it lands",
+        "+ from staged diff to done in one command",
         "+ atomic: one command, one commit",
     ):
         assert line in rows, line
@@ -4177,7 +4163,7 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "xcall": "xCall, real app (illustrated test feeds)",
+        "xcall": "Illustration of an xCall connected call (test feeds)",
         "aimerge": "Terminal: conflict proposed and resolved",
     }
     for slug, caption in expected.items():
@@ -4245,7 +4231,7 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
     assert detail["diff_lines"] == [
         "- hand-written messages at 6pm",
         "+ feat: conventional format, every time",
-        "+ approved by you before it lands",
+        "+ from staged diff to done in one command",
         "+ atomic: one command, one commit",
     ]
     assert "run" not in detail["order"]
@@ -4266,7 +4252,7 @@ def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
     xcall = app_module.PROJECT_DETAILS["xcall"]
     assert xcall["highlights_style"] == "checks"
     assert xcall["highlights"] == [
-        "One click pairs you with a stranger",
+        "No feeds, no viewers — just the two of you",
         "Your camera stays off until you allow it",
         "The tab closes and the call ends",
     ]
@@ -4495,10 +4481,145 @@ def test_round24_xcall_highlights_unchanged(app):
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
     assert xcall["highlights"] == [
-        "One click pairs you with a stranger",
+        "No feeds, no viewers — just the two of you",
         "Your camera stays off until you allow it",
         "The tab closes and the call ends",
     ]
     _, section = _slug_focus_html(app, "xCall", "xcall")
     for phrase in xcall["highlights"]:
         assert phrase in section
+
+
+def test_round25_copy_echoes_disjoint_from_process_and_why():
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    assert qblog["highlights"][0] == "Project deep-dives next to the essays"
+    q_others = norm(" ".join([qblog["why"], qblog["problem"], qblog["process"]]))
+    assert norm(qblog["highlights"][0]) not in q_others
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    assert aicom["diff_lines"][2] == "+ from staged diff to done in one command"
+    a_others = norm(" ".join([aicom["why"], aicom["problem"], aicom["process"]]))
+    assert norm(aicom["diff_lines"][2].lstrip("+ ").strip()) not in a_others
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["highlights"][0] == "No feeds, no viewers — just the two of you"
+    x_others = norm(
+        " ".join(
+            [
+                xcall["why"],
+                xcall["problem"],
+                xcall["process"],
+                *xcall["process_steps"],
+            ]
+        )
+    )
+    assert norm(xcall["highlights"][0]) not in x_others
+
+
+def test_round25_xcall_real_caption_alt_and_cover_alt():
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert (
+        xcall["real_caption"] == "Illustration of an xCall connected call (test feeds)"
+    )
+    assert xcall["real_alt"] == (
+        "Illustrated xCall call screen with two participant tiles (test feeds), "
+        "You and Friend labels, Next and Stop controls"
+    )
+    assert (
+        xcall["cover_alt"] == "Call screen with two participant tiles and call controls"
+    )
+
+
+def test_round25_porla_figure_frame_class(app):
+    import app as app_module
+
+    expected = (
+        "mt-8 max-w-xl mx-auto bg-white dark:bg-neutral-900 rounded-2xl p-2 "
+        "ring-1 ring-gray-200 dark:ring-white/10"
+    )
+    assert app_module.PROJECT_DETAILS["porla"]["figure_class"] == expected
+    _, section = _slug_focus_html(app, "porla", "porla")
+    assert f'class="{expected}"' in section
+
+
+def test_round25_motion_cues_css_and_classes(app):
+    html = render_projects(app, [make_project(title="MotionProj")])
+    assert "@media (prefers-reduced-motion: no-preference)" in html
+    assert "@keyframes pu-fade-up" in html
+    assert "@keyframes pu-pulse" in html
+    assert ".diff-line { animation: pu-fade-up .45s ease-out both; }" in html
+    assert ".diff-line:nth-child(2) { animation-delay: 60ms; }" in html
+    assert ".diff-line:nth-child(3) { animation-delay: 120ms; }" in html
+    assert ".diff-line:nth-child(4) { animation-delay: 180ms; }" in html
+    assert ".bubble-in { animation: pu-fade-up .4s ease-out both; }" in html
+    assert ".bubble-in:nth-child(2) { animation-delay: 60ms; }" in html
+    assert ".bubble-in:nth-child(3) { animation-delay: 120ms; }" in html
+    assert ".bubble-in:nth-child(4) { animation-delay: 180ms; }" in html
+    assert ".step-pulse { animation: pu-pulse 2.2s ease-in-out infinite; }" in html
+
+    _, aicom = _slug_focus_html(app, "aicom", "aicom")
+    assert aicom.count("diff-line") == 4
+    _, porla = _slug_focus_html(app, "porla", "porla")
+    assert porla.count("bubble-in") == 3
+    _, xcall = _slug_focus_html(app, "xCall", "xcall")
+    assert xcall.count("step-pulse") == 3
+
+
+def test_round25_slot_constants_centered(app):
+    import app as app_module
+
+    assert app_module.HERO_SLOT_PX == 896
+    assert app_module.CARD_SLOT_PX == 448
+    assert app_module.COVER_DISPLAY_PX == 672
+    with app.test_request_context("/projects"):
+        globals_ = app_module.inject_globals()
+    assert globals_["hero_slot_px"] == 896
+    assert globals_["card_slot_px"] == 448
+    assert globals_["cover_display_px"] == 672
+
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "896px" not in template_source
+    assert "448px" not in template_source
+    assert "672px" not in template_source
+    assert "{{ hero_slot_px }}px" in template_source
+    assert "{{ card_slot_px }}px" in template_source
+    assert "{{ cover_display_px }}px" in template_source
+
+    app_source = (Path(app.root_path) / "app.py").read_text()
+    assert app_source.count("672") == 1
+    assert '.get("real_width", COVER_DISPLAY_PX)' in app_source
+
+
+def test_round25_hunk_fallback_distinct_for_plain_strings(app, monkeypatch):
+    import app as app_module
+
+    original = app_module.PROJECT_DETAILS["aimerge"]
+    monkeypatch.setitem(
+        app_module.PROJECT_DETAILS,
+        "aimerge",
+        {**original, "highlights": ["Plain first row", "Plain second row"]},
+    )
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    headers = re.findall(
+        r'<p class="text-xs text-rose-700 dark:text-rose-300 mb-1">([^<]+)</p>',
+        section,
+    )
+    assert headers == ["@@ proposal 1 @@", "@@ proposal 2 @@"]
+
+
+def test_round25_nav_theme_toggle_contrast(app):
+    html = render_projects(app, [make_project()])
+    toggle = re.search(r'id="theme-toggle"[^>]*class="([^"]+)"', html, re.S)
+    assert toggle is not None
+    assert "text-gray-600" in toggle.group(1)
+    assert "dark:text-gray-400" in toggle.group(1)
+    assert "text-gray-500" not in toggle.group(1)
+    nav_source = (Path(app.root_path) / "templates" / "_nav.html").read_text()
+    assert "text-gray-500" not in nav_source

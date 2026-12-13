@@ -76,9 +76,10 @@ class TestProjectDetail:
         # dialog no longer auto-opens from a data-initial-slug hook.
         assert "data-initial-slug" not in body
         assert re.search(r"<h1[^>]*>\s*aicom\s*</h1>", body, re.S)
-        # Focus renders in the detail block only, never as a grid card.
+        # Focus renders in the detail block only; the grid is dropped
+        # on slug pages, so no card slugs appear at all.
         assert 'data-slug="aicom"' not in body
-        assert 'data-slug="xcall"' in body
+        assert 'data-slug="xcall"' not in body
         # 1024w standard rendition candidate for the local cover
         # (cache-busted through static_versioned, hence ?v=).
         assert "/static/projects/aicom-md.webp?v=" in body

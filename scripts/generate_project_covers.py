@@ -233,7 +233,7 @@ def cover_aicom(w, h, detail="full"):
     img = canvas(w, h, *CANVAS_TINTS["aicom"]).convert("RGBA")
     # Keep the terminal chrome dots/title for series consistency, but the
     # content is a diagram: diff panel -> arrow -> message card.
-    d = panel(img, "aicom — terminal", accent, box, detail=detail)
+    d = panel(img, "aicom — diff to message", accent, box, detail=detail)
     pad = 64 if hero else 72
     inner_x0, inner_x1 = x0 + pad, x1 - pad
     inner_w = inner_x1 - inner_x0
