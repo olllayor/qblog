@@ -1060,7 +1060,7 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "This website — blog, projects, and notes in one place." in html
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
-    outcome_sentence = "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+    outcome_sentence = "One git push publishes an essay — no settings pages to visit."
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
 
@@ -1460,15 +1460,15 @@ def test_dialog_claim_evidence_data_attrs_and_elements(app):
     assert "dialogEvidence.textContent = data.evidence || ''" in html
     assert "dialogEvidence.style.display = data.evidence ? '' : 'none'" in html
     # Dialog image carries the first project's md cover as static src;
-    # its markup alt is the generic default JS overwrites per project.
+    # its markup alt is that project's cover_alt (round41); JS still
+    # overwrites it with cover_alt per project on open.
     dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
     assert dialog_img is not None
     assert 'src="/static/projects/aicom-md.webp?v=' in dialog_img.group(0)
     assert 'loading="lazy"' in dialog_img.group(0)
-    assert 'alt="Project cover"' in dialog_img.group(0)
     assert (
         'alt="Diagram of a staged diff becoming a conventional commit message"'
-        not in dialog_img.group(0)
+        in dialog_img.group(0)
     )
     assert (
         "dialogImage.alt = data.cover_alt || "
@@ -1594,10 +1594,7 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     section = _focus_section(focus_html)
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
-    assert (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
-        in section
-    )
+    assert "One git push publishes an essay — no settings pages to visit." in section
     assert "13 essays published so far" not in section
 
 
@@ -2372,7 +2369,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account.",
+            "One git push publishes an essay — no settings pages to visit.",
         ),
         (
             "xCall",
@@ -2536,7 +2533,7 @@ def test_focus_problem_process_run_outcome_sections(app):
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
     assert (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "One git push publishes an essay — no settings pages to visit."
         in fallback_section
     )
 
@@ -2812,8 +2809,8 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "xcall": ">xCall, real app (test-pattern feeds)</figcaption>",
-            "aimerge": ">Terminal transcript: conflict proposed and resolved</figcaption>",
+            "xcall": ">xCall, real app (blurred stand-in feeds)</figcaption>",
+            "aimerge": ">Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)</figcaption>",
         }
         if slug == "porla":
             # real_caption renders through {{ }} (autoescaped quotes).
@@ -3380,11 +3377,11 @@ def test_accent_and_real_alt_per_slug():
         "aicom": "aicom terminal committing feat(greet): add greet function",
         "qblog": "ollayor.uz blog index with numbered essay list",
         "xcall": (
-            "xCall connected call with two test-pattern feeds, "
+            "xCall connected call with two blurred stand-in feeds, "
             "You and Friend labels, Next and Stop controls"
         ),
         "porla": "Porla bot welcome message in Uzbek with Start button",
-        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt",
+        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; retry omitted, full transcript below",
     }
     expected_cover_alts = {
         "aicom": "Diagram of a staged diff becoming a conventional commit message",
@@ -3802,7 +3799,8 @@ def test_focus_section_heading_order_per_slug(app):
                 )
         assert token_positions == sorted(token_positions), slug
         # Heading scale by kind: problem/process/run/outcome stay
-        # text-2xl; highlights/stack/constraints/next/learnings are text-xl.
+        # text-2xl; highlights/stack/constraints/next/learnings are
+        # text-xl, except round41-promoted porla/aicom highlights.
         assert (
             '<h2 class="font-serif text-2xl font-bold mb-3">The problem</h2>' in section
         ), slug
@@ -3819,6 +3817,8 @@ def test_focus_section_heading_order_per_slug(app):
         }
         for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section):
             expected_scale = scale_by_heading[heading.strip()]
+            if heading.strip() == "Highlights" and slug in ("porla", "aicom"):
+                expected_scale = "text-2xl"
             other_scale = "text-xl" if expected_scale == "text-2xl" else "text-2xl"
             assert expected_scale in tag, (slug, heading, tag)
             assert other_scale not in tag, (slug, heading, tag)
@@ -4240,8 +4240,8 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "xcall": "xCall, real app (test-pattern feeds)",
-        "aimerge": "Terminal transcript: conflict proposed and resolved",
+        "xcall": "xCall, real app (blurred stand-in feeds)",
+        "aimerge": "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)",
     }
     for slug, caption in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["real_caption"] == caption, slug
@@ -4349,7 +4349,7 @@ def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["highlights_style"] == "rows"
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "One git push publishes an essay — no settings pages to visit."
     )
 
 
@@ -4453,7 +4453,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "One git push publishes an essay — no settings pages to visit."
     )
     assert "One deploy ships the whole site" not in qblog["outcome"]
     assert "Mentors check scores" not in porla_detail["outcome"]
@@ -4595,9 +4595,9 @@ def test_round25_xcall_real_caption_alt_and_cover_alt():
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     assert (
@@ -4806,7 +4806,7 @@ def test_round26_qblog_outcome_disjoint_and_aimerge_no_stats(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "One git push publishes an essay — no settings pages to visit."
     )
     outcome = norm(qblog["outcome"])
     assert "fast" not in outcome
@@ -4875,7 +4875,7 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "One git push publishes an essay — no settings pages to visit."
     )
 
 
@@ -5021,11 +5021,12 @@ def test_round33_aimerge_transcript_dims_and_caption(app):
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
-        == "Terminal transcript: conflict proposed and resolved"
+        == "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved</figcaption>" in section
+        ">Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)</figcaption>"
+        in section
     )
 
 
@@ -5051,9 +5052,9 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == ("xCall, real app (test-pattern feeds)")
+    assert xcall["real_caption"] == ("xCall, real app (blurred stand-in feeds)")
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     # Cover figure copy is unchanged by the illustration relabel.
@@ -5061,7 +5062,7 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
         xcall["cover_alt"] == "Call screen with two participant tiles and call controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
 
@@ -5079,12 +5080,12 @@ def test_round33_aimerge_transcript_alt_and_applied_line_ink(app):
         assert real["srcset"].endswith(f" {std_dims[0]}w")
     assert app_module.PROJECT_DETAILS["aimerge"]["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt"
+        "and resolved prompt; retry omitted, full transcript below"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
         'alt="Terminal transcript showing a merge conflict, AI proposal '
-        'applied, and resolved prompt"' in section
+        'applied, and resolved prompt; retry omitted, full transcript below"' in section
     )
     assert "redacted" not in section
     # Pixel readback (round-40 composite crop): INFO: AI suggestion
@@ -5119,7 +5120,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "stayed maintainable while everything around it changed."
     )
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "One git push publishes an essay — no settings pages to visit."
     )
     combined = " ".join(
         [
@@ -5247,13 +5248,13 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     with app.test_request_context("/projects"):
@@ -5266,7 +5267,7 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
         assert real["srcset"].endswith(" 1600w")
 
     # Pixel readback: two distinct high-variance tiles (recognisable
-    # test patterns, not blurred silhouettes), mild grade from raw.
+    # blurred stand-in people), mild grade from raw.
     import statistics
 
     from PIL import Image
@@ -5295,15 +5296,16 @@ def test_round33_aimerge_transcript_disclosure(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved"
+        "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt"
+        "and resolved prompt; retry omitted, full transcript below"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved</figcaption>" in section
+        ">Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)</figcaption>"
+        in section
     )
     assert f'alt="{aimerge["real_alt"]}"' in section
     assert "redacted" not in aimerge["real_caption"]
@@ -5489,9 +5491,9 @@ def test_round30_cta_body_per_slug_and_index_default(app):
 
     expected_bodies = {
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
-        "qblog": "I build publishing sites where the essay is the whole page.",
+        "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "I build real-time web apps that connect people in the browser.",
-        "porla": "I build bot-powered courses for teachers who live on Telegram.",
+        "porla": "Courses that live in the chat your students already open every morning.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5562,13 +5564,13 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
     # Caption/alt disclosure unchanged by the harder grade.
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     with app.test_request_context("/projects"):
@@ -5646,7 +5648,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         assert std_dims[0] == 1200, std_dims
         assert image_dims("/static/projects/aimerge-real-sm.webp")[0] == 672
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved"
+        "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
     )
 
 
@@ -5699,7 +5701,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
         return " ".join(str(text).lower().strip().split())
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
-    new_outcome = "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+    new_outcome = "One git push publishes an essay — no settings pages to visit."
     assert qblog["outcome"] == new_outcome
     # Old outcome phrases gone from app.py entirely (no substitution path
     # in the template reintroduces them; tile keeps the {essays} count).
@@ -5771,13 +5773,13 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     with app.test_request_context("/projects"):
@@ -5789,10 +5791,8 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
         assert " 672w, " in real["srcset"]
         assert real["srcset"].endswith(" 1600w")
 
-    # Pixel readback: two distinct recognisable test patterns. Left
-    # tile (rgbtestsrc): horizontal red/green/blue bands. Right tile
-    # (smptebars): vertical colour bars. Sampled points sit inside
-    # each band/bar, clear of labels and tile edges.
+    # Pixel readback: two distinct blurred stand-in people (round41).
+    # Sampled points sit inside each head/shirt, clear of labels.
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
@@ -5804,19 +5804,26 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
-    # Left bands: red dominant on top, green middle, blue bottom.
-    top_px = img.getpixel((379, 195))
-    mid_px = img.getpixel((379, 395))
-    bot_px = img.getpixel((379, 595))
-    assert top_px[0] > top_px[1] + 10 and top_px[0] > top_px[2] + 10, top_px
-    assert mid_px[1] > mid_px[0] + 10 and mid_px[1] > mid_px[2] + 10, mid_px
-    assert bot_px[2] > bot_px[0] + 10 and bot_px[2] > bot_px[1] + 10, bot_px
-    # Right bars: red, magenta, green, cyan left to right.
-    bar_px = [img.getpixel((x, 245)) for x in (929, 999, 1079, 1179)]
-    assert bar_px[0][0] > bar_px[0][1] + 10, bar_px[0]
-    assert bar_px[1][0] > 60 and bar_px[1][2] > 60, bar_px[1]
-    assert bar_px[2][1] > bar_px[2][0] + 10, bar_px[2]
-    assert bar_px[3][1] > 70 and bar_px[3][2] > 70, bar_px[3]
+    # Round41 blurred stand-in feeds: skin-tone heads (R>G>B), teal
+    # shirt left (G dominant), navy shirt right (B dominant), muted
+    # warm-gray backgrounds (channels close), red Stop pill present.
+    you_head = img.getpixel((430, 400))
+    friend_head = img.getpixel((1210, 400))
+    for head in (you_head, friend_head):
+        assert head[0] > head[1] > head[2], head
+        assert head[0] - head[2] > 25, head
+    you_shirt = img.getpixel((430, 700))
+    friend_shirt = img.getpixel((1210, 700))
+    assert you_shirt[1] > you_shirt[2] and you_shirt[1] > you_shirt[0] + 20, you_shirt
+    assert (
+        friend_shirt[2] > friend_shirt[1] + 10
+        and friend_shirt[2] > friend_shirt[0] + 10
+    ), friend_shirt
+    for bg_xy in ((158, 200), (1458, 200)):
+        bg = img.getpixel(bg_xy)
+        assert max(bg) - min(bg) <= 25, bg
+    stop_px = img.getpixel((980, 855))
+    assert stop_px[0] > stop_px[1] + 40, stop_px
     sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
@@ -5832,11 +5839,11 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved"
+        "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt"
+        "and resolved prompt; retry omitted, full transcript below"
     )
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
@@ -5893,7 +5900,7 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["cta_body"] == (
-        "I build publishing sites where the essay is the whole page."
+        "Publishing sites where the essay is the whole page — nothing else competes for attention."
     )
     combined = " ".join(
         [
@@ -6036,8 +6043,11 @@ def test_round33_highlights_heading_text_xl_problem_and_outcome_text_2xl(app):
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        assert "text-xl" in tags["Highlights"], (slug, tags["Highlights"])
-        assert "text-2xl" not in tags["Highlights"], (slug, tags["Highlights"])
+        # Round41: porla (highlights first) and aicom (diff style) promoted.
+        _hl_cls = "text-2xl" if slug in ("porla", "aicom") else "text-xl"
+        _hl_other = "text-xl" if _hl_cls == "text-2xl" else "text-2xl"
+        assert _hl_cls in tags["Highlights"], (slug, tags["Highlights"])
+        assert _hl_other not in tags["Highlights"], (slug, tags["Highlights"])
         assert "text-2xl" in tags["The problem"], (slug, tags["The problem"])
         assert "text-xl" not in tags["The problem"], (slug, tags["The problem"])
         assert "text-2xl" in tags["Outcome"], (slug, tags["Outcome"])
@@ -6052,10 +6062,9 @@ def test_round33_dialog_static_alt_is_first_project_cover_alt(app):
     assert dialog_img is not None
     alt = re.search(r'alt="([^"]*)"', dialog_img.group(0), re.S)
     assert alt is not None
-    # Static markup alt stays the neutral literal even when aicom is
-    # first; JS overwrites it with cover_alt per project on open.
-    assert alt.group(1) == "Project cover"
-    assert alt.group(1) != app_module.PROJECT_DETAILS["aicom"]["cover_alt"]
+    # Round41: static markup alt is the first project's cover_alt
+    # (aicom here); JS still overwrites it with cover_alt per project.
+    assert alt.group(1) == app_module.PROJECT_DETAILS["aicom"]["cover_alt"]
     assert (
         "dialogImage.alt = data.cover_alt || "
         "(data.title ? data.title + ' project cover' : '');" in html
@@ -6199,9 +6208,9 @@ def test_round34_xcall_recaptured_patterns_no_digits(app):
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
     # Caption/alt disclosure unchanged by the recapture.
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     with app.test_request_context("/projects"):
@@ -6219,21 +6228,27 @@ def test_round34_xcall_recaptured_patterns_no_digits(app):
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
     assert img.size == (1600, 900)
-    # Left tile: rgbtestsrc horizontal bands (red/green/blue dominant
-    # top to bottom). Right tile: smptebars vertical bars (red,
-    # magenta, green, cyan). Both patterns recognisable and distinct;
-    # neither feed carries legible digits (no testsrc frame counter).
-    top_px = img.getpixel((379, 195))
-    mid_px = img.getpixel((379, 395))
-    bot_px = img.getpixel((379, 595))
-    assert top_px[0] > top_px[1] + 10 and top_px[0] > top_px[2] + 10, top_px
-    assert mid_px[1] > mid_px[0] + 10 and mid_px[1] > mid_px[2] + 10, mid_px
-    assert bot_px[2] > bot_px[0] + 10 and bot_px[2] > bot_px[1] + 10, bot_px
-    bar_px = [img.getpixel((x, 245)) for x in (929, 999, 1079, 1179)]
-    assert bar_px[0][0] > bar_px[0][1] + 10, bar_px[0]
-    assert bar_px[1][0] > 60 and bar_px[1][2] > 60, bar_px[1]
-    assert bar_px[2][1] > bar_px[2][0] + 10, bar_px[2]
-    assert bar_px[3][1] > 70 and bar_px[3][2] > 70, bar_px[3]
+    # Round41 blurred stand-in feeds: skin-tone heads (R>G>B), teal
+    # shirt left (G dominant), navy shirt right (B dominant), muted
+    # warm-gray backgrounds (channels close), red Stop pill present.
+    # No letters/digits in either feed (silhouettes only).
+    you_head = img.getpixel((430, 400))
+    friend_head = img.getpixel((1210, 400))
+    for head in (you_head, friend_head):
+        assert head[0] > head[1] > head[2], head
+        assert head[0] - head[2] > 25, head
+    you_shirt = img.getpixel((430, 700))
+    friend_shirt = img.getpixel((1210, 700))
+    assert you_shirt[1] > you_shirt[2] and you_shirt[1] > you_shirt[0] + 20, you_shirt
+    assert (
+        friend_shirt[2] > friend_shirt[1] + 10
+        and friend_shirt[2] > friend_shirt[0] + 10
+    ), friend_shirt
+    for bg_xy in ((158, 200), (1458, 200)):
+        bg = img.getpixel(bg_xy)
+        assert max(bg) - min(bg) <= 25, bg
+    stop_px = img.getpixel((980, 855))
+    assert stop_px[0] > stop_px[1] + 40, stop_px
 
 
 def test_round35_cta_headings_bodies_and_closings_per_slug(app):
@@ -6247,7 +6262,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "qblog": (
             "Essays first, platform second.",
-            "I build publishing sites where the essay is the whole page.",
+            "Publishing sites where the essay is the whole page — nothing else competes for attention.",
             "New essays land here first.",
         ),
         "xcall": (
@@ -6257,7 +6272,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "I build bot-powered courses for teachers who live on Telegram.",
+            "Courses that live in the chat your students already open every morning.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6330,13 +6345,17 @@ def test_round35_dialog_static_alt_literal_and_js_overwrite(app):
     import app as app_module
 
     template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    assert 'alt="Project cover"' in template_source
+    assert 'alt="{{ _dlg_alt }}"' in template_source
+    assert "_dlg_alt" in template_source
     assert "_first_detail" not in template_source
     html = render_projects(app, _five_real_projects())
     dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
     assert dialog_img is not None
-    assert 'alt="Project cover"' in dialog_img.group(0)
-    assert app_module.PROJECT_DETAILS["aicom"]["cover_alt"] not in dialog_img.group(0)
+    # Round41: static alt is the first (aicom) project's cover_alt.
+    assert (
+        f'alt="{app_module.PROJECT_DETAILS["aicom"]["cover_alt"]}"'
+        in dialog_img.group(0)
+    )
     assert 'src="/static/projects/aicom-md.webp?v=' in dialog_img.group(0)
     # JS still overwrites the static alt with cover_alt per project.
     assert (
@@ -6354,9 +6373,9 @@ def test_round36_cta_bodies_off_frame(app):
 
     expected = {
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
-        "qblog": "I build publishing sites where the essay is the whole page.",
+        "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "I build real-time web apps that connect people in the browser.",
-        "porla": "I build bot-powered courses for teachers who live on Telegram.",
+        "porla": "Courses that live in the chat your students already open every morning.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6364,8 +6383,9 @@ def test_round36_cta_bodies_off_frame(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
     prefixes = [" ".join(body.lower().split()[:3]) for body in bodies]
     assert len(set(prefixes)) == len(prefixes) == 5
-    # Round40: xcall body now also starts "I build", leaving 2 of 5 off-frame phrasings.
-    assert sum(not b.startswith("I build") for b in bodies) == 2
+    # Round41: qblog/porla bodies also dropped the "I build" framing,
+    # leaving 4 of 5 off-frame phrasings (only xcall starts that way).
+    assert sum(not b.startswith("I build") for b in bodies) == 4
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
         assert expected[slug] in html, slug
@@ -6482,13 +6502,13 @@ def test_round36_xcall_caption_alt_align(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
     assert "abstract" not in xcall["real_caption"]
     assert "abstract" not in xcall["real_alt"]
@@ -6502,9 +6522,9 @@ def test_round37_xcall_harder_grade_muted_distinct(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     with app.test_request_context("/projects"):
@@ -6528,23 +6548,26 @@ def test_round37_xcall_harder_grade_muted_distinct(app):
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
-    # Round39 harder grade (saturation x0.6, brightness x0.92 relative
-    # on the round37 graded file): mean saturation drops further,
-    # while dominant-channel gaps stay clearly distinct but muted.
-    sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
-    sats = [
-        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
-        for r, g, b in sampled
-    ]
-    assert statistics.mean(sats) < 0.65
-    for coord, dominant in (
-        ((379, 195), 0),
-        ((379, 395), 1),
-        ((379, 595), 2),
-    ):
-        px = img.getpixel(coord)
-        others = [px[i] for i in range(3) if i != dominant]
-        assert 10 < px[dominant] - max(others) < 40, (coord, px)
+    # Round41 blurred stand-in feeds: skin-tone heads (R>G>B), teal
+    # shirt left (G dominant), navy shirt right (B dominant), muted
+    # warm-gray backgrounds (channels close), red Stop pill present.
+    you_head = img.getpixel((430, 400))
+    friend_head = img.getpixel((1210, 400))
+    for head in (you_head, friend_head):
+        assert head[0] > head[1] > head[2], head
+        assert head[0] - head[2] > 25, head
+    you_shirt = img.getpixel((430, 700))
+    friend_shirt = img.getpixel((1210, 700))
+    assert you_shirt[1] > you_shirt[2] and you_shirt[1] > you_shirt[0] + 20, you_shirt
+    assert (
+        friend_shirt[2] > friend_shirt[1] + 10
+        and friend_shirt[2] > friend_shirt[0] + 10
+    ), friend_shirt
+    for bg_xy in ((158, 200), (1458, 200)):
+        bg = img.getpixel(bg_xy)
+        assert max(bg) - min(bg) <= 25, bg
+    stop_px = img.getpixel((980, 855))
+    assert stop_px[0] > stop_px[1] + 40, stop_px
 
 
 def test_round37_aimerge_core_crop_first_last_lines(app):
@@ -6554,11 +6577,11 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved"
+        "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt"
+        "and resolved prompt; retry omitted, full transcript below"
     )
     # Full transcript text in the details block is unchanged.
     assert aimerge["transcript"][10] == ">>> Processing example.txt"
@@ -6613,7 +6636,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build bot-powered courses for teachers who live on Telegram."
+        "Courses that live in the chat your students already open every morning."
     )
     assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
 
@@ -6708,11 +6731,10 @@ def test_round38_qblog_outcome_and_cta_copy_counts(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop "
-        "— no app, no account."
+        "One git push publishes an essay — no settings pages to visit."
     )
     assert qblog["cta_body"] == (
-        "I build publishing sites where the essay is the whole page."
+        "Publishing sites where the essay is the whole page — nothing else competes for attention."
     )
     combined = " ".join([qblog["outcome"], qblog["constraints"], qblog["cta_body"]])
     assert combined.count("CMS") <= 2
@@ -6913,14 +6935,14 @@ def test_round39_xcall_grade_more_muted_distinct_at_448(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    # Caption/alt unchanged by the harder grade.
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    # Caption/alt (round41 blurred stand-in feeds).
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     root = Path(app.root_path) / "static" / "projects"
@@ -6939,59 +6961,34 @@ def test_round39_xcall_grade_more_muted_distinct_at_448(app):
 
     img = Image.open(root / "xcall-real.webp").convert("RGB")
     assert img.size == (1600, 900)
-    # Saturation x0.6 / brightness x0.92 relative to the round37 file:
-    # mean saturation drops from the measured 0.459 to about 0.35,
-    # while left bands and right bars keep a dominant channel.
+    # Round41: grade is sat x0.85 / bright x0.95 from the raw crop
+    # (not compounded). Blurred stand-in people replace the patterns.
     sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
     ]
     assert statistics.mean(sats) < 0.45
-    for coord, dominant in (
-        ((379, 195), 0),
-        ((379, 395), 1),
-        ((379, 595), 2),
-    ):
-        px = img.getpixel(coord)
-        others = [px[i] for i in range(3) if i != dominant]
-        assert 10 < px[dominant] - max(others) < 40, (coord, px)
-    bar_red = img.getpixel((929, 245))
-    bar_green = img.getpixel((1079, 245))
-    bar_cyan = img.getpixel((1179, 245))
-    assert bar_red[0] > bar_red[1] + 10, bar_red
-    assert bar_green[1] > bar_green[0] + 10, bar_green
-    assert bar_cyan[1] > bar_cyan[0] + 10 and bar_cyan[2] > bar_cyan[0] + 10, bar_cyan
-    left = img.crop((239, 175, 739, 655))
-    right = img.crop((859, 175, 1359, 655))
-    for tile in (left, right):
-        assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
+    # Round41 blurred stand-in feeds: skin-tone heads (R>G>B), teal
+    # shirt left (G dominant), navy shirt right (B dominant), muted
+    # warm-gray backgrounds (channels close), red Stop pill present.
+    you_head = img.getpixel((430, 400))
+    friend_head = img.getpixel((1210, 400))
+    for head in (you_head, friend_head):
+        assert head[0] > head[1] > head[2], head
+        assert head[0] - head[2] > 25, head
+    you_shirt = img.getpixel((430, 700))
+    friend_shirt = img.getpixel((1210, 700))
+    assert you_shirt[1] > you_shirt[2] and you_shirt[1] > you_shirt[0] + 20, you_shirt
     assert (
-        abs(
-            statistics.mean(list(left.convert("L").getdata())) / 255
-            - statistics.mean(list(right.convert("L").getdata())) / 255
-        )
-        > 0.05
-    )
-
-    # Readback at the 448px display width: bands vs bars stay distinct
-    # and muted (visual legibility of You/Friend + Next/Stop is checked
-    # against the rendered file, not asserted from pixels here).
-    disp = img.resize((448, round(img.height * 448 / img.width)), Image.LANCZOS)
-    assert disp.size == (448, 252)
-    disp_sats = [
-        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
-        for r, g, b in disp.getdata()
-    ]
-    assert statistics.mean(disp_sats[::13]) < 0.45
-    scale = 448 / img.width
-    for coord, dominant in (
-        ((round(379 * scale), round(195 * scale)), 0),
-        ((round(379 * scale), round(395 * scale)), 1),
-        ((round(379 * scale), round(595 * scale)), 2),
-    ):
-        px = disp.getpixel(coord)
-        assert px[dominant] == max(px), (coord, px)
+        friend_shirt[2] > friend_shirt[1] + 10
+        and friend_shirt[2] > friend_shirt[0] + 10
+    ), friend_shirt
+    for bg_xy in ((158, 200), (1458, 200)):
+        bg = img.getpixel(bg_xy)
+        assert max(bg) - min(bg) <= 25, bg
+    stop_px = img.getpixel((980, 855))
+    assert stop_px[0] > stop_px[1] + 40, stop_px
 
 
 def test_round39_aicom_diff_line2_fix_api_disjoint(app):
@@ -7038,10 +7035,9 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     }
     for slug, style in expected_styles.items():
         assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
-    # qblog outcome copy is untouched by this round.
+    # qblog outcome copy (round41 wording).
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop "
-        "— no app, no account."
+        "One git push publishes an essay — no settings pages to visit."
     )
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -7077,7 +7073,11 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     # pattern (xcall outcome itself is a quote, so the wash is CTA-only).
     xcall_html, _ = _slug_focus_html(app, titles["xcall"], "xcall")
     cta = _cta_segment(xcall_html)
-    assert 'class="p-6 rounded-2xl"' in cta
+    # Round41: band is a flex row (text left, button right).
+    assert (
+        'class="p-6 rounded-2xl flex flex-col sm:flex-row '
+        'items-start sm:items-center gap-6"' in cta
+    )
     assert "border-top: 3px solid #2dd4bf" in cta
     assert "color-mix(in srgb, #2dd4bf 8%, transparent)" in cta
     assert button_class in cta
@@ -7185,19 +7185,20 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
 
     root = Path(app.root_path) / "static" / "projects"
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    # Caption/alt unchanged by the padded crop.
-    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    # Caption/alt (round41 blurred stand-in feeds).
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two blurred stand-in feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
-        aimerge["real_caption"] == "Terminal transcript: conflict proposed and resolved"
+        aimerge["real_caption"]
+        == "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal "
-        "applied, and resolved prompt"
+        "applied, and resolved prompt; retry omitted, full transcript below"
     )
 
     with app.test_request_context("/projects"):
@@ -7220,28 +7221,35 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
 
     from PIL import Image
 
-    # XCall: #0a0a0a letterbox frame around the centered capture;
-    # tiles no longer fill the frame edge-to-edge, patterns stay muted
-    # and distinct inside the tile area (+179,+95 offset).
+    # XCall: #0a0a0a letterbox bars at the sides of the centered
+    # capture (round41 crop fills height, 20px bars each side).
     img = Image.open(root / "xcall-real.webp").convert("RGB")
     assert img.size == (1600, 900)
-    for xy in ((5, 5), (1594, 5), (5, 894), (1594, 894), (100, 450), (800, 40)):
+    for xy in ((5, 5), (1594, 5), (5, 894), (1594, 894), (10, 450), (1590, 450)):
         px = img.getpixel(xy)
         assert all(abs(channel - 10) <= 2 for channel in px), (xy, px)
-    for coord, dominant in (
-        ((379, 195), 0),
-        ((379, 395), 1),
-        ((379, 595), 2),
-    ):
-        px = img.getpixel(coord)
-        others = [px[i] for i in range(3) if i != dominant]
-        assert 10 < px[dominant] - max(others) < 40, (coord, px)
-    bar_red = img.getpixel((929, 245))
-    bar_green = img.getpixel((1079, 245))
-    assert bar_red[0] > bar_red[1] + 10, bar_red
-    assert bar_green[1] > bar_green[0] + 10, bar_green
+    # Round41 blurred stand-in feeds: skin-tone heads (R>G>B), teal
+    # shirt left (G dominant), navy shirt right (B dominant), muted
+    # warm-gray backgrounds (channels close), red Stop pill present.
+    you_head = img.getpixel((430, 400))
+    friend_head = img.getpixel((1210, 400))
+    for head in (you_head, friend_head):
+        assert head[0] > head[1] > head[2], head
+        assert head[0] - head[2] > 25, head
+    you_shirt = img.getpixel((430, 700))
+    friend_shirt = img.getpixel((1210, 700))
+    assert you_shirt[1] > you_shirt[2] and you_shirt[1] > you_shirt[0] + 20, you_shirt
+    assert (
+        friend_shirt[2] > friend_shirt[1] + 10
+        and friend_shirt[2] > friend_shirt[0] + 10
+    ), friend_shirt
+    for bg_xy in ((158, 200), (1458, 200)):
+        bg = img.getpixel(bg_xy)
+        assert max(bg) - min(bg) <= 25, bg
+    stop_px = img.getpixel((980, 855))
+    assert stop_px[0] > stop_px[1] + 40, stop_px
     _, xsection = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test-pattern feeds)</figcaption>" in xsection
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in xsection
     assert f'alt="{xcall["real_alt"]}"' in xsection
 
     # Aimerge: ERROR cell composited out; both Apply prompts remain,
@@ -7251,7 +7259,8 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     _, asection = _slug_focus_html(app, "aimerge", "aimerge")
     assert "\n".join(aimerge["transcript"]) in unescape(asection)
     assert (
-        ">Terminal transcript: conflict proposed and resolved</figcaption>" in asection
+        ">Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)</figcaption>"
+        in asection
     )
     assert f'alt="{aimerge["real_alt"]}"' in asection
 
@@ -7342,3 +7351,325 @@ def test_round40_copy_motion_cta_contrast_heading_and_dialog_guard(app):
         'class="font-serif italic text-3xl md:text-4xl font-bold tracking-tight"'
         in qcta
     )
+
+
+def test_round41_xcall_blurred_people_caption_alt_and_variants(app):
+    import statistics
+
+    from PIL import Image
+
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two blurred stand-in feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in section
+    assert f'alt="{xcall["real_alt"]}"' in section
+    assert "test-pattern" not in section
+
+    root = Path(app.root_path) / "static" / "projects"
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 378)
+        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 504)
+        assert image_dims("/static/projects/xcall-real-xs.webp") == (360, 203)
+        real = app.jinja_env.filters["real_image"]("xcall")
+        assert (real["width"], real["height"]) == (1600, 900)
+        assert real["sizes"] == "(max-width: 767px) 100vw, 448px"
+        assert real["srcset"].endswith(" 1600w")
+
+    img = Image.open(root / "xcall-real.webp").convert("RGB")
+    assert img.size == (1600, 900)
+    # Letterbox frame stays #0a0a0a in the side bars.
+    for xy in ((5, 5), (1594, 5), (5, 894), (1594, 894)):
+        px = img.getpixel(xy)
+        assert all(abs(channel - 10) <= 2 for channel in px), (xy, px)
+    # Two blurred people-shaped figures: skin-tone heads, teal vs navy
+    # shirts underneath, muted warm-gray backgrounds either side.
+    you_head = img.getpixel((430, 400))
+    friend_head = img.getpixel((1210, 400))
+    for head in (you_head, friend_head):
+        assert head[0] > head[1] > head[2], head
+        assert head[0] - head[2] > 25, head
+    assert you_head != friend_head
+    you_shirt = img.getpixel((430, 700))
+    friend_shirt = img.getpixel((1210, 700))
+    assert you_shirt[1] > you_shirt[2] and you_shirt[1] > you_shirt[0] + 20, you_shirt
+    assert (
+        friend_shirt[2] > friend_shirt[1] + 10
+        and friend_shirt[2] > friend_shirt[0] + 10
+    ), friend_shirt
+    for bg_xy in ((158, 200), (1458, 200)):
+        bg = img.getpixel(bg_xy)
+        assert max(bg) - min(bg) <= 25, bg
+    stop_px = img.getpixel((980, 855))
+    assert stop_px[0] > stop_px[1] + 40, stop_px
+    left = img.crop((30, 10, 790, 760))
+    right = img.crop((810, 10, 1570, 760))
+    for tile in (left, right):
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
+    assert (
+        abs(
+            statistics.mean(list(left.convert("L").getdata())) / 255
+            - statistics.mean(list(right.convert("L").getdata())) / 255
+        )
+        > 0.04
+    )
+    sampled = list(img.crop((30, 10, 1570, 760)).getdata())[::37]
+    sats = [
+        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
+        for r, g, b in sampled
+    ]
+    assert statistics.mean(sats) < 0.45
+
+    # Readback at display widths: heads stay skin-dominant at 448px,
+    # and the xs variant keeps the two heads distinct.
+    disp = img.resize((448, 252), Image.LANCZOS)
+    for coord in (
+        (round(430 * 448 / 1600), round(400 * 252 / 900)),
+        (round(1210 * 448 / 1600), round(400 * 252 / 900)),
+    ):
+        px = disp.getpixel(coord)
+        assert px[0] > px[1] > px[2], (coord, px)
+    xs = Image.open(root / "xcall-real-xs.webp").convert("RGB")
+    assert xs.size == (360, 203)
+    xs_head = xs.getpixel((97, 90))
+    assert xs_head[0] > xs_head[1] > xs_head[2], xs_head
+
+
+def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["real_caption"] == (
+        "Terminal transcript: conflict proposed and resolved "
+        "(retry omitted; full transcript below)"
+    )
+    assert aimerge["real_alt"] == (
+        "Terminal transcript showing a merge conflict, AI proposal "
+        "applied, and resolved prompt; retry omitted, full transcript below"
+    )
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert (
+        ">Terminal transcript: conflict proposed and resolved "
+        "(retry omitted; full transcript below)</figcaption>" in section
+    )
+    assert f'alt="{aimerge["real_alt"]}"' in section
+    # Full transcript below still renders verbatim, retry line included.
+    assert "ERROR: Please enter 'y' or 'n'." in unescape(section)
+    with app.test_request_context("/projects"):
+        assert app.jinja_env.filters["image_dims"](
+            "/static/projects/aimerge-real.webp"
+        ) == (1200, 846)
+
+
+def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
+    import app as app_module
+
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    assert (
+        qblog["outcome"]
+        == "One git push publishes an essay — no settings pages to visit."
+    )
+    assert qblog["cta_body"] == (
+        "Publishing sites where the essay is the whole page "
+        "— nothing else competes for attention."
+    )
+    porla = app_module.PROJECT_DETAILS["porla"]
+    assert porla["cta_body"] == (
+        "Courses that live in the chat your students already open every morning."
+    )
+
+    def assert_disjoint(text, sources):
+        body = _norm(text)
+        for source in sources:
+            assert body not in _norm(source), source
+            assert _norm(source) not in body, source
+            for sentence in re.split(r"(?<=[.!?])\s+", source):
+                if sentence.strip():
+                    assert _norm(sentence) not in body, sentence
+                    assert body not in _norm(sentence), sentence
+
+    assert_disjoint(qblog["cta_body"], [qblog["cta"], qblog["why"], qblog["outcome"]])
+    assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
+    tile_texts = [f"{s['value']} {s['label']}" for s in qblog.get("stats", [])]
+    assert_disjoint(
+        qblog["outcome"],
+        [qblog["problem"], qblog["process"], *qblog["highlights"], *tile_texts],
+    )
+
+    # "Tashkent" is gone from app.py and every template.
+    root = Path(app.root_path)
+    assert "Tashkent" not in (root / "app.py").read_text()
+    for tpl in (root / "templates").rglob("*.html"):
+        assert "Tashkent" not in tpl.read_text(), tpl
+
+    _, qsection = _slug_focus_html(app, "qblog", "qblog")
+    assert qblog["outcome"] in qsection
+    assert "Tashkent" not in qsection
+    qhtml, _ = _slug_focus_html(app, "qblog", "qblog")
+    assert qblog["cta_body"] in _cta_segment(qhtml)
+
+
+def _cta_order(segment, heading, body, button):
+    assert segment.index(heading) < segment.index(body) < segment.index(button)
+
+
+def test_round41_cta_structure_per_style(app):
+    import app as app_module
+
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, style in {
+        "aicom": "terminal",
+        "qblog": "quote",
+        "xcall": "band",
+        "porla": "bubble",
+        "aimerge": "plain",
+    }.items():
+        assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
+
+    # aicom terminal: heading, then button row, then body.
+    aicom_html, _ = _slug_focus_html(app, titles["aicom"], "aicom")
+    cta = _cta_segment(aicom_html)
+    d = app_module.PROJECT_DETAILS["aicom"]
+    # Terminal order is heading < button < body (button above body).
+    assert (
+        cta.index(d["cta"])
+        < cta.index(d["cta_button"]["label"])
+        < cta.index(d["cta_body"])
+    )
+    assert 'class="mt-6 flex flex-wrap items-center gap-3"' in cta
+    assert 'class="bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left"' in cta
+
+    # qblog quote: centered heading, body, button stacked.
+    qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
+    cta = _cta_segment(qblog_html)
+    d = app_module.PROJECT_DETAILS["qblog"]
+    _cta_order(cta, d["cta"], d["cta_body"], d["cta_button"]["label"])
+    assert '<div class="text-center">' in cta
+    assert "max-w-md mx-auto" in cta
+
+    # xcall band: flex row, text left, button right (sm:ml-auto shrink-0).
+    xcall_html, _ = _slug_focus_html(app, titles["xcall"], "xcall")
+    cta = _cta_segment(xcall_html)
+    d = app_module.PROJECT_DETAILS["xcall"]
+    _cta_order(cta, d["cta"], d["cta_body"], d["cta_button"]["label"])
+    assert (
+        'class="p-6 rounded-2xl flex flex-col sm:flex-row '
+        'items-start sm:items-center gap-6"' in cta
+    )
+    anchor = re.search(r"<a\b([^>]*)>", cta)
+    assert anchor is not None
+    assert "sm:ml-auto" in anchor.group(1)
+    assert "shrink-0" in anchor.group(1)
+
+    # porla bubble: heading+body inside the sky bubble, button below
+    # and outside it (bubble closes before the button).
+    porla_html, _ = _slug_focus_html(app, titles["porla"], "porla")
+    cta = _cta_segment(porla_html)
+    d = app_module.PROJECT_DETAILS["porla"]
+    _cta_order(cta, d["cta"], d["cta_body"], d["cta_button"]["label"])
+    assert (
+        'class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto"'
+        in cta
+    )
+    between = cta[cta.index(d["cta_body"]) : cta.index(d["cta_button"]["label"])]
+    assert "</div>" in between
+    assert "sm:ml-auto" not in cta
+
+    # aimerge plain: stacked heading, body, button; no wrapper chrome.
+    aimerge_html, _ = _slug_focus_html(app, titles["aimerge"], "aimerge")
+    cta = _cta_segment(aimerge_html)
+    d = app_module.PROJECT_DETAILS["aimerge"]
+    _cta_order(cta, d["cta"], d["cta_body"], d["cta_button"]["label"])
+    assert "flex-col" not in cta
+    assert "bg-sky-100" not in cta
+    assert "border-top: 3px solid" not in cta
+
+    # Index and unknown focus: plain existing markup, generic order.
+    for html in (
+        render_projects(app, _five_real_projects(), essay_count=13),
+        render_projects(
+            app,
+            [
+                make_project(
+                    title="unknowntool",
+                    description="DB description.",
+                    image_url=None,
+                    technologies=["Python"],
+                )
+            ],
+            focus_project=make_project(
+                title="unknowntool",
+                description="DB description.",
+                image_url=None,
+                technologies=["Python"],
+            ),
+            request_path="/projects/unknowntool",
+        ),
+    ):
+        cta = _cta_segment(html)
+        _cta_order(
+            cta,
+            "Want the same for your product?",
+            "I take on freelance builds — web apps, bots, and developer tools.",
+            "Let's talk",
+        )
+        assert "flex-col" not in cta
+        assert "bg-sky-100" not in cta
+        assert '<div class="text-center">' not in cta
+
+
+def test_round41_highlights_promotion_per_slug(app):
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        tags = {
+            heading.strip(): tag
+            for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
+        }
+        # porla: highlights first in order. aicom: diff style. Both
+        # promoted; xcall/qblog/aimerge keep text-xl. Merged h3s none.
+        expected = "text-2xl" if slug in ("porla", "aicom") else "text-xl"
+        other = "text-xl" if expected == "text-2xl" else "text-2xl"
+        assert expected in tags["Highlights"], (slug, tags["Highlights"])
+        assert other not in tags["Highlights"], (slug, tags["Highlights"])
+        assert not re.search(r"<h3[^>]*>\s*Highlights", section), slug
+
+
+def test_round41_dialog_static_alt_from_first_cover(app):
+    import app as app_module
+
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "_dlg_alt" in source
+    assert 'alt="{{ _dlg_alt }}"' in source
+    assert "_dlg_dims[0] > 0" in source
+
+    # Index: first project is aicom, dialog alt is its cover_alt exact,
+    # and the derived 1024x640 static dims stay.
+    html = render_projects(app, _five_real_projects())
+    dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
+    assert dialog_img is not None
+    assert (
+        f'alt="{app_module.PROJECT_DETAILS["aicom"]["cover_alt"]}"'
+        in dialog_img.group(0)
+    )
+    assert 'width="1024"' in dialog_img.group(0)
+    assert 'height="640"' in dialog_img.group(0)
+
+    # First project without a detail entry: fallback literal.
+    external = render_projects(
+        app,
+        [make_project(title="ExtFirst", image_url="https://example.com/a.png")],
+    )
+    ext_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', external, re.S)
+    assert ext_img is not None
+    assert 'alt="Project cover"' in ext_img.group(0)
+
+    # Slug pages render no dialog at all.
+    slug_html, _ = _slug_focus_html(app, "aicom", "aicom")
+    assert "project-dialog-image" not in slug_html

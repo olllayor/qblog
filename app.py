@@ -214,7 +214,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account.",
+        "outcome": "One git push publishes an essay — no settings pages to visit.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -226,7 +226,7 @@ PROJECT_DETAILS = {
         "closing": "New essays land here first.",
         "cta": "Essays first, platform second.",
         "cta_style": "quote",
-        "cta_body": "I build publishing sites where the essay is the whole page.",
+        "cta_body": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
@@ -290,8 +290,8 @@ PROJECT_DETAILS = {
             "href": "https://xcall.ollayor.uz",
             "external": True,
         },
-        "real_caption": "xCall, real app (test-pattern feeds)",
-        "real_alt": "xCall connected call with two test-pattern feeds, You and Friend labels, Next and Stop controls",
+        "real_caption": "xCall, real app (blurred stand-in feeds)",
+        "real_alt": "xCall connected call with two blurred stand-in feeds, You and Friend labels, Next and Stop controls",
         "cover_alt": "Call screen with two participant tiles and call controls",
         "order": [
             "outcome",
@@ -351,7 +351,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "I build bot-powered courses for teachers who live on Telegram.",
+        "cta_body": "Courses that live in the chat your students already open every morning.",
         "cta_button": {
             "label": "Open the bot",
             "href": "https://t.me/porlabot",
@@ -426,8 +426,8 @@ PROJECT_DETAILS = {
             "href": "https://github.com/olllayor/aimerge",
             "external": True,
         },
-        "real_caption": "Terminal transcript: conflict proposed and resolved",
-        "real_alt": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt",
+        "real_caption": "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)",
+        "real_alt": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; retry omitted, full transcript below",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",

@@ -22,6 +22,9 @@
 {% set _display_w = _focus_detail.real_width if _focus_detail and _focus_detail.real_width else cover_display_px %}
 {% if not focus_project %}
 {% set _dlg_dims = ((((projects or [])[0].image_url) if projects else none) | cover_url("-md")) | image_dims %}
+{% set _dlg_slug = ((projects or [])[0].title | slugify) if projects and (projects or [])[0].title else '' %}
+{% set _dlg_detail = project_details.get(_dlg_slug) if _dlg_slug else none %}
+{% set _dlg_alt = _dlg_detail.cover_alt if _dlg_detail and _dlg_detail.cover_alt else 'Project cover' %}
 {% endif %}
 {% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
@@ -100,10 +103,10 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro sec_highlights(detail) %}
+{% macro sec_highlights(detail, primary=false) %}
 	{% if detail and (detail.diff_lines or detail.highlights) %}
 	<div class="mt-8">
-	<h2 class="font-serif text-xl font-bold mb-3">Highlights</h2>
+	<h2 class="font-serif {% if primary %}text-2xl{% else %}text-xl{% endif %} font-bold mb-3">Highlights</h2>
 	{% if detail.highlights_style == 'diff' %}
 	<ul class="bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 space-y-2 font-mono text-sm max-w-2xl mt-4 list-none">
 	{% for _line in detail.diff_lines %}
@@ -282,6 +285,16 @@
 	{% endif %}
 	</div>
 	{% endif %}
+{% endmacro %}
+
+{% macro cta_button(style, button) %}
+				<a
+					href="{{ button.href if button else 'mailto:contact@ollayor.uz' }}"
+					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
+					class="inline-flex items-center gap-2 {% if style not in ['band', 'terminal'] %}mt-6 {% endif %}rounded-full {% if style == 'terminal' %}bg-white text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white focus-visible:ring-offset-neutral-900{% else %}bg-gray-900 text-white dark:bg-white dark:text-black{% endif %} px-5 py-2.5 text-sm font-medium transition-transform duration-200 {% if style != 'terminal' %}hover:opacity-90 {% endif %}active:scale-95 focus-visible:outline-none focus-visible:ring-2 {% if style == 'terminal' %}focus-visible:ring-offset-2{% else %}focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black{% endif %}{% if style == 'band' %} sm:ml-auto shrink-0{% endif %}"
+				>
+					{% if button %}{{ button.label }}{% else %}Let's talk{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
+				</a>
 {% endmacro %}
 
 {% macro link_labels(title, gh, dm, ns) %}
@@ -705,7 +718,7 @@
 					{% for _section in _focus_order %}
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
-						{% elif _section == 'highlights' %}{{ sec_highlights(_focus_detail) }}
+						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) or (_focus_detail.highlights_style == 'diff') %}{{ sec_highlights(_focus_detail, _hl_primary) }}
 						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title, _display_w) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count) }}
@@ -794,30 +807,28 @@
 				style="--i: 0"
 			>
 				{% set _cta_style = _focus_detail.cta_style if _focus_detail and _focus_detail.cta_style else 'plain' %}
+				{% set _cta_button = _focus_detail.cta_button if _focus_detail and _focus_detail.cta_button else none %}
 				{% if _cta_style == 'terminal' %}
 				<div class="bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left">
 				{% elif _cta_style == 'quote' %}
 				<div class="text-center">
 				{% elif _cta_style == 'band' %}
-				<div class="p-6 rounded-2xl" style="border-top: 3px solid {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }} 8%, transparent)">
+				<div class="p-6 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center gap-6" style="border-top: 3px solid {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }} 8%, transparent)">
+					<div>
 				{% elif _cta_style == 'bubble' %}
 				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
 				{% endif %}
 				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl md:text-4xl font-bold tracking-tight{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}{% endif %}">
 					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
+				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button) }}</div>{% endif %}
 				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
 					{% if focus_project and _focus_detail and _focus_detail.cta_body %}{{ _focus_detail.cta_body }}{% else %}I take on freelance builds — web apps, bots, and developer tools.{% endif %}
 				</p>
-				{% set _cta_button = _focus_detail.cta_button if _focus_detail and _focus_detail.cta_button else none %}
-				<a
-					href="{{ _cta_button.href if _cta_button else 'mailto:contact@ollayor.uz' }}"
-					{% if _cta_button and _cta_button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-					class="inline-flex items-center gap-2 mt-6 rounded-full {% if _cta_style == 'terminal' %}bg-white text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white focus-visible:ring-offset-neutral-900{% else %}bg-gray-900 text-white dark:bg-white dark:text-black{% endif %} px-5 py-2.5 text-sm font-medium transition-transform duration-200 {% if _cta_style != 'terminal' %}hover:opacity-90 {% endif %}active:scale-95 focus-visible:outline-none focus-visible:ring-2 {% if _cta_style == 'terminal' %}focus-visible:ring-offset-2{% else %}focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black{% endif %}"
-				>
-					{% if _cta_button %}{{ _cta_button.label }}{% else %}Let's talk{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
-				</a>
-				{% if _cta_style in ['terminal', 'quote', 'band', 'bubble'] %}
+				{% if _cta_style == 'band' %}</div>{% endif %}
+				{% if _cta_style == 'bubble' %}</div>{% endif %}
+				{% if _cta_style != 'terminal' %}{{ cta_button(_cta_style, _cta_button) }}{% endif %}
+				{% if _cta_style in ['terminal', 'quote', 'band'] %}
 				</div>
 				{% endif %}
 			</section>
@@ -854,7 +865,7 @@
 						id="project-dialog-image"
 						src="{{ _dialog_src }}"
 						loading="lazy"
-						alt="Project cover"
+						alt="{{ _dlg_alt }}"
 						{% if _dlg_dims[0] > 0 %}width="{{ _dlg_dims[0] }}" height="{{ _dlg_dims[1] }}"{% endif %}
 						decoding="async"
 						class="h-full w-full object-cover"
