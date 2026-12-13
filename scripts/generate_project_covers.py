@@ -124,6 +124,10 @@ def panel_box(w, h, kind="default"):
         if is_hero(w, h):
             return (48, 36, w - 48, h - 36)
         return (56, 56, w - 56, h - 56)
+    if kind == "aicom":
+        if is_hero(w, h):
+            return (48, 36, w - 48, h - 36)
+        return (64, 64, w - 64, h - 64)
     if is_hero(w, h):
         return (48, 36, w - 48, h - 36)
     return (180, 150, w - 180, h - 150)
@@ -224,7 +228,7 @@ def cover_aicom(w, h, detail="full"):
     accent = (52, 211, 153)
     hero = is_hero(w, h)
     xs = detail == "xs" or w <= 448
-    box = panel_box(w, h)
+    box = panel_box(w, h, kind="aicom")
     x0, ct, x1, y1 = content_box(box)
     ch = y1 - ct
     img = canvas(w, h, *CANVAS_TINTS["aicom"]).convert("RGBA")
@@ -251,7 +255,7 @@ def cover_aicom(w, h, detail="full"):
         max((s for s, _, _ in lines), key=len),
         lambda s: mono(s),
         (x1 - 48) - (x + 64),
-        61 if xs else (34 if hero else 38),
+        61 if xs else (38 if hero else 44),
         minimum=44 if xs else 30,
     )
     if xs:
@@ -267,12 +271,6 @@ def cover_aicom(w, h, detail="full"):
             d.text((x + 64, y), s, font=f, fill=col, anchor="lm")
         else:
             d.text((x, y), s, font=f, fill=col, anchor="lm")
-    if not hero and not xs:
-        # Small diff bars right side, lower area (standard frame only).
-        bx = x1 - 400
-        for i, (bw, col) in enumerate([(300, accent), (190, accent), (250, ROSE)]):
-            y = y1 - 140 + i * 44
-            d.rounded_rectangle([bx, y, bx + bw, y + 20], 10, fill=col)
     return img
 
 

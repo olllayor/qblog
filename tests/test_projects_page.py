@@ -68,12 +68,12 @@ def test_projects_hero_and_stats_render(app):
 
     assert ">Projects<" in html.replace("\n", "") or "\n\t\t\t\t\t\tProjects\n" in html
     assert (
-        "Shipped products and experiments — from a CLI with 1,000+ downloads to a classroom inside Telegram."
+        "Shipped products and experiments — from a CLI with 2,300+ downloads to a classroom inside Telegram."
         in html
     )
     # Stats drop the technology count; year range comes from date_added years.
     assert "2 projects · 1 featured · 2026" in html
-    stats = re.search(r'class="text-sm text-gray-500[^"]*"[^>]*>(.*?)</p>', html, re.S)
+    stats = re.search(r'class="text-sm text-gray-600[^"]*"[^>]*>(.*?)</p>', html, re.S)
     assert stats is not None
     assert "technolog" not in stats.group(1)
 
@@ -980,7 +980,7 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     # All stack chips render in the focus block, not just the card's first 3.
     for tech in ("Python", "PostgreSQL", "Redis", "Docker"):
         assert tech in section
-    assert "1,000+ downloads on npm" in section
+    assert "2,300+ downloads on npm" in section
     assert 'href="https://github.com/example/aicom"' in section
     assert 'aria-label="npm package for aicom"' in section
     # Focus cover figure sits in the top (hero) section and always loads
@@ -1404,7 +1404,7 @@ def test_dialog_claim_evidence_data_attrs_and_elements(app):
     assert (
         _entry(html, "aicom")["claim"] == "Commit messages without thinking about them."
     )
-    assert _entry(html, "aicom")["evidence"] == "1,000+ downloads on npm"
+    assert _entry(html, "aicom")["evidence"] == "2,300+ downloads on npm"
     assert _entry(html, "alpha-project")["claim"] == ""
     assert _entry(html, "alpha-project")["evidence"] == ""
 
@@ -1635,7 +1635,7 @@ def test_projects_canonical_host_independent_of_localhost_host(app, monkeypatch)
         lambda: [
             make_project(
                 title="aicom",
-                description="Commit messages via AI, with 1,000 downloads.",
+                description="Commit messages via AI, with 2,300 downloads.",
                 image_url="/static/projects/aicom.webp",
                 is_featured=True,
                 github_link="https://github.com/example/aicom",
@@ -1711,7 +1711,7 @@ def test_dialog_copy_dedupe_claim_and_evidence(app):
     )
     aicom = make_project(
         title="aicom",
-        description="AI commits for teams; already 1,000 downloads and counting.",
+        description="AI commits for teams; already 2,300 downloads and counting.",
         image_url="/static/projects/aicom.webp",
     )
     porla = make_project(
@@ -1724,7 +1724,7 @@ def test_dialog_copy_dedupe_claim_and_evidence(app):
     # empty claim element and renders the description paragraph once).
     assert _entry(html, "xcall")["claim"] == ""
     assert _entry(html, "xcall")["evidence"] == "Live at xcall.ollayor.uz"
-    # Evidence core ("1,000 downloads") already in the description.
+    # Evidence core ("2,300 downloads") already in the description.
     assert _entry(html, "aicom")["evidence"] == ""
     assert (
         _entry(html, "aicom")["claim"] == "Commit messages without thinking about them."
@@ -1777,7 +1777,7 @@ def test_footer_nav_wraps_on_narrow_viewports(app):
 
 def test_dialog_fields_pairwise_distinct_for_known_slugs(app):
     fixtures = [
-        ("aicom", "AI commits for teams; already 1,000 downloads and counting."),
+        ("aicom", "AI commits for teams; already 2,300 downloads and counting."),
         ("qblog", "Personal site and blog built with Flask."),
         ("xCall", "A random stranger, an instant video call. Talk instantly."),
         ("porla", "Telegram bot that turns chats into courses and quizzes."),
@@ -2086,16 +2086,13 @@ def test_sentence_truncate_filter_cuts_at_sentence_boundary(app):
 
 
 def test_detail_dedupe_filters_shared_by_card_and_focus(app):
-    from app import detail_claim, detail_description, detail_evidence
+    from app import detail_claim, detail_evidence
 
-    details = {"claim": "Claim here.", "evidence": "1,000+ downloads on npm"}
+    details = {"claim": "Claim here.", "evidence": "2,300+ downloads on npm"}
     assert detail_claim(details, "Claim here. More text.") == ""
     assert detail_claim(details, "Other text.") == "Claim here."
-    assert detail_description(details, "Claim here. More text.") == "More text."
-    assert detail_description(details, "Claim here.") == ""
-    assert detail_description(details, "Other text.") == "Other text."
-    assert detail_evidence(details, "already 1,000 downloads and counting") == ""
-    assert detail_evidence(details, "Other text.") == "1,000+ downloads on npm"
+    assert detail_evidence(details, "already 2,300 downloads and counting") == ""
+    assert detail_evidence(details, "Other text.") == "2,300+ downloads on npm"
     assert detail_evidence("13 essays published so far", "DB description.") == (
         "13 essays published so far"
     )
@@ -2291,7 +2288,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "aicom",
             "Hand-writing a conventional commit message is a context switch at the worst moment — right before you ship. The diff is right there, but turning it into an accurate message takes longer than the commit itself.",
             "aicom reads the staged diff, sends it to a model, and prints a conventional message for approval before committing. One command replaces the editor round-trip, and only the staged diff leaves your machine.",
-            "1,000+ downloads on npm",
+            "2,300+ downloads on npm",
         ),
         (
             "qblog",
@@ -2353,11 +2350,13 @@ def test_focus_problem_process_run_outcome_sections(app):
             section.index(">The problem</h2>"),
             section.index(">How it works</h2>"),
             section.index(">Highlights</h2>"),
-            section.index(">Run it</h3>"),
+            section.index(f"/static/projects/{slug}-real.webp"),
+            section.index(">Run it</h2>"),
             section.index("<pre"),
-            section.index(">Stack &amp; role</h2>"),
-            section.index(">What's next</h2>"),
             section.index(">Outcome</h2>"),
+            section.index(">Stack &amp; role</h2>"),
+            section.index(">Constraints</h2>"),
+            section.index(">What's next</h2>"),
             section.index(">Learnings</h2>"),
         ]
         assert order == sorted(order), title
@@ -2573,20 +2572,43 @@ def test_focus_problem_process_learnings_outcome_headings_all_slugs(app):
 
 
 def test_focus_second_visual_real_figure_and_run_it_heading(app):
-    for slug in ("qblog", "aimerge", "porla"):
-        _, section = _slug_focus_html(app, slug, slug)
-        assert f"/static/projects/{slug}-real.webp?v=" in section, slug
-        assert f'alt="Real {slug} screenshot"' in section, slug
-        assert "<figcaption" in section and f">{slug}, real app</figcaption>" in section
-        assert ">Run it</h3>" in section, slug
-        assert section.index(">Run it</h3>") < section.index("<pre"), slug
-        real_file = Path(app.root_path) / "static" / "projects" / f"{slug}-real.webp"
-        assert real_file.is_file(), slug
-    for title, slug in (("aicom", "aicom"), ("xCall", "xcall")):
+    cases = [
+        ("aicom", "aicom", 1200, 525),
+        ("qblog", "qblog", 1200, 750),
+        ("xCall", "xcall", 1200, 750),
+        ("porla", "porla", 672, 601),
+        ("aimerge", "aimerge", 957, 449),
+    ]
+    for title, slug, width, height in cases:
         _, section = _slug_focus_html(app, title, slug)
-        assert "-real.webp" not in section, slug
-        assert ">Run it</h3>" in section, slug
-        assert section.index(">Run it</h3>") < section.index("<pre"), slug
+        assert f"/static/projects/{slug}-real.webp?v=" in section, slug
+        assert f"/static/projects/{slug}-real-sm.webp?v=" in section, slug
+        img = re.search(
+            rf'<img[^>]*alt="Real {re.escape(title)} screenshot"[^>]*>', section, re.S
+        )
+        assert img is not None, slug
+        tag = img.group(0)
+        assert f"/static/projects/{slug}-real-sm.webp?v=" in tag, slug
+        assert " 672w," in tag, slug
+        assert f"/static/projects/{slug}-real.webp?v=" in tag, slug
+        assert f" {width}w" in tag, slug
+        assert 'sizes="(max-width: 767px) 100vw, 672px"' in tag, slug
+        assert f'width="{width}"' in tag, slug
+        assert f'height="{height}"' in tag, slug
+        assert 'loading="lazy"' in tag, slug
+        if slug == "porla":
+            assert (
+                "Porla bot welcome message (Uzbek): 'Welcome to Porla freelancing "
+                "courses — press Start to begin.'" in section
+            )
+        else:
+            assert f">{title}, real app</figcaption>" in section, slug
+        assert ">Run it</h2>" in section, slug
+        assert ">Run it</h3>" not in section, slug
+        assert section.index(">Run it</h2>") < section.index("<pre"), slug
+        for suffix in ("-real.webp", "-real-sm.webp"):
+            real_file = Path(app.root_path) / "static" / "projects" / f"{slug}{suffix}"
+            assert real_file.is_file(), (slug, suffix)
 
 
 def test_og_image_cover_url_and_no_slice_path(app):
@@ -2654,3 +2676,201 @@ def test_aimerge_run_lines_have_no_emoji(app):
     assert "Resolved 1/1 conflicts" in run_text
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert "✅" not in section
+
+
+def test_project_details_stats_and_constraints_shape():
+    import app as app_module
+
+    details = app_module.PROJECT_DETAILS
+    assert set(details) == {"aicom", "qblog", "xcall", "porla", "aimerge"}
+    for slug, detail in details.items():
+        stats = detail["stats"]
+        assert len(stats) == 3, slug
+        for stat in stats:
+            assert set(stat) == {"value", "label"}, slug
+            assert stat["value"], slug
+            assert stat["label"], slug
+        constraints = detail["constraints"]
+        sentences = [s for s in constraints.split(". ") if s.strip()]
+        assert len(sentences) == 2, (slug, constraints)
+        assert constraints.endswith("."), slug
+    assert details["aicom"]["stats"][0] == {
+        "value": "2,300+",
+        "label": "downloads on npm",
+    }
+    assert details["aicom"]["outcome"] == "2,300+ downloads on npm"
+    assert details["aicom"]["evidence"] == "2,300+ downloads on npm"
+    assert details["qblog"]["stats"][0] == {
+        "value": "{essays}",
+        "label": "essays published",
+    }
+    assert details["xcall"]["stats"] == [
+        {"value": "0", "label": "accounts needed"},
+        {"value": "P2P", "label": "media, no media server"},
+        {"value": "WebRTC", "label": "real-time transport"},
+    ]
+    assert details["porla"]["stats"][0] == {
+        "value": "0",
+        "label": "extra apps to install",
+    }
+    assert details["aimerge"]["stats"][0] == {"value": "0", "label": "silent writes"}
+
+
+def test_focus_stats_tiles_constraints_and_section_order(app):
+    expected_stats = {
+        "aicom": [
+            "2,300+",
+            "1",
+            "0",
+        ],
+        "qblog": [
+            "13",
+            "5",
+            "0",
+        ],
+        "xcall": [
+            "0",
+            "P2P",
+            "WebRTC",
+        ],
+        "porla": [
+            "0",
+            "Inline",
+            "Live",
+        ],
+        "aimerge": [
+            "0",
+            "Per-hunk",
+            "Gemini",
+        ],
+    }
+    import app as app_module
+
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug, essay_count=13)
+        assert "grid grid-cols-3" in section, slug
+        values = re.findall(
+            r'<p class="font-serif text-3xl font-bold">([^<]+)</p>', section
+        )
+        assert values == expected_stats[slug], (slug, values)
+        labels = re.findall(
+            r'<p class="text-xs text-gray-600[^"]*">([^<]+)</p>', section
+        )
+        assert labels == [
+            s["label"] for s in app_module.PROJECT_DETAILS[slug]["stats"]
+        ], slug
+        assert app_module.PROJECT_DETAILS[slug]["constraints"] in unescape(section), (
+            slug
+        )
+        assert ">Constraints</h2>" in section, slug
+        # Full focus order: figure, links, problem, highlights, real,
+        # Run it, Outcome, Stack, Constraints, What's next, Learnings.
+        order = [
+            section.index("</figure>"),
+            section.index("https://github.com/example/tool"),
+            section.index(">The problem</h2>"),
+            section.index(">Highlights</h2>"),
+            section.index(f"/static/projects/{slug}-real.webp"),
+            section.index(">Run it</h2>"),
+            section.index(">Outcome</h2>"),
+            section.index(">Stack &amp; role</h2>"),
+            section.index(">Constraints</h2>"),
+            section.index(">What's next</h2>"),
+            section.index(">Learnings</h2>"),
+        ]
+        assert order == sorted(order), slug
+        assert section.count("https://github.com/example/tool") == 1, slug
+
+    # qblog stat value falls back to an em dash without a live count.
+    _, fallback = _slug_focus_html(app, "qblog", "qblog", essay_count=None)
+    values = re.findall(
+        r'<p class="font-serif text-3xl font-bold">([^<]+)</p>', fallback
+    )
+    assert values[0] == "—", values
+
+
+def test_cover_srcset_filter_cases(app):
+    with app.test_request_context("/projects"):
+        cover_srcset = app.jinja_env.filters["cover_srcset"]
+        std = cover_srcset("/static/projects/aicom.webp")
+        assert "/static/projects/aicom-xs.webp?v=" in std
+        assert " 448w," in std
+        assert "/static/projects/aicom-sm.webp?v=" in std
+        assert " 828w," in std
+        assert "/static/projects/aicom-md.webp?v=" in std
+        assert " 1024w," in std
+        assert "/static/projects/aicom.webp?v=" in std
+        assert std.endswith(" 1600w")
+        hero = cover_srcset("/static/projects/aicom.webp", "hero")
+        assert "/static/projects/aicom-hero-md.webp?v=" in hero
+        assert " 896w," in hero
+        assert "/static/projects/aicom-hero.webp?v=" in hero
+        assert hero.endswith(" 1600w")
+        assert cover_srcset("https://example.com/a.png") == ""
+        assert cover_srcset("https://example.com/a.png", "hero") == ""
+        assert cover_srcset("/static/other.webp") == ""
+        assert cover_srcset(None) == ""
+        assert cover_srcset("") == ""
+
+
+def test_template_uses_cover_srcset_filter(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "cover_srcset" in source
+    assert "std_xs_url" not in source
+    assert "hero_md_url" not in source
+    assert "_focus_std_xs_url" not in source
+    assert "detail_description" not in source
+
+
+def test_detail_description_filter_removed(app):
+    import app as app_module
+
+    assert "detail_description" not in app.jinja_env.filters
+    assert not hasattr(app_module, "detail_description")
+
+
+def test_no_text_gray_500_in_projects_template(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "text-gray-500" not in source
+    assert "text-gray-600 dark:text-gray-400" in source
+
+
+def test_dialog_cta_and_tech_more_focus_rings(app):
+    project = make_project(
+        title="aicom",
+        image_url="/static/projects/aicom.webp",
+        technologies=["Python", "Flask", "Redis", "Docker"],
+    )
+    html = render_projects(app, [project], focus_project=project)
+    for element_id in (
+        "project-dialog-github",
+        "project-dialog-demo",
+        "project-dialog-prev",
+        "project-dialog-next",
+        "project-dialog-page",
+        "project-dialog-close",
+    ):
+        tag = re.search(rf'<(?:a|button)[^>]*id="{element_id}"[^>]*>', html, re.S)
+        assert tag is not None, element_id
+        assert "focus-visible:ring-2" in tag.group(0), element_id
+        assert "focus-visible:outline-none" in tag.group(0), element_id
+    cta = re.search(r'<a[^>]*href="mailto:contact@ollayor\.uz"[^>]*>', html, re.S)
+    assert cta is not None
+    assert "focus-visible:ring-2" in cta.group(0)
+    assert "focus-visible:outline-none" in cta.group(0)
+    card_html = render_projects(app, [project])
+    more = re.search(
+        r'<button[^>]*class="[^"]*tech-more-btn[^"]*"[^>]*>', card_html, re.S
+    )
+    assert more is not None
+    assert "focus-visible:ring-2" in more.group(0)
+    assert "focus-visible:outline-none" in more.group(0)
+
+
+def test_og_dims_default_for_external_cover(app):
+    html = render_projects(
+        app, [make_project(title="ExtOnly", image_url="https://example.com/a.png")]
+    )
+    assert '<meta property="og:image:width" content="1200" />' in html
+    assert '<meta property="og:image:height" content="630" />' in html
+    assert '<meta property="og:image:width" content="1600" />' not in html

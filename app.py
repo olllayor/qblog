@@ -156,14 +156,24 @@ PROJECT_DETAILS = {
         ],
         "role": "Solo project — CLI design, implementation, and publishing.",
         "next": "Broader diff awareness and message-template styles.",
-        "outcome": "1,000+ downloads on npm",
+        "outcome": "2,300+ downloads on npm",
+        "stats": [
+            {"value": "2,300+", "label": "downloads on npm"},
+            {"value": "1", "label": "command to commit"},
+            {"value": "0", "label": "copy-paste steps"},
+        ],
+        "constraints": (
+            "Only the staged diff is sent to the model, and commit quality "
+            "drops when a diff grows too large for one prompt. A free-tier API "
+            "key is enough to start, but model choice caps message quality."
+        ),
         "learnings": "Message quality lives or dies on diff size — huge diffs need scoping before they need a better prompt.",
         "run": [
             "$ git add src/auth.ts",
             "$ aicom",
             "feat: add JWT authentication to user service",
         ],
-        "evidence": "1,000+ downloads on npm",
+        "evidence": "2,300+ downloads on npm",
     },
     "qblog": {
         "tagline": "qblog — blog & projects",
@@ -181,6 +191,16 @@ PROJECT_DETAILS = {
         # Fallback only: templates/projects.html substitutes the live
         # essay count (_qblog_evidence) on the focus page and in the dialog.
         "outcome": "Essays published so far",
+        "stats": [
+            {"value": "{essays}", "label": "essays published"},
+            {"value": "5", "label": "projects documented here"},
+            {"value": "0", "label": "font CDN requests"},
+        ],
+        "constraints": (
+            "Publishing is a git operation — there is no admin CMS, comments, "
+            "or accounts, by design. The surface stays small so the site "
+            "stays fast."
+        ),
         "learnings": "The boring stack wins: fewer moving parts meant the site stayed fast while everything around it changed.",
         "run": [
             "$ git clone https://github.com/olllayor/qblog",
@@ -203,6 +223,16 @@ PROJECT_DETAILS = {
         "role": "Solo build — real-time media and UI.",
         "next": "Turn controls and simple moderation.",
         "outcome": "Live at xcall.ollayor.uz",
+        "stats": [
+            {"value": "0", "label": "accounts needed"},
+            {"value": "P2P", "label": "media, no media server"},
+            {"value": "WebRTC", "label": "real-time transport"},
+        ],
+        "constraints": (
+            "Browsers require HTTPS and media permissions before any call. "
+            "Symmetric NAT networks still need working TURN credentials or "
+            "the connection fails."
+        ),
         "learnings": "Most bugs were connection-state bugs, not media bugs — reconnection and ICE restart matter more than video quality.",
         "run": [
             "$ open https://xcall.ollayor.uz",
@@ -224,6 +254,15 @@ PROJECT_DETAILS = {
         "role": "Built for a freelancing-course program.",
         "next": "Richer lesson formats without leaving chat.",
         "outcome": "Live bot on Telegram",
+        "stats": [
+            {"value": "0", "label": "extra apps to install"},
+            {"value": "Inline", "label": "button-driven lessons"},
+            {"value": "Live", "label": "on Telegram today"},
+        ],
+        "constraints": (
+            "The Telegram Bots API limits message formats and send rates. "
+            "Rich media and offline access are out of scope inside a chat."
+        ),
         "learnings": "Meeting students where they already are beats any engagement feature built for a platform nobody opens.",
         "run": [
             "$ open https://t.me/porlabot",
@@ -246,6 +285,16 @@ PROJECT_DETAILS = {
         "role": "Solo tool — CLI and AI integration.",
         "next": "More conflict shapes and safer auto-apply rules.",
         "outcome": "Open source on GitHub",
+        "stats": [
+            {"value": "0", "label": "silent writes"},
+            {"value": "Per-hunk", "label": "AI proposals"},
+            {"value": "Gemini", "label": "proposal engine"},
+        ],
+        "constraints": (
+            "Conflicts spanning renames or binary files do not reduce to "
+            "text hunks. Those still need a human, and the tool should say "
+            "so instead of guessing."
+        ),
         "learnings": "A model proposal is a draft for review. The approval step is the product, not a courtesy.",
         "run": [
             "$ git merge feature-branch",
@@ -332,16 +381,6 @@ def detail_evidence(details, description):
     return raw
 
 
-@app.template_filter("detail_description")
-def detail_description(details, description):
-    """Description with a leading claim sentence stripped (focus block)."""
-    claim = (details or {}).get("claim", "") if isinstance(details, dict) else ""
-    desc = description or ""
-    if claim and desc.startswith(claim):
-        return desc[len(claim) :].strip()
-    return desc
-
-
 @app.template_filter("sentence_truncate")
 def sentence_truncate(text, limit=160):
     """Truncate at a sentence boundary within ``limit`` chars, never mid-word."""
@@ -370,6 +409,34 @@ def cover_url(image_url, suffix=""):
         name = Path(str(image_url)).name[: -len(".webp")]
         return static_versioned(f"projects/{name}{suffix}.webp")
     return image_url
+
+
+@app.template_filter("cover_srcset")
+def cover_srcset(image_url, kind="std"):
+    """Srcset for a local project cover, or '' for non-local covers.
+
+    ``kind="std"`` returns the xs/sm/md/std ladder; ``kind="hero"`` returns
+    the hero-md/hero pair. Every candidate is cache-busted via
+    ``static_versioned``.
+    """
+    if (
+        not image_url
+        or not str(image_url).startswith("/static/projects/")
+        or not str(image_url).endswith(".webp")
+    ):
+        return ""
+    name = Path(str(image_url)).name[: -len(".webp")]
+    if kind == "hero":
+        return (
+            f"{static_versioned(f'projects/{name}-hero-md.webp')} 896w, "
+            f"{static_versioned(f'projects/{name}-hero.webp')} 1600w"
+        )
+    return (
+        f"{static_versioned(f'projects/{name}-xs.webp')} 448w, "
+        f"{static_versioned(f'projects/{name}-sm.webp')} 828w, "
+        f"{static_versioned(f'projects/{name}-md.webp')} 1024w, "
+        f"{static_versioned(f'projects/{name}.webp')} 1600w"
+    )
 
 
 @app.template_filter("has_hero_variant")
