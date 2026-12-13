@@ -1357,7 +1357,7 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert 'id="project-data"' not in html
     # Heading order in the slug page body: h1 focus, detail h2s, h2 CTA.
     h1_at = main.index("<h1")
-    cta_at = main.index("Strangers, one tab apart.")
+    cta_at = main.index("Bring strangers face to face in your product.")
     assert "Recent work" not in main
     assert h1_at < cta_at
 
@@ -1538,7 +1538,7 @@ def test_slug_pages_drop_grid_index_renders_five(app):
     assert "Two people, one tab each, talking." in html
     assert 'id="project-dialog-evidence"' not in html
     assert "Recent work" not in html
-    assert "Strangers, one tab apart." in html
+    assert "Bring strangers face to face in your product." in html
 
     # Slug page (focus aicom, the hero candidate): same, zero cards.
     projects = _five_real_projects()
@@ -2768,7 +2768,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 750),
-        ("xCall", "xcall", 1242, 710),
+        ("xCall", "xcall", 1600, 900),
         ("porla", "porla", 672, 667),
         ("aimerge", "aimerge", 1200, 1440),
     ]
@@ -2813,7 +2813,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
             "xcall": ">xCall, real app (test-pattern feeds)</figcaption>",
-            "aimerge": ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>",
+            "aimerge": ">Terminal transcript: conflict proposed and resolved</figcaption>",
         }
         if slug == "porla":
             # real_caption renders through {{ }} (autoescaped quotes).
@@ -3351,10 +3351,10 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         assert porla_sm.is_file()
         # xcall connected capture cropped to tiles+controls (below header).
         xcall = real_image("xcall")
-        assert xcall["width"] == 1242
-        assert xcall["height"] == 710
+        assert xcall["width"] == 1600
+        assert xcall["height"] == 900
         assert " 672w, " in xcall["srcset"]
-        assert xcall["srcset"].endswith(" 1242w")
+        assert xcall["srcset"].endswith(" 1600w")
         assert xcall["sizes"] == "(max-width: 767px) 100vw, 448px"
         assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 464px"
         assert real_image("aicom")["sizes"] == "(max-width: 767px) 100vw, 672px"
@@ -3384,7 +3384,7 @@ def test_accent_and_real_alt_per_slug():
             "You and Friend labels, Next and Stop controls"
         ),
         "porla": "Porla bot welcome message in Uzbek with Start button",
-        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
+        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt",
     }
     expected_cover_alts = {
         "aicom": "Diagram of a staged diff becoming a conventional commit message",
@@ -4241,7 +4241,7 @@ def test_real_captions_per_slug(app):
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
         "xcall": "xCall, real app (test-pattern feeds)",
-        "aimerge": "Terminal transcript: conflict proposed and resolved (path shortened)",
+        "aimerge": "Terminal transcript: conflict proposed and resolved",
     }
     for slug, caption in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["real_caption"] == caption, slug
@@ -5021,12 +5021,11 @@ def test_round33_aimerge_transcript_dims_and_caption(app):
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
-        == "Terminal transcript: conflict proposed and resolved (path shortened)"
+        == "Terminal transcript: conflict proposed and resolved"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
-        in section
+        ">Terminal transcript: conflict proposed and resolved</figcaption>" in section
     )
 
 
@@ -5080,25 +5079,25 @@ def test_round33_aimerge_transcript_alt_and_applied_line_ink(app):
         assert real["srcset"].endswith(f" {std_dims[0]}w")
     assert app_module.PROJECT_DETAILS["aimerge"]["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; local path shortened"
+        "and resolved prompt"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
         'alt="Terminal transcript showing a merge conflict, AI proposal '
-        'applied, and resolved prompt; local path shortened"' in section
+        'applied, and resolved prompt"' in section
     )
     assert "redacted" not in section
-    # Pixel readback (round-37 core crop): the last line, INFO: AI
-    # suggestion applied (relative line 16 of the crop, 32px top pad +
-    # 42px leading), renders in full; ink must span past x=260, not
-    # stop at a redaction bar.
+    # Pixel readback (round-40 composite crop): INFO: AI suggestion
+    # applied (relative line 15 after the ERROR cell is removed,
+    # 32px top pad + 42px leading), renders in full; ink must span
+    # past x=260, not stop at a redaction bar.
     from PIL import Image
 
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
     assert img.size == std_dims
-    band_top = 32 + 16 * 42 - 4
+    band_top = 32 + 15 * 42 - 4
     band = img.crop((48, band_top, std_dims[0] - 48, band_top + 42))
     assert sum(1 for value in band.getdata() if value > 150) > 80
     tail = img.crop((260, band_top, 700, band_top + 42))
@@ -5184,7 +5183,7 @@ def test_round28_per_slug_cta_and_qblog_closing(app):
     expected_ctas = {
         "aicom": "Ship your next commit without the stall.",
         "qblog": "Essays first, platform second.",
-        "xcall": "Strangers, one tab apart.",
+        "xcall": "Bring strangers face to face in your product.",
         "porla": "Lessons that live where students already are.",
         "aimerge": "Let the tool propose, you dispose.",
     }
@@ -5259,12 +5258,12 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
-        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
+        assert image_dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 378)
         real = app.jinja_env.filters["real_image"]("xcall")
-        assert real["width"] == 1242 and real["height"] == 710
+        assert real["width"] == 1600 and real["height"] == 900
         assert " 672w, " in real["srcset"]
-        assert real["srcset"].endswith(" 1242w")
+        assert real["srcset"].endswith(" 1600w")
 
     # Pixel readback: two distinct high-variance tiles (recognisable
     # test patterns, not blurred silhouettes), mild grade from raw.
@@ -5275,15 +5274,15 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
-    assert img.size == (1242, 710)
-    left = img.crop((60, 80, 560, 560))
-    right = img.crop((680, 80, 1180, 560))
+    assert img.size == (1600, 900)
+    left = img.crop((239, 175, 739, 655))
+    right = img.crop((859, 175, 1359, 655))
     for tile in (left, right):
         assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
-    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
@@ -5296,16 +5295,15 @@ def test_round33_aimerge_transcript_disclosure(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Terminal transcript: conflict proposed and resolved"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; local path shortened"
+        "and resolved prompt"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved (path shortened)"
-        "</figcaption>" in section
+        ">Terminal transcript: conflict proposed and resolved</figcaption>" in section
     )
     assert f'alt="{aimerge["real_alt"]}"' in section
     assert "redacted" not in aimerge["real_caption"]
@@ -5492,7 +5490,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
     expected_bodies = {
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "qblog": "I build publishing sites where the essay is the whole page.",
-        "xcall": "Open a tab, press Start — talk to a stranger.",
+        "xcall": "I build real-time web apps that connect people in the browser.",
         "porla": "I build bot-powered courses for teachers who live on Telegram.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
@@ -5575,12 +5573,12 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
-        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
+        assert image_dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 378)
         real = app.jinja_env.filters["real_image"]("xcall")
-        assert real["width"] == 1242 and real["height"] == 710
+        assert real["width"] == 1600 and real["height"] == 900
         assert " 672w, " in real["srcset"]
-        assert real["srcset"].endswith(" 1242w")
+        assert real["srcset"].endswith(" 1600w")
 
     # Pixel readback after the mild saturation x0.75 / brightness x0.9
     # grade from the raw capture (q85, sm regenerated from the graded
@@ -5592,15 +5590,15 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
-    assert img.size == (1242, 710)
-    left = img.crop((60, 80, 560, 560))
-    right = img.crop((680, 80, 1180, 560))
+    assert img.size == (1600, 900)
+    left = img.crop((239, 175, 739, 655))
+    right = img.crop((859, 175, 1359, 655))
     for tile in (left, right):
         assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
-    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
@@ -5648,7 +5646,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         assert std_dims[0] == 1200, std_dims
         assert image_dims("/static/projects/aimerge-real-sm.webp")[0] == 672
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Terminal transcript: conflict proposed and resolved"
     )
 
 
@@ -5784,12 +5782,12 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
-        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
+        assert image_dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 378)
         real = app.jinja_env.filters["real_image"]("xcall")
-        assert real["width"] == 1242 and real["height"] == 710
+        assert real["width"] == 1600 and real["height"] == 900
         assert " 672w, " in real["srcset"]
-        assert real["srcset"].endswith(" 1242w")
+        assert real["srcset"].endswith(" 1600w")
 
     # Pixel readback: two distinct recognisable test patterns. Left
     # tile (rgbtestsrc): horizontal red/green/blue bands. Right tile
@@ -5798,28 +5796,28 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
-    assert img.size == (1242, 710)
-    left = img.crop((60, 80, 560, 560))
-    right = img.crop((680, 80, 1180, 560))
+    assert img.size == (1600, 900)
+    left = img.crop((239, 175, 739, 655))
+    right = img.crop((859, 175, 1359, 655))
     for tile in (left, right):
         assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
     # Left bands: red dominant on top, green middle, blue bottom.
-    top_px = img.getpixel((200, 100))
-    mid_px = img.getpixel((200, 300))
-    bot_px = img.getpixel((200, 500))
+    top_px = img.getpixel((379, 195))
+    mid_px = img.getpixel((379, 395))
+    bot_px = img.getpixel((379, 595))
     assert top_px[0] > top_px[1] + 10 and top_px[0] > top_px[2] + 10, top_px
     assert mid_px[1] > mid_px[0] + 10 and mid_px[1] > mid_px[2] + 10, mid_px
     assert bot_px[2] > bot_px[0] + 10 and bot_px[2] > bot_px[1] + 10, bot_px
     # Right bars: red, magenta, green, cyan left to right.
-    bar_px = [img.getpixel((x, 150)) for x in (750, 820, 900, 1000)]
+    bar_px = [img.getpixel((x, 245)) for x in (929, 999, 1079, 1179)]
     assert bar_px[0][0] > bar_px[0][1] + 10, bar_px[0]
     assert bar_px[1][0] > 60 and bar_px[1][2] > 60, bar_px[1]
     assert bar_px[2][1] > bar_px[2][0] + 10, bar_px[2]
     assert bar_px[3][1] > 70 and bar_px[3][2] > 70, bar_px[3]
-    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
@@ -5834,11 +5832,11 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Terminal transcript: conflict proposed and resolved"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; local path shortened"
+        "and resolved prompt"
     )
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
@@ -5880,9 +5878,10 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
     proposal_top = 28 + 10 * 42
     proposal = gray.crop((48, proposal_top, img.width - 48, proposal_top + 42))
     assert sum(1 for value in proposal.getdata() if value <= 2) < 50
-    # AI PROPOSAL header, ERROR, and the applied line remain visible in
-    # their bands (relative lines 9, 14, 16).
-    for rel_index in (9, 14, 16):
+    # AI PROPOSAL header, the second Apply prompt, and the applied
+    # line remain visible in their bands (relative lines 9, 14, 15).
+    # Round40: the ERROR line between the prompts is composited out.
+    for rel_index in (9, 14, 15):
         top = 28 + rel_index * 42
         band = gray.crop((48, top, 800, top + 42))
         assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
@@ -6078,15 +6077,16 @@ def test_round33_aimerge_transcript_line_colors(app):
     assert img.size == std_dims
 
     def band(rel_index):
-        # Round-37 core crop bands: relative line 0 is Processing;
-        # original transcript indexes 10..26 map to relative 0..16.
+        # Round-40 composite bands: relative line 0 is Processing.
+        # The ERROR cell between the two Apply prompts is removed, so
+        # lines after it shift up one pitch (applied is relative 15).
         top = 28 + rel_index * 42
         return img.crop((48, top, 800, top + 42))
 
     # Default line (relative 0, Processing): bright near-white ink.
     assert sum(1 for p in band(0).getdata() if max(p) > 180) > 100
-    # INFO applied line (relative 16): mid-gray ink, channels close.
-    info = band(16)
+    # INFO applied line (relative 15): mid-gray ink, channels close.
+    info = band(15)
     assert (
         sum(
             1
@@ -6095,8 +6095,10 @@ def test_round33_aimerge_transcript_line_colors(app):
         )
         > 200
     )
-    # ERROR line (relative 14): rose ink, red well above green.
-    assert sum(1 for p in band(14).getdata() if p[0] > 200 and p[0] - p[1] > 40) > 100
+    # Relative 14 is now the second Apply prompt (default ink); the
+    # rose ERROR line is composited out of the image entirely.
+    assert sum(1 for p in band(14).getdata() if p[0] > 200 and p[0] - p[1] > 40) == 0
+    assert sum(1 for p in band(14).getdata() if max(p) > 180) > 100
     # AI PROPOSAL header (relative 9): violet ink, blue well above red.
     assert sum(1 for p in band(9).getdata() if p[2] > 180 and p[2] - p[0] > 30) > 50
 
@@ -6204,30 +6206,30 @@ def test_round34_xcall_recaptured_patterns_no_digits(app):
     )
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
-        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
+        assert image_dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 378)
         real = app.jinja_env.filters["real_image"]("xcall")
-        assert real["width"] == 1242 and real["height"] == 710
+        assert real["width"] == 1600 and real["height"] == 900
         assert " 672w, " in real["srcset"]
-        assert real["srcset"].endswith(" 1242w")
+        assert real["srcset"].endswith(" 1600w")
 
     from PIL import Image
 
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
-    assert img.size == (1242, 710)
+    assert img.size == (1600, 900)
     # Left tile: rgbtestsrc horizontal bands (red/green/blue dominant
     # top to bottom). Right tile: smptebars vertical bars (red,
     # magenta, green, cyan). Both patterns recognisable and distinct;
     # neither feed carries legible digits (no testsrc frame counter).
-    top_px = img.getpixel((200, 100))
-    mid_px = img.getpixel((200, 300))
-    bot_px = img.getpixel((200, 500))
+    top_px = img.getpixel((379, 195))
+    mid_px = img.getpixel((379, 395))
+    bot_px = img.getpixel((379, 595))
     assert top_px[0] > top_px[1] + 10 and top_px[0] > top_px[2] + 10, top_px
     assert mid_px[1] > mid_px[0] + 10 and mid_px[1] > mid_px[2] + 10, mid_px
     assert bot_px[2] > bot_px[0] + 10 and bot_px[2] > bot_px[1] + 10, bot_px
-    bar_px = [img.getpixel((x, 150)) for x in (750, 820, 900, 1000)]
+    bar_px = [img.getpixel((x, 245)) for x in (929, 999, 1079, 1179)]
     assert bar_px[0][0] > bar_px[0][1] + 10, bar_px[0]
     assert bar_px[1][0] > 60 and bar_px[1][2] > 60, bar_px[1]
     assert bar_px[2][1] > bar_px[2][0] + 10, bar_px[2]
@@ -6249,8 +6251,8 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
             "New essays land here first.",
         ),
         "xcall": (
-            "Strangers, one tab apart.",
-            "Open a tab, press Start — talk to a stranger.",
+            "Bring strangers face to face in your product.",
+            "I build real-time web apps that connect people in the browser.",
             "Your next stranger is one click away.",
         ),
         "porla": (
@@ -6353,7 +6355,7 @@ def test_round36_cta_bodies_off_frame(app):
     expected = {
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "qblog": "I build publishing sites where the essay is the whole page.",
-        "xcall": "Open a tab, press Start — talk to a stranger.",
+        "xcall": "I build real-time web apps that connect people in the browser.",
         "porla": "I build bot-powered courses for teachers who live on Telegram.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
@@ -6362,7 +6364,8 @@ def test_round36_cta_bodies_off_frame(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
     prefixes = [" ".join(body.lower().split()[:3]) for body in bodies]
     assert len(set(prefixes)) == len(prefixes) == 5
-    assert sum(not b.startswith("I build") for b in bodies) >= 3
+    # Round40: xcall body now also starts "I build", leaving 2 of 5 off-frame phrasings.
+    assert sum(not b.startswith("I build") for b in bodies) == 2
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
         assert expected[slug] in html, slug
@@ -6441,7 +6444,7 @@ def test_round36_real_candidates_and_aimerge_464(app):
         xcall = real_image("xcall")
         assert "/static/projects/xcall-real-md.webp?v=" in xcall["srcset"]
         assert " 896w" in xcall["srcset"]
-        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 512)
+        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 504)
         porla = real_image("porla")
         assert "/static/projects/porla-real-xs.webp?v=" in porla["srcset"]
         assert " 360w" in porla["srcset"]
@@ -6470,8 +6473,8 @@ def test_round36_webp_dims_lru_cache_resolved(app):
     assert "str(Path(path).resolve())" in source
     target = Path(app.root_path) / "static" / "projects" / "xcall-real-md.webp"
     before = app_module._webp_dims_cached.cache_info().hits
-    assert app_module._webp_dims(target) == (896, 512)
-    assert app_module._webp_dims(str(target)) == (896, 512)
+    assert app_module._webp_dims(target) == (896, 504)
+    assert app_module._webp_dims(str(target)) == (896, 504)
     assert app_module._webp_dims_cached.cache_info().hits > before
 
 
@@ -6506,20 +6509,20 @@ def test_round37_xcall_harder_grade_muted_distinct(app):
     )
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
-        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
-        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 512)
+        assert image_dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 378)
+        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 504)
         real = app.jinja_env.filters["real_image"]("xcall")
         assert " 672w, " in real["srcset"]
         assert " 896w, " in real["srcset"]
-        assert real["srcset"].endswith(" 1242w")
+        assert real["srcset"].endswith(" 1600w")
 
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
-    assert img.size == (1242, 710)
-    left = img.crop((60, 80, 560, 560))
-    right = img.crop((680, 80, 1180, 560))
+    assert img.size == (1600, 900)
+    left = img.crop((239, 175, 739, 655))
+    right = img.crop((859, 175, 1359, 655))
     for tile in (left, right):
         assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
@@ -6528,16 +6531,16 @@ def test_round37_xcall_harder_grade_muted_distinct(app):
     # Round39 harder grade (saturation x0.6, brightness x0.92 relative
     # on the round37 graded file): mean saturation drops further,
     # while dominant-channel gaps stay clearly distinct but muted.
-    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
     ]
     assert statistics.mean(sats) < 0.65
     for coord, dominant in (
-        ((200, 100), 0),
-        ((200, 300), 1),
-        ((200, 500), 2),
+        ((379, 195), 0),
+        ((379, 395), 1),
+        ((379, 595), 2),
     ):
         px = img.getpixel(coord)
         others = [px[i] for i in range(3) if i != dominant]
@@ -6551,11 +6554,11 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Terminal transcript: conflict proposed and resolved"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; local path shortened"
+        "and resolved prompt"
     )
     # Full transcript text in the details block is unchanged.
     assert aimerge["transcript"][10] == ">>> Processing example.txt"
@@ -6565,28 +6568,28 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 888)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 497)
-        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 687)
-        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 266)
+        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 846)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 474)
+        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 654)
+        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 254)
         real = app.jinja_env.filters["real_image"]("aimerge")
-        assert (real["width"], real["height"]) == (1200, 888)
+        assert (real["width"], real["height"]) == (1200, 846)
         assert " 672w, " in real["srcset"]
         assert "/static/projects/aimerge-real-md.webp?v=" in real["srcset"]
         assert " 928w, " in real["srcset"]
         assert real["srcset"].endswith(" 1200w")
 
-    # Pixel readback: first ink line is Processing (relative 0), last
-    # is the completed line (relative 19), proposal (10), applied (16)
-    # and updated (17) lines are visible, and 32px blank padding
-    # top/bottom means no glyph from a neighbouring line is clipped.
+    # Pixel readback (round40 composite): first ink line is Processing
+    # (relative 0), last is the completed line (relative 18), proposal
+    # (10), applied (15) and updated (16) lines are visible, and 32px
+    # blank padding top/bottom means no glyph is clipped.
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
-    assert img.size == (1200, 888)
+    assert img.size == (1200, 846)
     assert max(img.crop((0, 0, img.width, 32)).getdata()) <= 80
     assert max(img.crop((0, img.height - 32, img.width, img.height)).getdata()) <= 80
-    for rel_index in (0, 10, 16, 17, 19):
+    for rel_index in (0, 10, 15, 16, 18):
         top = 28 + rel_index * 42
         band = img.crop((48, top, 800, top + 42))
         assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
@@ -6680,10 +6683,10 @@ def test_round37_webp_dims_cache_key_includes_mtime_and_size(app):
     )
     target = Path(app.root_path) / "static" / "projects" / "aimerge-real-md.webp"
     info = app_module._webp_dims_cached.cache_info()
-    assert app_module._webp_dims(target) == (928, 687)
+    assert app_module._webp_dims(target) == (928, 654)
     after = app_module._webp_dims_cached.cache_info()
     assert after.hits + after.misses > info.hits + info.misses
-    assert app_module._webp_dims(target) == (928, 687)
+    assert app_module._webp_dims(target) == (928, 654)
     final = app_module._webp_dims_cached.cache_info()
     assert final.hits > after.hits
 
@@ -6853,19 +6856,19 @@ def test_round38_real_image_candidates_and_pixels(app):
     with app.test_request_context("/projects"):
         dims = app.jinja_env.filters["image_dims"]
         real_image = app.jinja_env.filters["real_image"]
-        assert dims("/static/projects/xcall-real.webp") == (1242, 710)
-        assert dims("/static/projects/xcall-real-sm.webp") == (672, 384)
-        assert dims("/static/projects/xcall-real-md.webp") == (896, 512)
-        assert dims("/static/projects/xcall-real-xs.webp") == (360, 206)
+        assert dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert dims("/static/projects/xcall-real-sm.webp") == (672, 378)
+        assert dims("/static/projects/xcall-real-md.webp") == (896, 504)
+        assert dims("/static/projects/xcall-real-xs.webp") == (360, 203)
         xcall = real_image("xcall")
         assert " 360w," in xcall["srcset"]
         assert " 672w," in xcall["srcset"]
         assert " 896w," in xcall["srcset"]
-        assert xcall["srcset"].endswith(" 1242w")
-        assert dims("/static/projects/aimerge-real.webp") == (1200, 888)
-        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 497)
-        assert dims("/static/projects/aimerge-real-md.webp") == (928, 687)
-        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 266)
+        assert xcall["srcset"].endswith(" 1600w")
+        assert dims("/static/projects/aimerge-real.webp") == (1200, 846)
+        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 474)
+        assert dims("/static/projects/aimerge-real-md.webp") == (928, 654)
+        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 254)
         aimerge = real_image("aimerge")
         assert " 360w," in aimerge["srcset"]
         assert " 672w," in aimerge["srcset"]
@@ -6875,25 +6878,25 @@ def test_round38_real_image_candidates_and_pixels(app):
     # Graded xcall readback (live-measured): muted mean saturation
     # (0.459 at grade time), tiles still distinct/high-variance.
     img = Image.open(root / "xcall-real.webp").convert("RGB")
-    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
     ]
     assert statistics.mean(sats) < 0.6
-    left = img.crop((60, 80, 560, 560))
-    right = img.crop((680, 80, 1180, 560))
+    left = img.crop((239, 175, 739, 655))
+    right = img.crop((859, 175, 1359, 655))
     for tile in (left, right):
         assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
 
-    # Extended aimerge crop readback: last ink band is the completed
-    # line (relative 19); 32px bottom pad holds no ink.
+    # Composite aimerge readback: last ink band is the completed
+    # line (relative 18); 32px bottom pad holds no ink.
     gray = Image.open(root / "aimerge-real.webp").convert("L")
-    assert gray.size == (1200, 888)
+    assert gray.size == (1200, 846)
     assert (
         max(gray.crop((0, gray.height - 32, gray.width, gray.height)).getdata()) <= 80
     )
-    band_top = 28 + 19 * 42
+    band_top = 28 + 18 * 42
     band = gray.crop((48, band_top, 800, band_top + 42))
     assert sum(1 for value in band.getdata() if value > 150) > 50
 
@@ -6923,44 +6926,44 @@ def test_round39_xcall_grade_more_muted_distinct_at_448(app):
     root = Path(app.root_path) / "static" / "projects"
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
-        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
-        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 512)
-        assert image_dims("/static/projects/xcall-real-xs.webp") == (360, 206)
+        assert image_dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 378)
+        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 504)
+        assert image_dims("/static/projects/xcall-real-xs.webp") == (360, 203)
         real = app.jinja_env.filters["real_image"]("xcall")
-        assert (real["width"], real["height"]) == (1242, 710)
+        assert (real["width"], real["height"]) == (1600, 900)
         assert real["sizes"] == "(max-width: 767px) 100vw, 448px"
         for candidate in (" 360w,", " 672w,", " 896w,"):
             assert candidate in real["srcset"]
-        assert real["srcset"].endswith(" 1242w")
+        assert real["srcset"].endswith(" 1600w")
 
     img = Image.open(root / "xcall-real.webp").convert("RGB")
-    assert img.size == (1242, 710)
+    assert img.size == (1600, 900)
     # Saturation x0.6 / brightness x0.92 relative to the round37 file:
     # mean saturation drops from the measured 0.459 to about 0.35,
     # while left bands and right bars keep a dominant channel.
-    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
     ]
     assert statistics.mean(sats) < 0.45
     for coord, dominant in (
-        ((200, 100), 0),
-        ((200, 300), 1),
-        ((200, 500), 2),
+        ((379, 195), 0),
+        ((379, 395), 1),
+        ((379, 595), 2),
     ):
         px = img.getpixel(coord)
         others = [px[i] for i in range(3) if i != dominant]
         assert 10 < px[dominant] - max(others) < 40, (coord, px)
-    bar_red = img.getpixel((750, 150))
-    bar_green = img.getpixel((900, 150))
-    bar_cyan = img.getpixel((1000, 150))
+    bar_red = img.getpixel((929, 245))
+    bar_green = img.getpixel((1079, 245))
+    bar_cyan = img.getpixel((1179, 245))
     assert bar_red[0] > bar_red[1] + 10, bar_red
     assert bar_green[1] > bar_green[0] + 10, bar_green
     assert bar_cyan[1] > bar_cyan[0] + 10 and bar_cyan[2] > bar_cyan[0] + 10, bar_cyan
-    left = img.crop((60, 80, 560, 560))
-    right = img.crop((680, 80, 1180, 560))
+    left = img.crop((239, 175, 739, 655))
+    right = img.crop((859, 175, 1359, 655))
     for tile in (left, right):
         assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
     assert (
@@ -6975,7 +6978,7 @@ def test_round39_xcall_grade_more_muted_distinct_at_448(app):
     # and muted (visual legibility of You/Friend + Next/Stop is checked
     # against the rendered file, not asserted from pixels here).
     disp = img.resize((448, round(img.height * 448 / img.width)), Image.LANCZOS)
-    assert disp.size == (448, 256)
+    assert disp.size == (448, 252)
     disp_sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in disp.getdata()
@@ -6983,9 +6986,9 @@ def test_round39_xcall_grade_more_muted_distinct_at_448(app):
     assert statistics.mean(disp_sats[::13]) < 0.45
     scale = 448 / img.width
     for coord, dominant in (
-        ((round(200 * scale), round(100 * scale)), 0),
-        ((round(200 * scale), round(300 * scale)), 1),
-        ((round(200 * scale), round(500 * scale)), 2),
+        ((round(379 * scale), round(195 * scale)), 0),
+        ((round(379 * scale), round(395 * scale)), 1),
+        ((round(379 * scale), round(595 * scale)), 2),
     ):
         px = disp.getpixel(coord)
         assert px[dominant] == max(px), (coord, px)
@@ -7053,13 +7056,20 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     heading = re.search(r"<h2 class=\"([^\"]*)\"", cta)
     assert heading is not None and "text-neutral-100" in heading.group(1)
     assert "text-neutral-400" in cta
-    assert button_class in cta
+    # Round40: terminal branch overrides the default dark button classes.
+    assert (
+        "bg-white text-neutral-900 hover:bg-neutral-200 "
+        "focus-visible:ring-white focus-visible:ring-offset-neutral-900" in cta
+    )
+    assert button_class not in cta
 
     # qblog quote: centered, serif italic heading, centered narrow body.
     qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
     cta = _cta_segment(qblog_html)
     assert '<div class="text-center">' in cta
-    assert 'class="font-serif italic text-3xl"' in cta
+    assert (
+        'class="font-serif italic text-3xl md:text-4xl font-bold tracking-tight"' in cta
+    )
     assert "max-w-md mx-auto" in cta
     assert button_class in cta
 
@@ -7168,3 +7178,167 @@ def test_round39_dialog_static_dims_derived_and_absent_when_zero(app):
     assert 'src=""' in ext_img.group(0)
     assert "width=" not in ext_img.group(0)
     assert "height=" not in ext_img.group(0)
+
+
+def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
+    import app as app_module
+
+    root = Path(app.root_path) / "static" / "projects"
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    # Caption/alt unchanged by the padded crop.
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two test-pattern feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert (
+        aimerge["real_caption"] == "Terminal transcript: conflict proposed and resolved"
+    )
+    assert aimerge["real_alt"] == (
+        "Terminal transcript showing a merge conflict, AI proposal "
+        "applied, and resolved prompt"
+    )
+
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 378)
+        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 504)
+        assert image_dims("/static/projects/xcall-real-xs.webp") == (360, 203)
+        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 846)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 474)
+        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 654)
+        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 254)
+        real_x = app.jinja_env.filters["real_image"]("xcall")
+        assert (real_x["width"], real_x["height"]) == (1600, 900)
+        assert real_x["srcset"].endswith(" 1600w")
+        real_a = app.jinja_env.filters["real_image"]("aimerge")
+        assert (real_a["width"], real_a["height"]) == (1200, 846)
+        assert " 928w, " in real_a["srcset"]
+        assert real_a["srcset"].endswith(" 1200w")
+
+    from PIL import Image
+
+    # XCall: #0a0a0a letterbox frame around the centered capture;
+    # tiles no longer fill the frame edge-to-edge, patterns stay muted
+    # and distinct inside the tile area (+179,+95 offset).
+    img = Image.open(root / "xcall-real.webp").convert("RGB")
+    assert img.size == (1600, 900)
+    for xy in ((5, 5), (1594, 5), (5, 894), (1594, 894), (100, 450), (800, 40)):
+        px = img.getpixel(xy)
+        assert all(abs(channel - 10) <= 2 for channel in px), (xy, px)
+    for coord, dominant in (
+        ((379, 195), 0),
+        ((379, 395), 1),
+        ((379, 595), 2),
+    ):
+        px = img.getpixel(coord)
+        others = [px[i] for i in range(3) if i != dominant]
+        assert 10 < px[dominant] - max(others) < 40, (coord, px)
+    bar_red = img.getpixel((929, 245))
+    bar_green = img.getpixel((1079, 245))
+    assert bar_red[0] > bar_red[1] + 10, bar_red
+    assert bar_green[1] > bar_green[0] + 10, bar_green
+    _, xsection = _slug_focus_html(app, "xCall", "xcall")
+    assert ">xCall, real app (test-pattern feeds)</figcaption>" in xsection
+    assert f'alt="{xcall["real_alt"]}"' in xsection
+
+    # Aimerge: ERROR cell composited out; both Apply prompts remain,
+    # then applied -> Updated -> completed. Details transcript text is
+    # still the full verbatim transcript including the ERROR line.
+    assert aimerge["transcript"][24] == "ERROR: Please enter 'y' or 'n'."
+    _, asection = _slug_focus_html(app, "aimerge", "aimerge")
+    assert "\n".join(aimerge["transcript"]) in unescape(asection)
+    assert (
+        ">Terminal transcript: conflict proposed and resolved</figcaption>" in asection
+    )
+    assert f'alt="{aimerge["real_alt"]}"' in asection
+
+    gray = Image.open(root / "aimerge-real.webp").convert("L")
+    assert gray.size == (1200, 846)
+    assert max(gray.crop((0, 0, gray.width, 32)).getdata()) <= 80
+    assert (
+        max(gray.crop((0, gray.height - 32, gray.width, gray.height)).getdata()) <= 80
+    )
+    for rel_index in (0, 9, 13, 14, 15, 16, 18):
+        top = 28 + rel_index * 42
+        band = gray.crop((48, top, 800, top + 42))
+        assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
+    # Seam rows between the stacked Apply prompts hold no ink, and no
+    # rose ERROR ink survives anywhere in the composite.
+    assert max(gray.crop((0, 604, gray.width, 620)).getdata()) <= 80
+    rgb = Image.open(root / "aimerge-real.webp").convert("RGB")
+    assert sum(1 for p in rgb.getdata() if p[0] > 200 and p[0] - p[1] > 40) == 0
+
+
+def test_round40_copy_motion_cta_contrast_heading_and_dialog_guard(app):
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["cta"] == "Bring strangers face to face in your product."
+    assert xcall["cta"] != xcall["closing"]
+    assert xcall["cta_body"] == (
+        "I build real-time web apps that connect people in the browser."
+    )
+    body = _norm(xcall["cta_body"])
+    for source in (xcall["outcome"], xcall["cta"]):
+        assert body not in _norm(source), source
+        assert _norm(source) not in body, source
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    learnings = "Attendance stops depending on a second app students forget to open."
+    assert porla["learnings"] == learnings
+    learnings_norm = _norm(learnings)
+    for source in (porla["claim"], porla["cta"], porla["outcome"]):
+        assert learnings_norm not in _norm(source), source
+        assert _norm(source) not in learnings_norm, source
+
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    xhtml, xsection = _slug_focus_html(app, titles["xcall"], "xcall")
+    assert xcall["cta"] in xhtml
+    assert xcall["cta_body"] in xhtml
+    _, porla_section = _slug_focus_html(app, titles["porla"], "porla")
+    assert learnings in porla_section
+
+    # Reduced motion: the three pulse/fade classes stop animating.
+    reduced_rule = ".step-pulse, .diff-line, .bubble-in { animation: none; }"
+    assert reduced_rule in xhtml
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    reduce_block = source.split("@media (prefers-reduced-motion: reduce)", 1)[1].split(
+        "</style>", 1
+    )[0]
+    assert reduced_rule in reduce_block
+
+    # Dialog dims are only computed on index renders (no focus project).
+    assert re.search(r"\{% if not focus_project %\}\s*\{% set _dlg_dims", source)
+    aicom_html, _ = _slug_focus_html(app, titles["aicom"], "aicom")
+    assert "project-dialog-image" not in aicom_html
+    assert 'width="1024"' not in aicom_html
+    index_html = render_projects(app, _five_real_projects())
+    assert 'width="1024"' in index_html
+
+    # aicom terminal CTA: white button on the dark card, white ring.
+    cta = _cta_segment(aicom_html)
+    anchor = re.search(r"<a\b([^>]*)>", cta)
+    assert anchor is not None
+    assert "bg-white" in anchor.group(1)
+    assert "focus-visible:ring-white" in anchor.group(1)
+    assert (
+        "bg-white text-neutral-900 hover:bg-neutral-200 "
+        "focus-visible:ring-white focus-visible:ring-offset-neutral-900" in cta
+    )
+    # Other branches keep the default dark button classes.
+    xcta = _cta_segment(xhtml)
+    assert (
+        "rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5"
+        in xcta
+    )
+
+    # qblog quote CTA heading matches the md:text-4xl parity class.
+    qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
+    qcta = _cta_segment(qblog_html)
+    assert (
+        'class="font-serif italic text-3xl md:text-4xl font-bold tracking-tight"'
+        in qcta
+    )

@@ -20,7 +20,9 @@
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
 {% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}
 {% set _display_w = _focus_detail.real_width if _focus_detail and _focus_detail.real_width else cover_display_px %}
+{% if not focus_project %}
 {% set _dlg_dims = ((((projects or [])[0].image_url) if projects else none) | cover_url("-md")) | image_dims %}
+{% endif %}
 {% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
@@ -595,6 +597,7 @@
 		.step-pulse { animation: pu-pulse 2.2s ease-in-out infinite; }
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.step-pulse, .diff-line, .bubble-in { animation: none; }
 		.projects-js .reveal {
 			opacity: 1;
 			transform: none;
@@ -800,7 +803,7 @@
 				{% elif _cta_style == 'bubble' %}
 				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
 				{% endif %}
-				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}{% endif %}">
+				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl md:text-4xl font-bold tracking-tight{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}{% endif %}">
 					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
 				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
@@ -810,7 +813,7 @@
 				<a
 					href="{{ _cta_button.href if _cta_button else 'mailto:contact@ollayor.uz' }}"
 					{% if _cta_button and _cta_button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-					class="inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium transition-transform duration-200 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
+					class="inline-flex items-center gap-2 mt-6 rounded-full {% if _cta_style == 'terminal' %}bg-white text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white focus-visible:ring-offset-neutral-900{% else %}bg-gray-900 text-white dark:bg-white dark:text-black{% endif %} px-5 py-2.5 text-sm font-medium transition-transform duration-200 {% if _cta_style != 'terminal' %}hover:opacity-90 {% endif %}active:scale-95 focus-visible:outline-none focus-visible:ring-2 {% if _cta_style == 'terminal' %}focus-visible:ring-offset-2{% else %}focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black{% endif %}"
 				>
 					{% if _cta_button %}{{ _cta_button.label }}{% else %}Let's talk{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
 				</a>
