@@ -282,9 +282,9 @@ PROJECT_DETAILS = {
         "outcome_style": "quote",
         "breakout": True,
         "closing": "Your next stranger is one click away.",
-        "cta": "Strangers, one tab apart.",
+        "cta": "Bring strangers face to face in your product.",
         "cta_style": "band",
-        "cta_body": "Open a tab, press Start — talk to a stranger.",
+        "cta_body": "I build real-time web apps that connect people in the browser.",
         "cta_button": {
             "label": "Try the live demo",
             "href": "https://xcall.ollayor.uz",
@@ -379,7 +379,7 @@ PROJECT_DETAILS = {
             "The Telegram Bots API limits message formats and send rates. "
             "Rich media and offline access are out of scope inside a chat."
         ),
-        "learnings": "Meeting students where they already are beats any engagement feature built for a platform nobody opens.",
+        "learnings": "Attendance stops depending on a second app students forget to open.",
         "run": [
             "$ open https://t.me/porlabot",
             "> /start",
@@ -426,8 +426,8 @@ PROJECT_DETAILS = {
             "href": "https://github.com/olllayor/aimerge",
             "external": True,
         },
-        "real_caption": "Terminal transcript: conflict proposed and resolved (path shortened)",
-        "real_alt": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
+        "real_caption": "Terminal transcript: conflict proposed and resolved",
+        "real_alt": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",
