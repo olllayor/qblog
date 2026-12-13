@@ -154,7 +154,7 @@
 {% macro sec_real(detail, real, title) %}
 	{% if real and real.src %}
 	<figure
-		class="{% if detail and detail.breakout %}relative left-1/2 -translate-x-1/2 {% endif %}{{ detail.figure_class if detail and detail.figure_class else 'mt-8' }}"
+		class="mt-8{% if detail and detail.breakout %} relative left-1/2 -translate-x-1/2{% endif %}{% if detail and detail.framed %} bg-white dark:bg-neutral-900 rounded-2xl p-2 ring-1 ring-gray-200 dark:ring-white/10{% endif %}"
 		{% if detail and detail.breakout %}
 		style="width:min({{ detail.real_width if detail and detail.real_width else cover_display_px }}px, calc(100vw - 3rem))"
 		{% else %}
@@ -216,6 +216,7 @@
 	{% endif %}
 	{{ tech_chips(techs, 'full') }}
 	{% if detail and detail.merge_constraints and detail.constraints %}
+	<h3 class="text-sm font-semibold mt-4">Constraints</h3>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-4">{{ detail.constraints }}</p>
 	{% endif %}
 	{% if focus_project.date_added and focus_project.date_added.strftime %}
@@ -239,6 +240,7 @@
 	<h2 class="font-serif text-2xl font-bold mb-3">What's next</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
 	{% if detail.merge_learnings and detail.learnings %}
+	<h3 class="text-sm font-semibold mt-4">Learnings</h3>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.learnings }}</p>
 	{% endif %}
 	</div>
@@ -762,7 +764,7 @@
 				style="--i: 0"
 			>
 				<h2 class="font-serif text-3xl md:text-4xl font-bold tracking-tight">
-					Want the same for your product?
+					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
 				<p class="text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed">
 					I take on freelance builds — web apps, bots, and developer tools.

@@ -164,15 +164,15 @@ PROJECT_DETAILS = {
             "- hand-written messages at 6pm",
             "+ feat: conventional format, every time",
             "+ from staged diff to done in one command",
-            "+ message format you never have to think about",
+            "+ conventional, every single time",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
         "accent": "#34d399",
-        "figure_class": "mt-8",
         "breakout": False,
         "merge_constraints": True,
         "closing": "Ship the message, keep the flow.",
+        "cta": "Want a tool like this for your team?",
         "real_caption": "aicom, real terminal run",
         "real_alt": "aicom terminal committing feat(greet): add greet function",
         "cover_alt": "Diagram of a staged diff becoming a conventional commit message",
@@ -205,7 +205,7 @@ PROJECT_DETAILS = {
             "Self-hosted subsetted fonts and dark mode",
             "RSS feed and sitemap generated from the same data",
         ],
-        "next": "Publish consistently and keep the page fast.",
+        "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
         "outcome": "One deploy, millisecond pages — the whole site stays light enough to forget.",
@@ -215,9 +215,9 @@ PROJECT_DETAILS = {
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "rows",
         "accent": "#f59e0b",
-        "figure_class": "mt-8",
         "breakout": False,
-        "closing": "Thanks for reading.",
+        "closing": "New essays land here first.",
+        "cta": "Want a site this fast for your writing?",
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
         "real_alt": "ollayor.uz blog index with numbered essay list",
@@ -237,11 +237,10 @@ PROJECT_DETAILS = {
             "learnings",
         ],
         "constraints": (
-            "Publishing is a git operation — there is no admin CMS, comments, "
-            "or accounts, by design. The surface stays small so the site "
-            "stays fast."
+            "No CMS and no comments by design — publishing is a git "
+            "operation, and the surface stays small."
         ),
-        "learnings": "The boring stack wins: fewer moving parts meant the site stayed fast while everything around it changed.",
+        "learnings": "The boring stack wins: fewer moving parts meant everything stayed maintainable while everything around it changed.",
         "run": [
             "$ git clone https://github.com/olllayor/qblog",
             "$ uv run python app.py",
@@ -258,25 +257,25 @@ PROJECT_DETAILS = {
         "highlights": [
             "No audience metrics — just the two of you",
             "Leave whenever: the other side simply sees the call end",
-            "Works from a link your friend can open",
+            "No feed to scroll after — the call is the whole product",
         ],
         "highlights_style": "checks",
         "real_width": 576,
         "next": "Turn controls and simple moderation.",
-        "outcome": "Share the link, skip the setup, talk.",
+        "outcome": "Two people, one tab each, talking.",
         "process_steps": [
             "Open xcall.ollayor.uz in your browser",
             "Allow camera and microphone",
             "Press Start to pair with a stranger",
         ],
         "accent": "#2dd4bf",
-        "figure_class": "mt-8",
         "breakout": True,
         "merge_learnings": True,
         "closing": "Your next stranger is one click away.",
-        "real_caption": "xCall, real app (blurred test feeds)",
+        "cta": "Want real-time magic in your product?",
+        "real_caption": "Illustration of an xCall connected call (blurred test feeds)",
         "real_alt": (
-            "xCall connected call with two blurred test-camera feeds, "
+            "Illustrated xCall call screen with two blurred stand-in feeds, "
             "You and Friend labels, Next and Stop controls"
         ),
         "cover_alt": "Call screen with two participant tiles and call controls",
@@ -331,12 +330,10 @@ PROJECT_DETAILS = {
         ),
         "highlights_style": "bubbles",
         "accent": "#38bdf8",
-        "figure_class": (
-            "mt-8 mx-auto bg-white dark:bg-neutral-900 rounded-2xl p-2 "
-            "ring-1 ring-gray-200 dark:ring-white/10"
-        ),
+        "framed": True,
         "breakout": False,
         "closing": "Class is in session — in chat.",
+        "cta": "Want learning inside Telegram?",
         "real_caption": (
             "Porla bot welcome message (Uzbek): 'Welcome to Porla "
             "freelancing courses — press Start to begin.'"
@@ -395,11 +392,11 @@ PROJECT_DETAILS = {
         "real_width": 640,
         "highlights_style": "hunks",
         "accent": "#a78bfa",
-        "figure_class": "mt-8",
         "breakout": True,
         "closing": "Conflicts proposed, not fought.",
+        "cta": "Want fewer merge headaches?",
         "real_caption": "Terminal: conflict proposed and resolved",
-        "real_alt": "Terminal showing a merge conflict and AI proposal",
+        "real_alt": "Terminal showing a merge conflict, AI proposal applied, and resolved prompt",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",
@@ -422,7 +419,7 @@ PROJECT_DETAILS = {
         "run": [
             "$ git merge feature-branch",
             "$ aimerge",
-            "Resolved 1/1 conflicts",
+            "INFO: Conflict processing completed.",
         ],
         "evidence": "Open source on GitHub",
     },
