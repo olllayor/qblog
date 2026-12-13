@@ -161,10 +161,11 @@
 {% macro sec_real(detail, real, title, display_w=none) %}
 	{% set _display_w = display_w if display_w else cover_display_px %}
 	{% set _sizes = "(max-width: 767px) 100vw, " ~ _display_w ~ "px" %}
+	{% set _figure_variant = (real.figure_variant if real and real.figure_variant else (detail.figure_variant if detail and detail.figure_variant else 'standard')) %}
 	{% if real and real.src %}
 	<figure
-		class="mt-8{% if detail and detail.breakout %} relative left-1/2 -translate-x-1/2{% endif %}{% if detail and detail.framed %} bg-white dark:bg-neutral-900 rounded-2xl p-2 ring-1 ring-gray-200 dark:ring-white/10{% endif %}"
-		{% if detail and detail.breakout %}
+		class="mt-8{% if _figure_variant == 'breakout' %} relative left-1/2 -translate-x-1/2{% endif %}{% if _figure_variant == 'framed' %} bg-white dark:bg-neutral-900 rounded-2xl p-2 ring-1 ring-gray-200 dark:ring-white/10{% endif %}"
+		{% if _figure_variant == 'breakout' %}
 		style="width:min({{ _display_w }}px, calc(100vw - 3rem))"
 		{% else %}
 		style="max-width:{{ _display_w }}px"
@@ -253,11 +254,12 @@
 	</div>
 {% endmacro %}
 
-{% macro sec_constraints(detail) %}
+{% macro sec_constraints(detail, sublabel=true) %}
 	{% if detail and detail.constraints %}
 	{# Deliberate ruled break before the constraints block, wherever it sits in slug order. #}
 	<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">
 	<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>
+	{% if sublabel %}<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">The tradeoffs, stated plainly.</p>{% endif %}
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.constraints }}</p>
 	</div>
 	{% endif %}
@@ -317,7 +319,7 @@
 			target="_blank"
 			rel="noopener noreferrer"
 			class="inline-flex items-center justify-center p-2 -m-2 min-h-11 min-w-11 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
-			aria-label="{{ links_github_label }}"
+			aria-label="{{ links_github_label }} (opens in new tab)"
 		>
 			{{ icon('github', 'w-5 h-5') }}
 		</a>
@@ -328,7 +330,7 @@
 			target="_blank"
 			rel="noopener noreferrer"
 			class="inline-flex items-center gap-1.5 min-h-11 px-2 -mx-2 py-2 -my-2 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
-			aria-label="{{ links_demo_label }} for {{ title }}"
+			aria-label="{{ links_demo_label }} for {{ title }} (opens in new tab)"
 		>
 			{{ links_demo_label }} {{ icon('external-link', 'w-4 h-4') }}
 		</a>
@@ -338,10 +340,10 @@
 	{% else %}
 	<div class="flex flex-wrap items-center gap-3 mt-4">
 		{% if gh %}
-		<a href="{{ gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_github_label }}" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">{{ icon('github', 'w-4 h-4') }}<span>{{ links_github_btn_label }}</span></a>
+		<a href="{{ gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_github_label }} (opens in new tab)" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">{{ icon('github', 'w-4 h-4') }}<span>{{ links_github_btn_label }}</span></a>
 		{% endif %}
 		{% if dm %}
-		<a href="{{ dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_demo_label }} for {{ title }}" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"><span>{{ links_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
+		<a href="{{ dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_demo_label }} for {{ title }} (opens in new tab)" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"><span>{{ links_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
 		{% endif %}
 	</div>
 	{% endif %}
@@ -723,7 +725,7 @@
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count) }}
 						{% elif _section == 'stack' %}{{ sec_stack(_focus_detail, _focus_techs, focus_project) }}
-						{% elif _section == 'constraints' %}{{ sec_constraints(_focus_detail) }}
+						{% elif _section == 'constraints' %}{{ sec_constraints(_focus_detail, _focus_slug != 'aicom') }}
 						{% elif _section == 'next' %}{{ sec_next(_focus_detail) }}
 						{% elif _section == 'learnings' %}{{ sec_learnings(_focus_detail) }}
 						{% endif %}
@@ -821,10 +823,10 @@
 				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl md:text-4xl font-bold tracking-tight{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}{% endif %}">
 					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
-				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button) }}</div>{% endif %}
 				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
 					{% if focus_project and _focus_detail and _focus_detail.cta_body %}{{ _focus_detail.cta_body }}{% else %}I take on freelance builds — web apps, bots, and developer tools.{% endif %}
 				</p>
+				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button) }}</div>{% endif %}
 				{% if _cta_style == 'band' %}</div>{% endif %}
 				{% if _cta_style == 'bubble' %}</div>{% endif %}
 				{% if _cta_style != 'terminal' %}{{ cta_button(_cta_style, _cta_button) }}{% endif %}

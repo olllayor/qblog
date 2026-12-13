@@ -170,12 +170,12 @@ def test_demo_labels_by_host(app):
 def test_github_link_labels(app):
     gh = make_project(title="GhProj", github_link="https://github.com/example/gh")
     html = render_projects(app, [gh])
-    assert 'aria-label="GitHub repository for GhProj"' in html
+    assert 'aria-label="GitHub repository for GhProj (opens in new tab)"' in html
     assert _entry(html, "ghproj")["github_label"] == "GitHub"
 
     other = make_project(title="OtherProj", github_link="https://gitlab.com/example/x")
     html_other = render_projects(app, [other])
-    assert 'aria-label="Repository for OtherProj"' in html_other
+    assert 'aria-label="Repository for OtherProj (opens in new tab)"' in html_other
     assert _entry(html_other, "otherproj")["github_label"] == "Repository"
 
 
@@ -996,7 +996,7 @@ def test_focus_detail_merged_into_hero_known_slug(app):
         in section
     )
     assert 'href="https://github.com/example/aicom"' in section
-    assert 'aria-label="npm package for aicom"' in section
+    assert 'aria-label="npm package for aicom (opens in new tab)"' in section
     # Focus cover figure sits in the top (hero) section and always loads
     # eager at high priority (detail LCP), hero or not.
     figure_img = re.search(
@@ -1060,7 +1060,9 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "This website — blog, projects, and notes in one place." in html
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
-    outcome_sentence = "One git push publishes an essay — no settings pages to visit."
+    outcome_sentence = (
+        "From draft to published in one push, with nothing else to babysit."
+    )
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
 
@@ -1594,7 +1596,9 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     section = _focus_section(focus_html)
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
-    assert "One git push publishes an essay — no settings pages to visit." in section
+    assert (
+        "From draft to published in one push, with nothing else to babysit." in section
+    )
     assert "13 essays published so far" not in section
 
 
@@ -2369,7 +2373,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "One git push publishes an essay — no settings pages to visit.",
+            "From draft to published in one push, with nothing else to babysit.",
         ),
         (
             "xCall",
@@ -2533,7 +2537,7 @@ def test_focus_problem_process_run_outcome_sections(app):
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
     assert (
-        "One git push publishes an essay — no settings pages to visit."
+        "From draft to published in one push, with nothing else to babysit."
         in fallback_section
     )
 
@@ -3559,7 +3563,11 @@ def test_real_wrapper_classes_per_slug_and_run_it_order_variant(app):
     # Width/layout truth lives in the template now; porla alone
     # carries framed=True.
     for slug, detail in app_module.PROJECT_DETAILS.items():
-        assert bool(detail.get("framed")) == (slug == "porla"), slug
+        assert detail.get("figure_variant") == (
+            "framed"
+            if slug == "porla"
+            else ("breakout" if slug in {"xcall", "aimerge"} else "standard")
+        ), slug
     expected = {
         "aicom": "mt-8",
         "qblog": "mt-8",
@@ -4135,7 +4143,7 @@ def test_highlight_variants_per_slug_markers(app):
     for line in (
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ):
         assert line in rows, line
 
@@ -4308,7 +4316,7 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
     assert detail["diff_lines"] == [
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     assert "run" not in detail["order"]
     _, section = _slug_focus_html(app, "aicom", "aicom")
@@ -4349,7 +4357,7 @@ def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["highlights_style"] == "rows"
     assert qblog["outcome"] == (
-        "One git push publishes an essay — no settings pages to visit."
+        "From draft to published in one push, with nothing else to babysit."
     )
 
 
@@ -4373,7 +4381,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Key lives in GEMINI_API_KEY, not in your repo",
+            "text": "A whole branch's conflicts resolved before the coffee cools",
         },
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -4453,7 +4461,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "One git push publishes an essay — no settings pages to visit."
+        "From draft to published in one push, with nothing else to babysit."
     )
     assert "One deploy ships the whole site" not in qblog["outcome"]
     assert "Mentors check scores" not in porla_detail["outcome"]
@@ -4572,7 +4580,7 @@ def test_round25_copy_echoes_disjoint_from_process_and_why():
     assert norm(qblog["highlights"][0]) not in q_others
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["diff_lines"][2] == "+ free model, zero config beyond the key"
+    assert aicom["diff_lines"][2] == "+ fix(auth): reject empty token on refresh"
     a_others = norm(" ".join([aicom["why"], aicom["problem"], aicom["process"]]))
     assert norm(aicom["diff_lines"][2].lstrip("+ ").strip()) not in a_others
 
@@ -4613,7 +4621,7 @@ def test_round28_porla_framed_wrapper_class(app):
         "ring-1 ring-gray-200 dark:ring-white/10"
     )
     porla = app_module.PROJECT_DETAILS["porla"]
-    assert porla.get("framed") is True
+    assert porla.get("figure_variant") == "framed"
     _, section = _slug_focus_html(app, "porla", "porla")
     assert f'class="{expected}"' in section
 
@@ -4709,8 +4717,12 @@ def test_round26_width_single_source_breakout_styles_and_closings(app):
         # real_width is the single width source; layout/framing classes
         # are computed in the template.
         assert "real_sizes" not in detail, slug
-        assert bool(detail.get("framed")) == (slug == "porla"), slug
-        if detail.get("breakout"):
+        assert detail.get("figure_variant") == (
+            "framed"
+            if slug == "porla"
+            else ("breakout" if slug in {"xcall", "aimerge"} else "standard")
+        ), slug
+        if detail.get("figure_variant") == "breakout":
             breakout_slugs.add(slug)
         assert detail["closing"] == expected_closings[slug], slug
     assert breakout_slugs == {"xcall", "aimerge"}
@@ -4719,7 +4731,7 @@ def test_round26_width_single_source_breakout_styles_and_closings(app):
         detail = app_module.PROJECT_DETAILS[slug]
         html, section = _slug_focus_html(app, title, slug)
         width = detail["real_width"]
-        if detail.get("breakout"):
+        if detail.get("figure_variant") == "breakout":
             assert f'style="width:min({width}px, calc(100vw - 3rem))"' in section, slug
         else:
             assert f'style="max-width:{width}px"' in section, slug
@@ -4806,7 +4818,7 @@ def test_round26_qblog_outcome_disjoint_and_aimerge_no_stats(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "One git push publishes an essay — no settings pages to visit."
+        "From draft to published in one push, with nothing else to babysit."
     )
     outcome = norm(qblog["outcome"])
     assert "fast" not in outcome
@@ -4868,14 +4880,14 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     assert aicom["diff_lines"] == [
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
     assert "+ staged scope only: what you added, nothing else" not in aicom_section
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "One git push publishes an essay — no settings pages to visit."
+        "From draft to published in one push, with nothing else to babysit."
     )
 
 
@@ -4889,21 +4901,28 @@ def test_round27_width_truth_breakout_flag_and_template_literals(app):
     assert details["aicom"]["real_width"] == 672
     assert details["qblog"]["real_width"] == 672
     for slug, detail in details.items():
-        assert bool(detail.get("framed")) == (slug == "porla"), slug
-    assert {s for s, d in details.items() if d.get("breakout")} == {"xcall", "aimerge"}
+        assert detail.get("figure_variant") == (
+            "framed"
+            if slug == "porla"
+            else ("breakout" if slug in {"xcall", "aimerge"} else "standard")
+        ), slug
+    assert {s for s, d in details.items() if d.get("figure_variant") == "breakout"} == {
+        "xcall",
+        "aimerge",
+    }
 
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     for literal in ("672px", "896px", "448px"):
         assert literal not in source, literal
     assert "else 672" not in source
-    assert "detail.breakout" in source
+    assert "figure_variant" in source
     assert "relative left-1/2 -translate-x-1/2" in source
     assert "cover_display_px" in source
 
     for title, slug in KNOWN_SLUGS:
         detail = details[slug]
         _, section = _slug_focus_html(app, title, slug)
-        if detail.get("breakout"):
+        if detail.get("figure_variant") == "breakout":
             assert 'class="mt-8 relative left-1/2 -translate-x-1/2"' in section, slug
             assert (
                 f'style="width:min({detail["real_width"]}px, calc(100vw - 3rem))"'
@@ -5111,8 +5130,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["constraints"] == (
-        "No CMS and no comments by design — publishing is a git "
-        "operation, and the surface stays small."
+        "No comments or accounts by design — the surface stays small."
     )
     assert qblog["next"] == "More essays; the template keeps getting out of the way."
     assert qblog["learnings"] == (
@@ -5120,7 +5138,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "stayed maintainable while everything around it changed."
     )
     assert qblog["outcome"] == (
-        "One git push publishes an essay — no settings pages to visit."
+        "From draft to published in one push, with nothing else to babysit."
     )
     combined = " ".join(
         [
@@ -5144,7 +5162,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     assert details["aicom"]["diff_lines"] == [
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     assert details["aimerge"]["run"] == [
         "$ git merge feature-branch",
@@ -5217,8 +5235,8 @@ def test_round28_width_truth_final(app):
     assert "figure_class" not in app_source
     template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     assert "figure_class" not in template_source
-    assert "detail.breakout" in template_source
-    assert "detail.framed" in template_source
+    assert "figure_variant" in template_source
+    assert "_figure_variant == 'framed'" in template_source
 
     expected_wrappers = {
         "aicom": "mt-8",
@@ -5232,13 +5250,17 @@ def test_round28_width_truth_final(app):
     }
     for slug, detail in app_module.PROJECT_DETAILS.items():
         assert "figure_class" not in detail, slug
-        assert bool(detail.get("framed")) == (slug == "porla"), slug
+        assert detail.get("figure_variant") == (
+            "framed"
+            if slug == "porla"
+            else ("breakout" if slug in {"xcall", "aimerge"} else "standard")
+        ), slug
     for title, slug in KNOWN_SLUGS:
         detail = app_module.PROJECT_DETAILS[slug]
         _, section = _slug_focus_html(app, title, slug)
         assert f'class="{expected_wrappers[slug]}"' in section, slug
         width = detail["real_width"]
-        if detail.get("breakout"):
+        if detail.get("figure_variant") == "breakout":
             assert f'style="width:min({width}px, calc(100vw - 3rem))"' in section, slug
         else:
             assert f'style="max-width:{width}px"' in section, slug
@@ -5346,7 +5368,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
     assert aicom["diff_lines"] == [
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     a_others = norm(
         " ".join([aicom["why"], aicom["problem"], aicom["process"], aicom["outcome"]])
@@ -5366,7 +5388,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Key lives in GEMINI_API_KEY, not in your repo",
+            "text": "A whole branch's conflicts resolved before the coffee cools",
         },
     ]
     am_others = norm(" ".join([aimerge["process"], aimerge["outcome"]]))
@@ -5443,7 +5465,7 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
     assert aicom["diff_lines"] == [
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
     combined_sentences = [
@@ -5471,7 +5493,7 @@ def test_round30_aimerge_interactive_highlight_learnings_sole_approval():
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["highlights"][2]["text"]
-        == "Key lives in GEMINI_API_KEY, not in your repo"
+        == "A whole branch's conflicts resolved before the coffee cools"
     )
     assert aimerge["learnings"] == (
         "Most conflicts are one line long; the tool earns its keep "
@@ -5493,7 +5515,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "I build real-time web apps that connect people in the browser.",
-        "porla": "Courses that live in the chat your students already open every morning.",
+        "porla": "Quizzes graded the moment students tap an answer.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5615,7 +5637,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    new_text = "Key lives in GEMINI_API_KEY, not in your repo"
+    new_text = "A whole branch's conflicts resolved before the coffee cools"
     assert aimerge["highlights"][2]["text"] == new_text
     assert aimerge["highlights"][2]["label"] == "@@ proposal 3/3 @@"
     assert all("Batch mode available" not in h["text"] for h in aimerge["highlights"])
@@ -5637,7 +5659,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         "# or batch: aimerge --auto",
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
-    assert new_text in section
+    assert new_text in unescape(section)
     assert "# or batch: aimerge --auto" in section
     assert "Batch mode available (--auto)" not in section
     # Round-33 PIL transcript replaces the redacted capture (no rerun /
@@ -5659,18 +5681,16 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
         return " ".join(str(text).lower().strip().split())
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    # Free-model claim verified upstream (README master: free OpenRouter
-    # models fetched automatically, "Zero configuration needed (just API
-    # key)"). The staged-scope line is gone; the free-model line, already
-    # diff_lines[2], appears exactly once (no duplicate row).
+    # Round42: diff_lines[2] is a concrete fix(api)-style artifact line,
+    # appearing exactly once (no duplicate row); staged-scope line gone.
     assert aicom["diff_lines"] == [
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     assert (
         sum(
-            line == "+ free model, zero config beyond the key"
+            line == "+ fix(auth): reject empty token on refresh"
             for line in aicom["diff_lines"]
         )
         == 1
@@ -5689,8 +5709,8 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
         for sentence in sentences:
             assert sentence not in stripped, (line, sentence)
     _, section = _slug_focus_html(app, "aicom", "aicom")
-    assert "+ free model, zero config beyond the key" in section
-    assert section.count("+ free model, zero config beyond the key") == 1
+    assert "+ fix(auth): reject empty token on refresh" in section
+    assert section.count("+ fix(auth): reject empty token on refresh") == 1
     assert "staged scope only" not in section
 
 
@@ -5701,7 +5721,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
         return " ".join(str(text).lower().strip().split())
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
-    new_outcome = "One git push publishes an essay — no settings pages to visit."
+    new_outcome = "From draft to published in one push, with nothing else to babysit."
     assert qblog["outcome"] == new_outcome
     # Old outcome phrases gone from app.py entirely (no substitution path
     # in the template reintroduces them; tile keeps the {essays} count).
@@ -5822,7 +5842,7 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
     for bg_xy in ((158, 200), (1458, 200)):
         bg = img.getpixel(bg_xy)
         assert max(bg) - min(bg) <= 25, bg
-    stop_px = img.getpixel((980, 855))
+    stop_px = img.getpixel((980, 820))
     assert stop_px[0] > stop_px[1] + 40, stop_px
     sampled = list(img.crop((239, 175, 1359, 655)).getdata())[::37]
     sats = [
@@ -5921,10 +5941,12 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
     others = " ".join(
         [aicom["constraints"], aicom["process"], aicom["outcome"], aicom["why"]]
     ).lower()
-    assert "free" not in others
+    assert "reject empty token" not in others
     serialized = str(aicom).lower()
-    assert serialized.count("free") == 1
-    assert sum("free" in line.lower() for line in aicom["diff_lines"]) == 1
+    assert serialized.count("fix(auth): reject empty token on refresh") == 1
+    assert (
+        sum("reject empty token" in line.lower() for line in aicom["diff_lines"]) == 1
+    )
 
 
 def test_round32_merged_h3_paragraphs_both_mt3(app):
@@ -6161,7 +6183,7 @@ def test_round34_copy_aimerge_interactive_aicom_constraints_and_cta(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    hl3_text = "Key lives in GEMINI_API_KEY, not in your repo"
+    hl3_text = "A whole branch's conflicts resolved before the coffee cools"
     assert aimerge["highlights"][2]["text"] == hl3_text
     # Disjoint from process/outcome and highlights[0..1], both ways.
     hl = norm(hl3_text)
@@ -6178,7 +6200,7 @@ def test_round34_copy_aimerge_interactive_aicom_constraints_and_cta(app):
     assert hl not in combined
     assert combined not in hl
     _, aimerge_section = _slug_focus_html(app, "aimerge", "aimerge")
-    assert hl3_text in aimerge_section
+    assert hl3_text in unescape(aimerge_section)
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["constraints"] == (
@@ -6247,7 +6269,7 @@ def test_round34_xcall_recaptured_patterns_no_digits(app):
     for bg_xy in ((158, 200), (1458, 200)):
         bg = img.getpixel(bg_xy)
         assert max(bg) - min(bg) <= 25, bg
-    stop_px = img.getpixel((980, 855))
+    stop_px = img.getpixel((980, 820))
     assert stop_px[0] > stop_px[1] + 40, stop_px
 
 
@@ -6272,7 +6294,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "Courses that live in the chat your students already open every morning.",
+            "Quizzes graded the moment students tap an answer.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6325,7 +6347,7 @@ def test_round35_real_width_xcall_448_aimerge_464_sizes(app):
     for title, slug in KNOWN_SLUGS:
         detail = app_module.PROJECT_DETAILS[slug]
         _, section = _slug_focus_html(app, title, slug)
-        if detail.get("breakout"):
+        if detail.get("figure_variant") == "breakout":
             assert (
                 f'style="width:min({detail["real_width"]}px, '
                 'calc(100vw - 3rem))"' in section
@@ -6375,7 +6397,7 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "I build real-time web apps that connect people in the browser.",
-        "porla": "Courses that live in the chat your students already open every morning.",
+        "porla": "Quizzes graded the moment students tap an answer.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6401,7 +6423,7 @@ def test_round36_aicom_diff_line1_wip_disjoint():
     assert aicom["diff_lines"] == [
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
     combined = norm(" ".join(sources))
@@ -6423,7 +6445,7 @@ def test_round36_aimerge_highlight3_interactive_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    hl3 = "Key lives in GEMINI_API_KEY, not in your repo"
+    hl3 = "A whole branch's conflicts resolved before the coffee cools"
     assert aimerge["highlights"][2]["text"] == hl3
     sources = [
         aimerge["process"],
@@ -6440,7 +6462,7 @@ def test_round36_aimerge_highlight3_interactive_disjoint(app):
     assert hl not in combined
     assert combined not in hl
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
-    assert hl3 in section
+    assert hl3 in unescape(section)
 
 
 def test_round36_merged_h3_promoted_classes(app):
@@ -6566,7 +6588,7 @@ def test_round37_xcall_harder_grade_muted_distinct(app):
     for bg_xy in ((158, 200), (1458, 200)):
         bg = img.getpixel(bg_xy)
         assert max(bg) - min(bg) <= 25, bg
-    stop_px = img.getpixel((980, 855))
+    stop_px = img.getpixel((980, 820))
     assert stop_px[0] > stop_px[1] + 40, stop_px
 
 
@@ -6635,9 +6657,7 @@ def test_round37_cta_body_copy_disjoint():
                     assert body_norm not in norm(sentence), sentence
 
     porla = app_module.PROJECT_DETAILS["porla"]
-    assert porla["cta_body"] == (
-        "Courses that live in the chat your students already open every morning."
-    )
+    assert porla["cta_body"] == ("Quizzes graded the moment students tap an answer.")
     assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
@@ -6666,7 +6686,7 @@ def test_round37_layout_comment_and_generic_essays_stat(app, monkeypatch):
 
     app_source = (Path(app.root_path) / "app.py").read_text()
     comment = (
-        "# Layout axes are independent by design: breakout/framed select "
+        "# Layout axes are independent by design: figure_variant selects "
         "figure presentation, real_width is the single display-width "
         "source for style+sizes."
     )
@@ -6731,7 +6751,7 @@ def test_round38_qblog_outcome_and_cta_copy_counts(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "One git push publishes an essay — no settings pages to visit."
+        "From draft to published in one push, with nothing else to babysit."
     )
     assert qblog["cta_body"] == (
         "Publishing sites where the essay is the whole page — nothing else competes for attention."
@@ -6755,7 +6775,7 @@ def test_round38_aimerge_highlights_copy_and_disjoint():
     assert [h["text"] for h in aimerge["highlights"]] == [
         "Skipped proposals leave the conflict markers untouched",
         "A whole branch's conflicts cleared in one sitting",
-        "Key lives in GEMINI_API_KEY, not in your repo",
+        "A whole branch's conflicts resolved before the coffee cools",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
         "@@ proposal 1/3 @@",
@@ -6775,7 +6795,7 @@ def test_round38_aicom_diff_lines_final_list_and_disjoint():
     assert aicom["diff_lines"] == [
         "- wip: stuff",
         "+ fix(api): guard empty diff before prompting",
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     assert len(set(aicom["diff_lines"])) == 3
     assert "+ no editor opens mid-flow" not in aicom["diff_lines"]
@@ -6987,7 +7007,7 @@ def test_round39_xcall_grade_more_muted_distinct_at_448(app):
     for bg_xy in ((158, 200), (1458, 200)):
         bg = img.getpixel(bg_xy)
         assert max(bg) - min(bg) <= 25, bg
-    stop_px = img.getpixel((980, 855))
+    stop_px = img.getpixel((980, 820))
     assert stop_px[0] > stop_px[1] + 40, stop_px
 
 
@@ -6999,7 +7019,7 @@ def test_round39_aicom_diff_line2_fix_api_disjoint(app):
     assert aicom["diff_lines"] == [
         "- wip: stuff",
         new_line,
-        "+ free model, zero config beyond the key",
+        "+ fix(auth): reject empty token on refresh",
     ]
     assert len(set(aicom["diff_lines"])) == 3
     assert "+ feat: conventional format, every time" not in aicom["diff_lines"]
@@ -7037,7 +7057,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
     # qblog outcome copy (round41 wording).
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "One git push publishes an essay — no settings pages to visit."
+        "From draft to published in one push, with nothing else to babysit."
     )
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -7246,7 +7266,7 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     for bg_xy in ((158, 200), (1458, 200)):
         bg = img.getpixel(bg_xy)
         assert max(bg) - min(bg) <= 25, bg
-    stop_px = img.getpixel((980, 855))
+    stop_px = img.getpixel((980, 820))
     assert stop_px[0] > stop_px[1] + 40, stop_px
     _, xsection = _slug_focus_html(app, "xCall", "xcall")
     assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in xsection
@@ -7407,7 +7427,7 @@ def test_round41_xcall_blurred_people_caption_alt_and_variants(app):
     for bg_xy in ((158, 200), (1458, 200)):
         bg = img.getpixel(bg_xy)
         assert max(bg) - min(bg) <= 25, bg
-    stop_px = img.getpixel((980, 855))
+    stop_px = img.getpixel((980, 820))
     assert stop_px[0] > stop_px[1] + 40, stop_px
     left = img.crop((30, 10, 790, 760))
     right = img.crop((810, 10, 1570, 760))
@@ -7474,16 +7494,14 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert (
         qblog["outcome"]
-        == "One git push publishes an essay — no settings pages to visit."
+        == "From draft to published in one push, with nothing else to babysit."
     )
     assert qblog["cta_body"] == (
         "Publishing sites where the essay is the whole page "
         "— nothing else competes for attention."
     )
     porla = app_module.PROJECT_DETAILS["porla"]
-    assert porla["cta_body"] == (
-        "Courses that live in the chat your students already open every morning."
-    )
+    assert porla["cta_body"] == ("Quizzes graded the moment students tap an answer.")
 
     def assert_disjoint(text, sources):
         body = _norm(text)
@@ -7533,15 +7551,15 @@ def test_round41_cta_structure_per_style(app):
     }.items():
         assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
 
-    # aicom terminal: heading, then button row, then body.
+    # aicom terminal: heading, then body, then button row.
     aicom_html, _ = _slug_focus_html(app, titles["aicom"], "aicom")
     cta = _cta_segment(aicom_html)
     d = app_module.PROJECT_DETAILS["aicom"]
-    # Terminal order is heading < button < body (button above body).
+    # Terminal order is heading < body < button (round42: body above button).
     assert (
         cta.index(d["cta"])
-        < cta.index(d["cta_button"]["label"])
         < cta.index(d["cta_body"])
+        < cta.index(d["cta_button"]["label"])
     )
     assert 'class="mt-6 flex flex-wrap items-center gap-3"' in cta
     assert 'class="bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left"' in cta
@@ -7673,3 +7691,239 @@ def test_round41_dialog_static_alt_from_first_cover(app):
     # Slug pages render no dialog at all.
     slug_html, _ = _slug_focus_html(app, "aicom", "aicom")
     assert "project-dialog-image" not in slug_html
+
+
+def test_round42_xcall_light_blur_feeds_pixels_and_variants(app):
+    import statistics
+
+    from PIL import Image
+
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["real_caption"] == "xCall, real app (blurred stand-in feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two blurred stand-in feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    assert ">xCall, real app (blurred stand-in feeds)</figcaption>" in section
+    assert f'alt="{xcall["real_alt"]}"' in section
+
+    root = Path(app.root_path) / "static" / "projects"
+    with app.test_request_context("/projects"):
+        dims = app.jinja_env.filters["image_dims"]
+        assert dims("/static/projects/xcall-real.webp") == (1600, 900)
+        assert dims("/static/projects/xcall-real-sm.webp") == (672, 378)
+        assert dims("/static/projects/xcall-real-md.webp") == (896, 504)
+        assert dims("/static/projects/xcall-real-xs.webp") == (360, 203)
+        real = app.jinja_env.filters["real_image"]("xcall")
+        assert (real["width"], real["height"]) == (1600, 900)
+        assert real["figure_variant"] == "breakout"
+        assert real["sizes"] == "(max-width: 767px) 100vw, 448px"
+        assert real["srcset"].endswith(" 1600w")
+
+    img = Image.open(root / "xcall-real.webp").convert("RGB")
+    # Letterbox bars stay #0a0a0a at the sides.
+    for xy in ((10, 450), (1590, 450), (10, 10), (1590, 890)):
+        px = img.getpixel(xy)
+        assert all(abs(c - 10) <= 2 for c in px), (xy, px)
+    # Distinct blurred people: short brown hair vs long black hair,
+    # different skin tones, teal vs navy shirts.
+    you_hair = img.getpixel((412, 215))
+    friend_hair = img.getpixel((1195, 215))
+    assert you_hair[0] > you_hair[1] > you_hair[2] and max(you_hair) < 110, you_hair
+    assert max(friend_hair) < 60 and friend_hair != you_hair, friend_hair
+    assert max(img.getpixel((1025, 380))) < 60
+    you_head = img.getpixel((412, 400))
+    friend_head = img.getpixel((1195, 400))
+    for head in (you_head, friend_head):
+        assert head[0] > head[1] > head[2] and head[0] - head[2] > 40, head
+    assert you_head != friend_head
+    you_shirt = img.getpixel((412, 670))
+    friend_shirt = img.getpixel((1195, 670))
+    assert you_shirt[1] > you_shirt[0] + 40, you_shirt
+    assert friend_shirt[2] > friend_shirt[1] + 20, friend_shirt
+    stop_px = img.getpixel((980, 820))
+    assert stop_px[0] > stop_px[1] + 80, stop_px
+    left = img.crop((30, 40, 790, 760))
+    right = img.crop((810, 40, 1570, 760))
+    for tile in (left, right):
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 20
+    sampled = list(img.crop((30, 40, 1570, 780)).getdata())[::37]
+    sats = [
+        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
+        for r, g, b in sampled
+    ]
+    assert statistics.mean(sats) < 0.45
+    # Readback at display width: both heads stay skin-dominant.
+    disp = img.resize((448, 252), Image.LANCZOS)
+    for coord in ((115, 112), (334, 112)):
+        px = disp.getpixel(coord)
+        assert px[0] > px[1] > px[2], (coord, px)
+
+
+def test_round42_copy_qblog_porla_aimerge_aicom():
+    import app as app_module
+
+    details = app_module.PROJECT_DETAILS
+    qblog = details["qblog"]
+    assert qblog["outcome"] == (
+        "From draft to published in one push, with nothing else to babysit."
+    )
+    assert qblog["constraints"] == (
+        "No comments or accounts by design — the surface stays small."
+    )
+    fields = [
+        qblog["problem"],
+        qblog["process"],
+        qblog["constraints"],
+        qblog["outcome"],
+        qblog["cta"],
+        qblog["cta_body"],
+    ]
+    joined = " ".join(fields)
+    assert joined.count("CMS") == 1
+    assert "CMS" in qblog["process"]
+    for field in (
+        qblog["problem"],
+        qblog["process"],
+        qblog["constraints"],
+        qblog["cta"],
+        qblog["cta_body"],
+    ):
+        assert "git" not in field.lower(), field
+
+    porla = details["porla"]
+    assert porla["cta_body"] == "Quizzes graded the moment students tap an answer."
+    body = _norm(porla["cta_body"])
+    for source in (porla["cta"], porla["why"], porla["outcome"]):
+        assert body not in _norm(source), source
+        assert _norm(source) not in body, source
+
+    aimerge = details["aimerge"]
+    hl3 = "A whole branch's conflicts resolved before the coffee cools"
+    assert aimerge["highlights"][2]["text"] == hl3
+    hl = _norm(hl3)
+    for source in (
+        aimerge["process"],
+        aimerge["outcome"],
+        aimerge["highlights"][0]["text"],
+        aimerge["highlights"][1]["text"],
+    ):
+        assert hl not in _norm(source), source
+        assert _norm(source) not in hl, source
+
+    aicom = details["aicom"]
+    assert aicom["diff_lines"] == [
+        "- wip: stuff",
+        "+ fix(api): guard empty diff before prompting",
+        "+ fix(auth): reject empty token on refresh",
+    ]
+    stripped = _norm(aicom["diff_lines"][2][1:].strip())
+    for source in (
+        aicom["process"],
+        aicom["outcome"],
+        aicom["why"],
+        aicom["constraints"],
+    ):
+        assert stripped not in _norm(source), source
+        assert _norm(source) not in stripped, source
+
+
+def test_round42_hierarchy_constraints_sublabel_and_cta_terminal_order(app):
+    sublabel = (
+        '<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">'
+        "The tradeoffs, stated plainly.</p>"
+    )
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        if slug == "aicom":
+            assert sublabel not in section, slug
+        else:
+            assert sublabel in section, slug
+        # Highlights primary rule (round41, verified): porla/aicom text-2xl.
+        tags = {
+            heading.strip(): tag
+            for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
+        }
+        expected = "text-2xl" if slug in ("porla", "aicom") else "text-xl"
+        assert expected in tags["Highlights"], (slug, tags["Highlights"])
+
+    aicom_html, _ = _slug_focus_html(app, "aicom", "aicom")
+    cta = _cta_segment(aicom_html)
+    d_cta = cta.index("Terminal-native tools that respect your flow")
+    d_btn = cta.index("Discuss a tool build")
+    assert cta.index("Ship your next commit without the stall.") < d_cta < d_btn
+
+
+def test_round42_figure_variant_enum_and_wrapper_classes(app):
+    import app as app_module
+
+    expected = {
+        "aicom": "standard",
+        "qblog": "standard",
+        "xcall": "breakout",
+        "porla": "framed",
+        "aimerge": "breakout",
+    }
+    for slug, variant in expected.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        assert "breakout" not in detail, slug
+        assert "framed" not in detail, slug
+        assert detail["figure_variant"] == variant, slug
+    with app.test_request_context("/projects"):
+        real_image = app.jinja_env.filters["real_image"]
+        for slug, variant in expected.items():
+            real = real_image(slug)
+            if real:
+                assert real["figure_variant"] == variant, slug
+
+    wrappers = {
+        "aicom": 'class="mt-8"',
+        "qblog": 'class="mt-8"',
+        "xcall": 'class="mt-8 relative left-1/2 -translate-x-1/2"',
+        "porla": (
+            'class="mt-8 bg-white dark:bg-neutral-900 rounded-2xl p-2 '
+            'ring-1 ring-gray-200 dark:ring-white/10"'
+        ),
+        "aimerge": 'class="mt-8 relative left-1/2 -translate-x-1/2"',
+    }
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        assert wrappers[slug] in section, slug
+
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "detail.breakout" not in source
+    assert "detail.framed" not in source
+    assert "figure_variant" in source
+
+
+def test_round42_project_links_aria_opens_in_new_tab(app):
+    suffix = " (opens in new tab)"
+    project = make_project(
+        title="LinkProj",
+        github_link="https://github.com/example/linkproj",
+        live_demo_link="https://example.com/linkproj",
+    )
+    html = render_projects(app, [project])
+    article = ARTICLE_RE.findall(html)[0]
+    assert f'aria-label="GitHub repository for LinkProj{suffix}"' in article
+    assert f'aria-label="Live demo for LinkProj{suffix}"' in article
+    assert 'aria-label="GitHub repository for LinkProj"' not in article
+
+    focus = make_project(
+        title="aicom",
+        description="DB description.",
+        image_url="/static/projects/aicom.webp",
+        github_link="https://github.com/example/aicom",
+        live_demo_link="https://www.npmjs.com/package/aicom",
+    )
+    focus_html = render_projects(
+        app,
+        [focus],
+        focus_project=focus,
+        request_path="/projects/aicom",
+    )
+    assert f'aria-label="GitHub repository for aicom{suffix}"' in focus_html
+    assert f'aria-label="npm package for aicom{suffix}"' in focus_html
