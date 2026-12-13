@@ -178,6 +178,7 @@ def test_single_project_open_trigger_per_card(app):
     assert len(articles) == 2
     for article in articles:
         assert article.count("project-open") == 1
+        assert 'aria-haspopup="dialog"' in article
         article_tag = re.search(r"<article[^>]*>", article)
         assert article_tag and "relative" in article_tag.group(0)
         button = re.search(r'<button[^>]*class="([^"]*project-open[^"]*)"', article)
@@ -773,16 +774,16 @@ def test_focus_project_identity_meta_and_graph_ld(app):
         focus_project=focus,
         request_path="/projects/alpha-project",
     )
-    # Per-slug identity: title is "<title> — <first sentence>", description
-    # and og:image come from the focus project, not the first project.
-    assert "<title>Alpha Project — Alpha makes things fast</title>" in html
+    # Per-slug identity: title is "<title> — <first sentence> · Ollayor",
+    # description and og:image come from the focus project, not the first.
+    assert "<title>Alpha Project — Alpha makes things fast · Ollayor</title>" in html
     assert (
         '<meta name="description" content="Alpha makes things fast. '
         'It also does more." />' in html
     )
     assert (
         '<meta property="og:title" content="Alpha Project — '
-        'Alpha makes things fast" />' in html
+        'Alpha makes things fast · Ollayor" />' in html
     )
     og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
     assert og and "/static/projects/aicom.webp?v=" in og.group(1)
@@ -800,7 +801,7 @@ def test_focus_project_identity_meta_and_graph_ld(app):
     assert "CollectionPage" not in html
     graph = parsed["@graph"]
     assert [node["@type"] for node in graph] == ["WebPage", "SoftwareApplication"]
-    assert graph[0]["name"] == "Alpha Project — Alpha makes things fast"
+    assert graph[0]["name"] == "Alpha Project — Alpha makes things fast · Ollayor"
     assert graph[0]["url"] == "http://localhost/projects/alpha-project"
     app_ld = graph[1]
     assert app_ld["name"] == "Alpha Project"
@@ -968,11 +969,12 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     assert "1,000+ downloads on npm" in section
     assert 'href="https://github.com/example/aicom"' in section
     assert 'aria-label="npm package for aicom"' in section
-    # Focus cover figure sits in the top (hero) section; focus is the hero
-    # project here, so it loads eager.
+    # Focus cover figure sits in the top (hero) section and always loads
+    # eager at high priority (detail LCP), hero or not.
     figure_img = re.search(r'<img[^>]*alt="aicom project cover"[^>]*>', section, re.S)
     assert figure_img is not None
     assert 'loading="eager"' in figure_img.group(0)
+    assert 'fetchpriority="high"' in figure_img.group(0)
     assert 'width="800"' in figure_img.group(0)
     assert 'height="500"' in figure_img.group(0)
     for candidate in ("aicom-xs", "aicom-sm", "aicom-md"):
@@ -1052,7 +1054,7 @@ def test_data_why_known_unknown_and_dialog_element(app):
     assert "dialogWhy.textContent = data.why" in html
 
 
-def test_focus_og_versioned_and_preload_is_focus_md_only(app):
+def test_focus_og_versioned_and_preload_media_pair(app):
     hero = make_project(
         title="aicom",
         image_url="/static/projects/aicom.webp",
@@ -1078,16 +1080,36 @@ def test_focus_og_versioned_and_preload_is_focus_md_only(app):
     head = html.split("<body", 1)[0]
     preloads = re.findall(r'<link rel="preload" as="image"[^>]*>', head)
     joined = " ".join(preloads)
-    # Slug routes preload only the focus -md cover: one high-priority link,
-    # no srcset, and no list-hero (aicom-hero) preload.
-    assert len(preloads) == 1
-    assert 'href="/static/projects/xcall-md.webp?v=' in preloads[0]
-    assert 'fetchpriority="high"' in preloads[0]
-    assert "imagesrcset" not in preloads[0]
+    # Slug routes preload the focus figure with a media-scoped pair
+    # mirroring its srcset: desktop sm/md/std at 672px, mobile xs..std.
+    assert len(preloads) == 2
+    desktop, mobile = preloads
+    assert 'media="(min-width: 768px)"' in desktop
+    assert 'fetchpriority="high"' in desktop
+    assert 'imagesizes="672px"' in desktop
+    assert "/static/projects/xcall-sm.webp?v=" in desktop
+    assert " 828w," in desktop
+    assert "/static/projects/xcall-md.webp?v=" in desktop
+    assert " 1024w," in desktop
+    assert "/static/projects/xcall.webp?v=" in desktop
+    assert " 1600w" in desktop
+    assert 'href="/static/projects/xcall-md.webp?v=' in desktop
+    assert 'media="(max-width: 767px)"' in mobile
+    assert 'imagesizes="100vw"' in mobile
+    assert "/static/projects/xcall-xs.webp?v=" in mobile
+    assert " 448w," in mobile
+    assert "/static/projects/xcall-sm.webp?v=" in mobile
+    assert "/static/projects/xcall-md.webp?v=" in mobile
+    assert "/static/projects/xcall.webp?v=" in mobile
+    assert 'href="/static/projects/xcall-xs.webp?v=' in mobile
     assert "aicom" not in joined
     assert "-hero" not in joined
-    # The preloaded file is actually used on the page (card data-image).
-    assert 'data-image="/static/projects/xcall-md.webp?v=' in html
+    # Focus is excluded from the grid; the preloaded candidates are used
+    # by the focus figure srcset instead of a card data-image.
+    assert 'data-slug="xcall"' not in html
+    figure_img = re.search(r'<img[^>]*alt="xCall project cover"[^>]*>', html, re.S)
+    assert figure_img is not None
+    assert "/static/projects/xcall-md.webp?v=" in figure_img.group(0)
 
 
 def test_history_js_navigate_structure_light(app):
@@ -1102,14 +1124,23 @@ def test_history_js_navigate_structure_light(app):
     assert nav is not None
     body = nav.group(1)
     assert "var wasOpen = dialog.open || source === 'nav';" in body
-    assert "history.pushState({ dialog: slug, owns: false }, '', slugUrl)" in body
-    assert "history.pushState({ dialog: slug, owns: true }, '', slugUrl)" in body
+    assert (
+        "history.pushState({ dialog: slug, owns: false, depth: sessionDepth + 1 }, '', slugUrl)"
+        in body
+    )
+    assert (
+        "history.pushState({ dialog: slug, owns: true, depth: 1 }, '', slugUrl)" in body
+    )
+    assert "sessionDepth = sessionDepth + 1;" in body
+    assert "sessionDepth = 1;" in body
     assert "ownsEntry = false;" in body
     assert "ownsEntry = true;" in body
     assert "replaceState" not in body
     assert html.count("history.pushState") == 2
-    # Close: owned entries go back; otherwise the slug entry converts to
-    # /projects in place.
+    assert "var sessionDepth = 0;" in html
+    assert "var exiting = false;" in html
+    # Close: unsuppressed close exits the whole session depth in one go;
+    # with no session pushes (deep-link entry) it converts to /projects.
     close = re.search(
         r"addEventListener\('close'.*?(?=window\.addEventListener\('popstate')",
         html,
@@ -1117,15 +1148,44 @@ def test_history_js_navigate_structure_light(app):
     )
     assert close is not None
     assert "suppressClose = false;" in close.group(0)
-    assert "history.back()" in close.group(0)
+    assert "if (sessionDepth > 0)" in close.group(0)
+    assert "var steps = -sessionDepth;" in close.group(0)
+    assert "sessionDepth = 0;" in close.group(0)
+    assert "exiting = true;" in close.group(0)
+    assert "history.go(steps);" in close.group(0)
+    assert "history.back()" not in close.group(0)
     assert "history.replaceState({}, '', '/projects')" in close.group(0)
-    # Popstate: matched slug reopens with owns taken from entry state.
+    # Popstate: exiting lands stay closed (converting a deep-link entry
+    # to /projects); a matched slug reopens with depth/owns from state.
     pop = re.search(r"addEventListener\('popstate'.*?(?=Scroll reveal)", html, re.S)
     assert pop is not None
+    assert "history.state?.depth || 0" in pop.group(0)
+    assert "if (exiting)" in pop.group(0)
+    assert "exiting = false;" in pop.group(0)
+    assert "!history.state?.dialog" in pop.group(0)
+    assert "history.replaceState({}, '', '/projects')" in pop.group(0)
+    assert "sessionDepth = d;" in pop.group(0)
+    assert "sessionDepth = 0;" in pop.group(0)
     assert "ownsEntry = !!(history.state && history.state.owns);" in pop.group(0)
     assert "suppressClose = true;" in pop.group(0)
-    # Title links are intercepted and navigated as closed-source opens.
+    # Title links are intercepted and navigated as closed-source opens,
+    # except modified/non-primary clicks, which keep native behavior
+    # (new tab/window) with no preventDefault.
     assert "event.target.closest('.project-title-link')" in html
+    click_handler = re.search(
+        r"document\.addEventListener\('click'.*?(?=document\.querySelectorAll\('\.tech-more-btn'\))",
+        html,
+        re.S,
+    )
+    assert click_handler is not None
+    guard = (
+        "if (event.metaKey || event.ctrlKey || event.shiftKey || "
+        "event.altKey || event.button !== 0) return;"
+    )
+    assert guard in click_handler.group(0)
+    assert click_handler.group(0).index(guard) < click_handler.group(0).index(
+        "event.preventDefault();"
+    )
     assert "event.preventDefault();" in html
     assert html.count(", 'closed')") == 2
     assert html.count(", 'nav')") == 4
@@ -1155,10 +1215,11 @@ def test_404_noindex_and_homepage_link_via_client(app, client, monkeypatch):
     text = response.get_data(as_text=True)
     assert '<meta name="robots" content="noindex" />' in text
     assert re.search(r'<a href="/"[^>]*>Back to homepage</a>', text)
+    assert re.search(r'<a href="/projects"[^>]*>All projects</a>', text)
     assert "underline" in text
 
 
-def test_slug_page_h1_focus_title_no_auto_open_lazy_figure_when_not_hero(app):
+def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     hero = make_project(
         title="aicom",
         image_url="/static/projects/aicom.webp",
@@ -1188,19 +1249,27 @@ def test_slug_page_h1_focus_title_no_auto_open_lazy_figure_when_not_hero(app):
     assert "Live at xcall.ollayor.uz" in main
     figure_img = re.search(r'<img[^>]*alt="xCall project cover"[^>]*>', main, re.S)
     assert figure_img is not None
-    # Focus is not the hero project here, so the figure loads lazy.
-    assert 'loading="lazy"' in figure_img.group(0)
+    # Detail LCP: the focus figure loads eager at high priority even
+    # when the focus project is not the grid hero.
+    assert 'loading="eager"' in figure_img.group(0)
+    assert 'fetchpriority="high"' in figure_img.group(0)
+    assert 'sizes="(max-width: 767px) 100vw, 672px"' in figure_img.group(0)
     assert 'width="800"' in figure_img.group(0)
     assert 'height="500"' in figure_img.group(0)
     for candidate in ("xcall-xs", "xcall-sm", "xcall-md"):
         assert f"/static/projects/{candidate}.webp?v=" in figure_img.group(0)
-    # Heading order in the slug page body: h1 focus, h2 hero card,
-    # h2 Recent work, h2 CTA.
+    # Focus is excluded from every grid loop: only the hero card remains
+    # (no xCall article, no Recent work heading for hero+focus only).
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 1
+    assert 'data-slug="aicom"' in articles[0]
+    assert 'data-slug="xcall"' not in html
+    # Heading order in the slug page body: h1 focus, h2 hero card, h2 CTA.
     h1_at = main.index("<h1")
     hero_h2_at = main.index("<h2")
-    recent_at = main.index("Recent work")
     cta_at = main.index("Want the same for your product?")
-    assert h1_at < hero_h2_at < recent_at < cta_at
+    assert "Recent work" not in main
+    assert h1_at < hero_h2_at < cta_at
 
 
 def test_focus_titles_single_em_dash_and_at_most_55_chars(app):
@@ -1330,3 +1399,177 @@ def test_sitemap_project_image_entries_contain_cover_locs(app):
     ext_page = next(u for u in by_url if u.endswith("/projects/extproj"))
     assert by_url[aicom_page].endswith("/static/projects/aicom.webp")
     assert by_url[ext_page] is None
+
+
+def _five_real_projects():
+    return [
+        make_project(
+            title="aicom",
+            image_url="/static/projects/aicom.webp",
+            is_featured=True,
+        ),
+        make_project(title="qblog", image_url="/static/projects/qblog.webp"),
+        make_project(title="xCall", image_url="/static/projects/xcall.webp"),
+        make_project(title="porla", image_url="/static/projects/porla.webp"),
+        make_project(title="aimerge", image_url="/static/projects/aimerge.webp"),
+    ]
+
+
+def test_focus_excluded_from_all_grid_loops_both_cases(app):
+    # Focus xCall: hero aicom card plus the three other grids = 4 articles.
+    projects = _five_real_projects()
+    focus = projects[2]
+    html = render_projects(
+        app,
+        projects,
+        initial_slug="xcall",
+        focus_project=focus,
+        request_path="/projects/xcall",
+    )
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 4
+    hero = next(a for a in articles if 'data-slug="aicom"' in a)
+    assert "md:col-span-2" in hero
+    assert 'data-slug="xcall"' not in html
+    for slug in ("qblog", "porla", "aimerge"):
+        assert f'data-slug="{slug}"' in html
+    assert "<title>xCall — instant random video chat · Ollayor</title>" in html
+    assert "A random stranger, an instant video call." in html
+    assert "Live at xcall.ollayor.uz" in html
+    assert 'id="project-dialog-evidence"' in html
+    assert "Recent work" in html
+    assert "3 more projects" in html
+
+    # Focus aicom (the hero candidate): hero skipped entirely, the four
+    # remaining projects render as normal cards under Recent work.
+    projects = _five_real_projects()
+    focus = projects[0]
+    html = render_projects(
+        app,
+        projects,
+        initial_slug="aicom",
+        focus_project=focus,
+        request_path="/projects/aicom",
+    )
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 4
+    assert all("md:col-span-2" not in a for a in articles)
+    assert 'data-slug="aicom"' not in html
+    for slug in ("qblog", "xcall", "porla", "aimerge"):
+        assert f'data-slug="{slug}"' in html
+    assert "<title>aicom — automated commit messages · Ollayor</title>" in html
+    assert "Recent work" in html
+    assert "4 more projects" in html
+    main = html.split('id="main-content"', 1)[1]
+    assert main.count("<h1") == 1
+
+
+def test_qblog_evidence_unified_index_card_and_focus_block(app):
+    hero = make_project(
+        title="aicom",
+        image_url="/static/projects/aicom.webp",
+        is_featured=True,
+    )
+    qblog = make_project(
+        title="qblog",
+        description="DB description.",
+        image_url="/static/projects/qblog.webp",
+        technologies=["Flask", "Python"],
+    )
+    index_html = render_projects(app, [hero, qblog], essay_count=13)
+    qblog_article = next(
+        a for a in ARTICLE_RE.findall(index_html) if 'data-slug="qblog"' in a
+    )
+    assert 'data-evidence="13 essays published so far"' in qblog_article
+    # The dialog renders its evidence line from that same data attribute.
+    assert "dialogEvidence.textContent = data.evidence || ''" in index_html
+
+    fallback_html = render_projects(app, [hero, qblog])
+    fallback_article = next(
+        a for a in ARTICLE_RE.findall(fallback_html) if 'data-slug="qblog"' in a
+    )
+    assert 'data-evidence="Essays published so far"' in fallback_article
+
+    focus_html = render_projects(
+        app,
+        [hero, qblog],
+        initial_slug="qblog",
+        focus_project=qblog,
+        request_path="/projects/qblog",
+        essay_count=13,
+    )
+    section = focus_html.split('id="main-content"', 1)[1].split(
+        '<div class="grid grid-cols-1', 1
+    )[0]
+    assert "13 essays published so far" in section
+
+
+def test_published_essay_count_helper_success_and_failure(monkeypatch):
+    import app as app_module
+    from app import _published_essay_count
+
+    class FakeArticle:
+        @staticmethod
+        def get_article_counts():
+            return (2, 13)
+
+    monkeypatch.setattr(app_module, "Article", FakeArticle)
+    assert _published_essay_count() == 13
+
+    class ZeroArticle:
+        @staticmethod
+        def get_article_counts():
+            return (0, 0)
+
+    monkeypatch.setattr(app_module, "Article", ZeroArticle)
+    assert _published_essay_count() is None
+
+    class BrokenArticle:
+        @staticmethod
+        def get_article_counts():
+            raise RuntimeError("db down")
+
+    monkeypatch.setattr(app_module, "Article", BrokenArticle)
+    assert _published_essay_count() is None
+
+
+def test_fallback_title_em_dash_cut_suffix_and_55_cap(app):
+    focus = make_project(
+        title="Zeta Tool",
+        description="Fast builds — no CMS overhead. Second sentence.",
+    )
+    html = render_projects(
+        app,
+        [focus],
+        initial_slug="zeta-tool",
+        focus_project=focus,
+        request_path="/projects/zeta-tool",
+    )
+    title_match = re.search(r"<title>(.*?)</title>", html, re.S)
+    assert title_match is not None
+    page_title = unescape(title_match.group(1))
+    assert page_title == "Zeta Tool — Fast builds · Ollayor"
+    assert len(page_title) <= 55
+    assert page_title.count(" — ") == 1
+    og_title = re.search(r'property="og:title" content="([^"]+)"', html)
+    assert og_title and unescape(og_title.group(1)) == page_title
+
+    long_focus = make_project(
+        title="Very Long Unknown Tool Name",
+        description=(
+            "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda. More."
+        ),
+    )
+    long_html = render_projects(
+        app,
+        [long_focus],
+        initial_slug="very-long-unknown-tool-name",
+        focus_project=long_focus,
+        request_path="/projects/very-long-unknown-tool-name",
+    )
+    long_match = re.search(r"<title>(.*?)</title>", long_html, re.S)
+    assert long_match is not None
+    long_title = unescape(long_match.group(1))
+    assert len(long_title) <= 55
+    assert long_title.startswith("Very Long Unknown Tool Name — Alpha")
+    assert "kappa" not in long_title

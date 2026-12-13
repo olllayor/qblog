@@ -634,12 +634,27 @@ def rss_feed():
     return edge_cache(Response(rss_xml, mimetype="application/rss+xml"), 600)
 
 
+def _published_essay_count():
+    try:
+        _, published_count = Article.get_article_counts()
+        return published_count or None
+    except Exception as e:
+        logger.warning(f"Failed to load essay count: {e}")
+        return None
+
+
 @app.route("/projects")
 @safe_cached(timeout=180)
 def projects():
     visible_projects = Project.get_visible_projects()
     return edge_cache(
-        make_response(render_template("projects.html", projects=visible_projects)),
+        make_response(
+            render_template(
+                "projects.html",
+                projects=visible_projects,
+                essay_count=_published_essay_count(),
+            )
+        ),
         300,
     )
 
@@ -653,13 +668,7 @@ def project_detail(slug):
     )
     if focus_project is None:
         abort(404)
-    essay_count = None
-    if slug == "qblog":
-        try:
-            _, published_count = Article.get_article_counts()
-            essay_count = published_count or None
-        except Exception as e:
-            logger.warning(f"Failed to load essay count for qblog detail: {e}")
+    essay_count = _published_essay_count()
     return edge_cache(
         make_response(
             render_template(

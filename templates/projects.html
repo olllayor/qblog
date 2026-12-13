@@ -15,8 +15,9 @@
 	{% set page_title = _focus_detail.tagline ~ ' · Ollayor' %}
 	{% set page_description = (_focus_detail.claim ~ ' ' ~ _focus_detail.why) | truncate(160) %}
 {% elif focus_project %}
-	{% set _fallback_claim = ((focus_project.description or '').split('.')[0] | trim | truncate(60)) %}
-	{% set page_title = focus_project.title ~ ' — ' ~ (_fallback_claim if _fallback_claim else 'Projects') %}
+	{% set _fallback_claim = ((focus_project.description or '').split('.')[0].split('—')[0] | trim | truncate(38, true, '')) %}
+	{% set page_title = focus_project.title ~ ' — ' ~ (_fallback_claim if _fallback_claim else 'Projects') ~ ' · Ollayor' %}
+	{% if page_title | length > 55 %}{% set page_title = page_title[:55] %}{% endif %}
 	{% set page_description = focus_project.description or ("Projects by Ollayor Maxammadnabiyev: " ~ ((projects or []) | map(attribute='title') | join(', ')) ~ " — shipped products and experiments.") %}
 {% else %}
 	{% set page_title = "Projects - Ollayor Maxammadnabiyev" %}
@@ -174,6 +175,7 @@
 						type="button"
 						class="project-open absolute inset-0 z-0 cursor-pointer rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 dark:focus-visible:ring-white"
 						aria-label="View details for {{ project.title }}"
+						aria-haspopup="dialog"
 					></button>
 					</div>
 					{% if project.description %}
@@ -251,7 +253,9 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ static_versioned('fonts/newsreader-700.woff2') }}" />
 {% if focus_project %}
 {% if focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
-<link rel="preload" as="image" fetchpriority="high" href="{{ static_versioned(focus_project.image_url[8:].replace('.webp', '-md.webp')) }}" />
+{% set _focus_preload_rel = focus_project.image_url[8:] %}
+<link rel="preload" as="image" media="(min-width: 768px)" imagesrcset="{{ static_versioned(_focus_preload_rel.replace('.webp', '-sm.webp')) }} 828w, {{ static_versioned(_focus_preload_rel.replace('.webp', '-md.webp')) }} 1024w, {{ static_versioned(_focus_preload_rel) }} 1600w" imagesizes="672px" fetchpriority="high" href="{{ static_versioned(_focus_preload_rel.replace('.webp', '-md.webp')) }}" />
+<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ static_versioned(_focus_preload_rel.replace('.webp', '-xs.webp')) }} 448w, {{ static_versioned(_focus_preload_rel.replace('.webp', '-sm.webp')) }} 828w, {{ static_versioned(_focus_preload_rel.replace('.webp', '-md.webp')) }} 1024w, {{ static_versioned(_focus_preload_rel) }} 1600w" imagesizes="100vw" href="{{ static_versioned(_focus_preload_rel.replace('.webp', '-xs.webp')) }}" />
 {% endif %}
 {% else %}
 {% set preload_ns = namespace(project=none) %}
@@ -384,9 +388,11 @@
 {% endfor %}
 {# No featured project: lead with the first curated project (homepage featured logic untouched). #}
 {% if hero_ns.index == -1 and projects %}{% set hero_ns.index = 0 %}{% endif %}
+	{# Focus project renders in the detail block above, never as a grid card. #}
+	{% if _focus_slug and hero_ns.index >= 0 and (projects[hero_ns.index].title | slugify) == _focus_slug %}{% set hero_ns.index = -1 %}{% endif %}
 {% set group_ns = namespace(years=[]) %}
 {% for project in projects %}
-	{% if loop.index0 != hero_ns.index and project.date_added and project.date_added.strftime %}
+	{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug and project.date_added and project.date_added.strftime %}
 		{% if project.date_added.year not in group_ns.years %}{% set _ = group_ns.years.append(project.date_added.year) %}{% endif %}
 	{% endif %}
 {% endfor %}
@@ -415,8 +421,7 @@
 			{% set _focus_std_xs_url = static_versioned(_focus_local_rel.replace('.webp', '-xs.webp')) if _focus_is_local_cover else '' %}
 			{% set _focus_std_sm_url = static_versioned(_focus_local_rel.replace('.webp', '-sm.webp')) if _focus_is_local_cover else '' %}
 			{% set _focus_std_md_url = static_versioned(_focus_local_rel.replace('.webp', '-md.webp')) if _focus_is_local_cover else '' %}
-			{% set _hero_slug = (projects[hero_ns.index].title | slugify) if hero_ns.index >= 0 and projects else '' %}
-				<div class="reveal" style="--i: 1">
+			<div class="reveal" style="--i: 1">
 					{% if _focus_claim_text %}
 						<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">{{ _focus_claim_text }}</p>
 					{% endif %}
@@ -432,7 +437,8 @@
 								alt="{{ focus_project.title }} project cover"
 								width="800"
 								height="500"
-								loading="{{ 'eager' if _focus_slug == _hero_slug else 'lazy' }}"
+								loading="eager"
+								fetchpriority="high"
 								decoding="async"
 								class="h-full w-full object-cover"
 								onerror="this.remove()"
@@ -479,15 +485,16 @@
 			</div>
 			{% endif %}
 			{% set undated_ns = namespace(count=0) %}
-			{% for project in projects %}{% if loop.index0 != hero_ns.index and not (project.date_added and project.date_added.strftime) %}{% set undated_ns.count = undated_ns.count + 1 %}{% endif %}{% endfor %}
+			{% set grid_ns = namespace(count=0) %}
+			{% for project in projects %}{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug %}{% set grid_ns.count = grid_ns.count + 1 %}{% if not (project.date_added and project.date_added.strftime) %}{% set undated_ns.count = undated_ns.count + 1 %}{% endif %}{% endif %}{% endfor %}
 			{% if group_ns.years | length == 1 %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">Recent work</h2>
-				<span class="text-sm text-gray-500 dark:text-gray-400">{{ (projects | length) - 1 }} {% if (projects | length) > ((projects | length) - 1) %}more {% endif %}project{% if (projects | length) - 1 != 1 %}s{% endif %}</span>
+				<span class="text-sm text-gray-500 dark:text-gray-400">{{ grid_ns.count }} more project{% if grid_ns.count != 1 %}s{% endif %}</span>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
-				{% if loop.index0 != hero_ns.index %}
+				{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug %}
 				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project) }}
 				{% endif %}
 				{% endfor %}
@@ -495,14 +502,14 @@
 			{% elif group_ns.years | length >= 2 %}
 			{% for year in group_ns.years | sort(reverse=true) %}
 			{% set yc = namespace(n=0) %}
-			{% for project in projects %}{% if loop.index0 != hero_ns.index and project.date_added and project.date_added.strftime and project.date_added.year == year %}{% set yc.n = yc.n + 1 %}{% endif %}{% endfor %}
+			{% for project in projects %}{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug and project.date_added and project.date_added.strftime and project.date_added.year == year %}{% set yc.n = yc.n + 1 %}{% endif %}{% endfor %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">{{ year }}</h2>
 				<span class="text-sm text-gray-500 dark:text-gray-400">{{ yc.n }} project{% if yc.n != 1 %}s{% endif %}</span>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
-				{% if loop.index0 != hero_ns.index and project.date_added and project.date_added.strftime and project.date_added.year == year %}
+				{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug and project.date_added and project.date_added.strftime and project.date_added.year == year %}
 				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project) }}
 				{% endif %}
 				{% endfor %}
@@ -511,7 +518,7 @@
 			{% if undated_ns.count %}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12 mt-14">
 				{% for project in projects %}
-				{% if loop.index0 != hero_ns.index and not (project.date_added and project.date_added.strftime) %}
+				{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug and not (project.date_added and project.date_added.strftime) %}
 				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project) }}
 				{% endif %}
 				{% endfor %}
@@ -520,7 +527,7 @@
 			{% elif undated_ns.count %}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12 mt-14">
 				{% for project in projects %}
-				{% if loop.index0 != hero_ns.index %}
+				{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug %}
 				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project) }}
 				{% endif %}
 				{% endfor %}
@@ -683,8 +690,10 @@
 				var dialogNav = document.getElementById('project-dialog-nav');
 				var current = 0;
 				var suppressClose = false;
-				// Deep-link initial entry: ownsEntry=false, history.state is null.
+				// Deep-link initial entry: ownsEntry=false, sessionDepth=0, history.state is null.
 				var ownsEntry = false;
+				var sessionDepth = 0;
+				var exiting = false;
 
 				if (total < 2 && dialogNav) dialogNav.style.display = 'none';
 
@@ -725,10 +734,12 @@
 					if (!slug) return;
 					var slugUrl = '/projects/' + slug;
 					if (wasOpen) {
-						history.pushState({ dialog: slug, owns: false }, '', slugUrl);
+						history.pushState({ dialog: slug, owns: false, depth: sessionDepth + 1 }, '', slugUrl);
+						sessionDepth = sessionDepth + 1;
 						ownsEntry = false;
 					} else {
-						history.pushState({ dialog: slug, owns: true }, '', slugUrl);
+						history.pushState({ dialog: slug, owns: true, depth: 1 }, '', slugUrl);
+						sessionDepth = 1;
 						ownsEntry = true;
 					}
 				}
@@ -796,6 +807,7 @@
 				document.addEventListener('click', function (event) {
 					var link = event.target.closest ? event.target.closest('.project-title-link') : null;
 					if (!link) return;
+					if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
 					var card = link.closest('.project-card');
 					if (!card) return;
 					event.preventDefault();
@@ -850,9 +862,12 @@
 						suppressClose = false;
 						return;
 					}
-					if (ownsEntry && history.state && history.state.dialog) {
-						history.back();
+					if (sessionDepth > 0) {
+						var steps = -sessionDepth;
+						sessionDepth = 0;
+						exiting = true;
 						ownsEntry = false;
+						history.go(steps);
 						return;
 					}
 					if (location.pathname.indexOf('/projects/') === 0) {
@@ -864,9 +879,18 @@
 					if (!total) return;
 					var match = location.pathname.match(/^\/projects\/(.+)$/);
 					var slug = match ? match[1] : '';
+					var d = history.state?.depth || 0;
+					if (exiting) {
+						exiting = false;
+						if (slug && !history.state?.dialog) {
+							history.replaceState({}, '', '/projects');
+						}
+						return;
+					}
 					var idx = slug ? indexForSlug(slug) : -1;
 					if (idx >= 0) {
 						showProject(idx);
+						sessionDepth = d;
 						ownsEntry = !!(history.state && history.state.owns);
 						return;
 					}
@@ -874,6 +898,7 @@
 						suppressClose = true;
 						dialog.close();
 					}
+					sessionDepth = 0;
 					ownsEntry = false;
 				});
 				/* Scroll reveal */
