@@ -216,6 +216,8 @@ PROJECT_DETAILS = {
         ],
         "accent": "#f59e0b",
         "figure_class": "mt-8 max-w-2xl sm:translate-x-6",
+        "real_caption": "ollayor.uz blog — essay index",
+        "learnings_style": "quote",
         "real_alt": "ollayor.uz blog index with numbered essay list",
         "cover_alt": (
             "Browser window showing the ollayor.uz homepage headline and essay list"
@@ -259,13 +261,13 @@ PROJECT_DETAILS = {
         ],
         "next": "Turn controls and simple moderation.",
         "outcome": "Share the link, skip the setup, talk.",
-        "stats": [
-            {"value": "2", "label": "tiles on screen"},
-            {"value": "4", "label": "call controls"},
-            {"value": "1", "label": "click to start"},
+        "process_steps": [
+            "Open xcall.ollayor.uz in your browser",
+            "Allow camera and microphone",
+            "Press Start to pair with a stranger",
         ],
         "accent": "#2dd4bf",
-        "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
+        "figure_class": "mt-8 max-w-xl mx-auto",
         "real_caption": "xCall, real app (test cameras)",
         "real_alt": (
             "xCall connected call with two test-camera feeds, You and Friend "
@@ -313,11 +315,7 @@ PROJECT_DETAILS = {
         "outcome": (
             "Mentors check scores in the same thread — no exports, no screenshots."
         ),
-        "stats": [
-            {"value": "Uzbek-first", "label": "course language"},
-            {"value": "Freelancing", "label": "course topics"},
-            {"value": "2025", "label": "launched"},
-        ],
+        "highlights_style": "bubbles",
         "accent": "#38bdf8",
         "figure_class": "mt-8 max-w-xl mx-auto",
         "real_caption": (
@@ -367,13 +365,9 @@ PROJECT_DETAILS = {
             "Review cycles shrink from marker-editing sessions to a single "
             "approval prompt."
         ),
-        "stats": [
-            {"value": "Hunk by hunk", "label": "conflict reviewed"},
-            {"value": "Approval", "label": "before any write"},
-            {"value": "Terminal-native", "label": "works where you commit"},
-        ],
         "accent": "#a78bfa",
         "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
+        "real_caption": "Terminal: conflict proposed and resolved",
         "real_alt": "Terminal showing a merge conflict and AI proposal",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
         "real_sizes": "(max-width: 767px) 100vw, 896px",
@@ -540,8 +534,9 @@ def cover_srcset(image_url, kind="std"):
 
     ``kind="std"`` returns the xs/sm/md/std ladder; ``kind="hero"`` returns
     the hero-md/hero pair. Widths are derived by parsing each variant
-    file; a variant that cannot be parsed falls back to the literal
-    ladder width. Every candidate is cache-busted via ``static_versioned``.
+    file; a variant that cannot be parsed is omitted. When the std file
+    cannot be parsed, returns ''. Every candidate is cache-busted via
+    ``static_versioned``.
     """
     if (
         not image_url
@@ -551,16 +546,16 @@ def cover_srcset(image_url, kind="std"):
         return ""
     name = Path(str(image_url)).name[: -len(".webp")]
     static_dir = Path(app.static_folder or "static") / "projects"
-    if kind == "hero":
-        variants = [("-hero-md", 896), ("-hero", 1600)]
-    else:
-        variants = [("-xs", 448), ("-sm", 828), ("-md", 1024), ("", 1600)]
+    if _webp_dims(static_dir / f"{name}.webp") is None:
+        return ""
+    variants = ["-hero-md", "-hero"] if kind == "hero" else ["-xs", "-sm", "-md", ""]
     candidates = []
-    for suffix, fallback_w in variants:
+    for suffix in variants:
         dims = _webp_dims(static_dir / f"{name}{suffix}.webp")
-        width = dims[0] if dims else fallback_w
+        if dims is None:
+            continue
         candidates.append(
-            f"{static_versioned(f'projects/{name}{suffix}.webp')} {width}w"
+            f"{static_versioned(f'projects/{name}{suffix}.webp')} {dims[0]}w"
         )
     return ", ".join(candidates)
 
