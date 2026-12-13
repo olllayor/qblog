@@ -989,7 +989,11 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     assert 'aria-label="npm package for aicom"' in section
     # Focus cover figure sits in the top (hero) section and always loads
     # eager at high priority (detail LCP), hero or not.
-    figure_img = re.search(r'<img[^>]*alt="aicom project cover"[^>]*>', section, re.S)
+    figure_img = re.search(
+        r'<img[^>]*alt="Diagram of a staged diff becoming a conventional commit message"[^>]*>',
+        section,
+        re.S,
+    )
     assert figure_img is not None
     assert 'loading="eager"' in figure_img.group(0)
     assert 'fetchpriority="high"' in figure_img.group(0)
@@ -1126,7 +1130,11 @@ def test_focus_og_versioned_and_preload_media_pair(app):
     # Focus is excluded from the grid; the preloaded candidates are used
     # by the focus figure srcset instead of a card data-image.
     assert 'data-slug="xcall"' not in html
-    figure_img = re.search(r'<img[^>]*alt="xCall project cover"[^>]*>', html, re.S)
+    figure_img = re.search(
+        r'<img[^>]*alt="Call screen with two participant tiles and call controls"[^>]*>',
+        html,
+        re.S,
+    )
     assert figure_img is not None
     assert "/static/projects/xcall-md.webp?v=" in figure_img.group(0)
 
@@ -1317,10 +1325,12 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert "data-initial-slug" not in html
     assert "Project detail" not in html
     assert "A random stranger, an instant video call." in main
-    assert (
-        "Open xcall.ollayor.uz and you are in a call with a stranger in seconds" in main
+    assert "Share the link, skip the setup, talk." in main
+    figure_img = re.search(
+        r'<img[^>]*alt="Call screen with two participant tiles and call controls"[^>]*>',
+        main,
+        re.S,
     )
-    figure_img = re.search(r'<img[^>]*alt="xCall project cover"[^>]*>', main, re.S)
     assert figure_img is not None
     # Detail LCP: the focus figure loads eager at high priority even
     # when the focus project is not the grid hero.
@@ -1508,9 +1518,7 @@ def test_focus_excluded_from_all_grid_loops_both_cases(app):
         assert f'data-slug="{slug}"' in html
     assert "<title>xCall — instant random video chat · Ollayor</title>" in html
     assert "A random stranger, an instant video call." in html
-    assert (
-        "Open xcall.ollayor.uz and you are in a call with a stranger in seconds" in html
-    )
+    assert "Share the link, skip the setup, talk." in html
     assert 'id="project-dialog-evidence"' in html
     assert "Recent work" in html
     assert "3 more projects" in html
@@ -1713,7 +1721,10 @@ def test_focus_slug_page_has_exactly_one_eager_lcp_image(app):
     )
     eager_imgs = re.findall(r'<img\b[^>]*fetchpriority="high"[^>]*>', html)
     assert len(eager_imgs) == 1
-    assert 'alt="xCall project cover"' in eager_imgs[0]
+    assert (
+        'alt="Call screen with two participant tiles and call controls"'
+        in eager_imgs[0]
+    )
     assert 'loading="eager"' in eager_imgs[0]
     # The grid hero card image is deferred on slug pages: the focus
     # figure is the single LCP image.
@@ -2209,11 +2220,25 @@ def test_focus_highlights_stack_next_and_full_chips(app):
             assert tech in section, title
         assert 'class="tech-extra' not in section, title
         assert 'class="tech-more-btn' not in section, title
-        # Heading order: h1 focus, then Highlights, Outcome, Stack, What's next.
-        assert section.index("<h1") < section.index(">Highlights</h2>")
-        assert section.index(">Highlights</h2>") < section.index(">Outcome</h2>")
-        assert section.index(">Outcome</h2>") < section.index(">Stack</h2>")
-        assert section.index(">Stack</h2>") < section.index(">What's next</h2>")
+        # Heading order follows the per-slug order list in PROJECT_DETAILS.
+        import app as app_module
+
+        heading_by_section = {
+            "problem": "The problem",
+            "process": "How it works",
+            "highlights": "Highlights",
+            "run": "Run it",
+            "outcome": "Outcome",
+            "stack": "Stack",
+            "constraints": "Constraints",
+            "next": "What's next",
+            "learnings": "Learnings",
+        }
+        positions = [
+            section.index(f">{heading_by_section[s]}</h2>")
+            for s in app_module.PROJECT_DETAILS[slug]["order"]
+        ]
+        assert positions == sorted(positions), title
 
     # Index page renders no focus detail sections.
     plain = render_projects(app, [make_project(title="aicom")])
@@ -2319,19 +2344,19 @@ def test_focus_problem_process_run_outcome_sections(app):
             "xCall",
             "WebRTC demos usually mean testing yourself in two tabs. Real random pairing hits NAT problems fast — most restrictive networks need a TURN server or the call never connects.",
             "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks.",
-            "Open xcall.ollayor.uz and you are in a call with a stranger in seconds — no signup, no install.",
+            "Share the link, skip the setup, talk.",
         ),
         (
             "porla",
             "Course platforms ask students to juggle another app, another login, and another notification stream. Attendance and homework feedback fall through the cracks between them.",
             "Lessons, quizzes, and progress live inside the Telegram chat itself. Students tap through inline buttons, while mentors get progress and webinar tooling in the same flow.",
-            "Students finish lessons and quizzes without leaving the chat they open every day.",
+            "Mentors check scores in the same thread — no exports, no screenshots.",
         ),
         (
             "aimerge",
             "Merge conflicts demand holding two versions of a file in your head while the rest of your day waits. Resolving them by hand is slow, and under time pressure it is where mistakes creep in.",
             "aimerge extracts each conflict hunk, sends both sides to Gemini, and proposes the merged line in the terminal.",
-            "Conflicts become proposals you approve in seconds, instead of editing conflict markers by hand.",
+            "Review cycles shrink from marker-editing sessions to a single approval prompt.",
         ),
     ]
     for title, problem, process, outcome in cases:
@@ -2360,8 +2385,9 @@ def test_focus_problem_process_run_outcome_sections(app):
         # No standalone evidence paragraph on slug pages (the outcome
         # line replaces it); the dialog keeps its own evidence element.
         assert 'id="project-dialog-evidence"' in html
-        # Terminal card: before Highlights for aicom/aimerge, after the
-        # real figure for the other slugs; Outcome follows either way.
+        # Per-slug order: Run it early for CLI slugs, Outcome first for
+        # xcall, Highlights first for porla, Constraints early for qblog.
+        # The real figure stays immediately after Highlights.
         pre = re.search(r"<pre[^>]*>(.*?)</pre>", section, re.S)
         assert pre is not None, title
         assert "font-mono" in pre.group(0)
@@ -2379,8 +2405,8 @@ def test_focus_problem_process_run_outcome_sections(app):
             "next": section.index(">What's next</h2>"),
             "learnings": section.index(">Learnings</h2>"),
         }
-        if slug in ("aicom", "aimerge"):
-            chain = [
+        chains = {
+            "aicom": [
                 "problem",
                 "process",
                 "run",
@@ -2392,13 +2418,38 @@ def test_focus_problem_process_run_outcome_sections(app):
                 "constraints",
                 "next",
                 "learnings",
-            ]
-        else:
-            chain = [
+            ],
+            "aimerge": [
+                "problem",
+                "process",
+                "run",
+                "pre",
+                "highlights",
+                "real",
+                "outcome",
+                "stack",
+                "constraints",
+                "next",
+                "learnings",
+            ],
+            "xcall": [
+                "outcome",
                 "problem",
                 "process",
                 "highlights",
                 "real",
+                "run",
+                "pre",
+                "stack",
+                "constraints",
+                "next",
+                "learnings",
+            ],
+            "porla": [
+                "highlights",
+                "real",
+                "problem",
+                "process",
                 "run",
                 "pre",
                 "outcome",
@@ -2406,7 +2457,22 @@ def test_focus_problem_process_run_outcome_sections(app):
                 "constraints",
                 "next",
                 "learnings",
-            ]
+            ],
+            "qblog": [
+                "problem",
+                "process",
+                "constraints",
+                "highlights",
+                "real",
+                "run",
+                "pre",
+                "outcome",
+                "stack",
+                "next",
+                "learnings",
+            ],
+        }
+        chain = chains[slug]
         assert [base_positions[k] for k in chain] == sorted(
             base_positions[k] for k in chain
         ), title
@@ -2743,7 +2809,10 @@ def test_project_links_focus_visible_ring_and_dialog_alt_and_card_date(app):
     assert date_line is not None
     assert "text-gray-600" in date_line.group(1)
     # Dialog image alt is set from the title when an image is present.
-    assert "dialogImage.alt = data.title ? data.title + ' project cover' : '';" in html
+    assert (
+        "dialogImage.alt = data.cover_alt || "
+        "(data.title ? data.title + ' project cover' : '');" in html
+    )
     assert "' project preview'" not in html
 
     _, section = _slug_focus_html(app, "aicom", "aicom")
@@ -2794,10 +2863,7 @@ def test_project_details_stats_and_constraints_shape():
         {"value": "4", "label": "call controls"},
         {"value": "1", "label": "click to start"},
     ]
-    assert details["xcall"]["outcome"] == (
-        "Open xcall.ollayor.uz and you are in a call with a stranger "
-        "in seconds — no signup, no install."
-    )
+    assert details["xcall"]["outcome"] == "Share the link, skip the setup, talk."
     assert details["qblog"]["stats"][2] == {"value": "0", "label": "CMS plugins"}
     assert details["porla"]["stats"] == [
         {"value": "Uzbek-first", "label": "course language"},
@@ -2805,8 +2871,7 @@ def test_project_details_stats_and_constraints_shape():
         {"value": "2025", "label": "launched"},
     ]
     assert details["porla"]["outcome"] == (
-        "Students finish lessons and quizzes without leaving the "
-        "chat they open every day."
+        "Mentors check scores in the same thread — no exports, no screenshots."
     )
     assert details["aimerge"]["stats"] == [
         {"value": "2 sides", "label": "read per conflict"},
@@ -2814,8 +2879,7 @@ def test_project_details_stats_and_constraints_shape():
         {"value": "CLI", "label": "inside your terminal"},
     ]
     assert details["aimerge"]["outcome"] == (
-        "Conflicts become proposals you approve in seconds, instead "
-        "of editing conflict markers by hand."
+        "Review cycles shrink from marker-editing sessions to a single approval prompt."
     )
     # Role copy removed: Stack section renders tech chips only.
     for slug, detail in details.items():
@@ -2875,9 +2939,8 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
             slug
         )
         assert ">Constraints</h2>" in section, slug
-        # Full focus order: figure, links, problem, then Run it before
-        # Highlights for aicom/aimerge (after the real figure otherwise),
-        # then Outcome, Stack, Constraints, What's next, Learnings.
+        # Full focus order: cover figure and links first, then the
+        # per-slug section order (real figure right after Highlights).
         positions = {
             "cover": section.index("</figure>"),
             "links": section.index("https://github.com/example/tool"),
@@ -2891,8 +2954,8 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
             "next": section.index(">What's next</h2>"),
             "learnings": section.index(">Learnings</h2>"),
         }
-        if slug in ("aicom", "aimerge"):
-            chain = [
+        chains = {
+            "aicom": [
                 "cover",
                 "links",
                 "problem",
@@ -2904,21 +2967,61 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
                 "constraints",
                 "next",
                 "learnings",
-            ]
-        else:
-            chain = [
+            ],
+            "aimerge": [
                 "cover",
                 "links",
                 "problem",
+                "run",
                 "highlights",
                 "real",
+                "outcome",
+                "stack",
+                "constraints",
+                "next",
+                "learnings",
+            ],
+            "xcall": [
+                "cover",
+                "links",
+                "outcome",
+                "problem",
+                "highlights",
+                "real",
+                "run",
+                "stack",
+                "constraints",
+                "next",
+                "learnings",
+            ],
+            "porla": [
+                "cover",
+                "links",
+                "highlights",
+                "real",
+                "problem",
                 "run",
                 "outcome",
                 "stack",
                 "constraints",
                 "next",
                 "learnings",
-            ]
+            ],
+            "qblog": [
+                "cover",
+                "links",
+                "problem",
+                "constraints",
+                "highlights",
+                "real",
+                "run",
+                "outcome",
+                "stack",
+                "next",
+                "learnings",
+            ],
+        }
+        chain = chains[slug]
         assert [positions[k] for k in chain] == sorted(positions[k] for k in chain), (
             slug
         )
@@ -3049,6 +3152,18 @@ def test_outcome_tiles_not_duplicated_in_highlights():
         process = norm(detail["process"])
         chips = {norm(c) for c in TECH_CHIPS_BY_SLUG[slug]}
         outcome = norm(detail["outcome"])
+        # Outcome must be disjoint from problem/process/highlights: its
+        # normalized sentence is not a substring of their combined text,
+        # and no single sentence there equals it.
+        source_texts = [detail["problem"], detail["process"], *detail["highlights"]]
+        combined_source = norm(" ".join(source_texts))
+        assert outcome not in combined_source, (slug, outcome)
+        sentences = []
+        for text in source_texts:
+            sentences.extend(
+                norm(s) for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()
+            )
+        assert outcome not in sentences, (slug, outcome)
         stat_values = [norm(s["value"]) for s in detail["stats"]]
         assert outcome not in stat_values, (slug, outcome)
         for stat in detail["stats"]:
@@ -3131,14 +3246,27 @@ def test_accent_and_real_alt_per_slug():
     }
     expected_alts = {
         "aicom": "aicom terminal committing feat(greet): add greet function",
-        "qblog": "ollayor.uz blog index with essay list",
-        "xcall": "xCall call screen with two video tiles and controls",
+        "qblog": "ollayor.uz blog index with numbered essay list",
+        "xcall": (
+            "xCall connected call with two test-camera feeds, You and Friend "
+            "labels, Next and Stop controls"
+        ),
         "porla": "Porla bot welcome message in Uzbek with Start button",
-        "aimerge": "Terminal showing an AI merge-conflict proposal",
+        "aimerge": "Terminal showing a merge conflict and AI proposal",
+    }
+    expected_cover_alts = {
+        "aicom": "Diagram of a staged diff becoming a conventional commit message",
+        "qblog": (
+            "Browser window showing the ollayor.uz homepage headline and essay list"
+        ),
+        "xcall": "Call screen with two participant tiles and call controls",
+        "porla": "Phone showing a Telegram classroom chat with a Start button",
+        "aimerge": "Split diff view merging two branches with a proposed resolution",
     }
     for slug, detail in app_module.PROJECT_DETAILS.items():
         assert detail["accent"] == expected_accents[slug], slug
         assert detail["real_alt"] == expected_alts[slug], slug
+        assert detail["cover_alt"] == expected_cover_alts[slug], slug
 
 
 def test_image_dims_filter_on_real_files(app):
@@ -3199,7 +3327,9 @@ def test_card_and_focus_imgs_use_true_std_dims(app):
         app, [focus], focus_project=focus, request_path="/projects/aicom"
     )
     figure_img = re.search(
-        r'<img[^>]*alt="aicom project cover"[^>]*>', html_focus, re.S
+        r'<img[^>]*alt="Diagram of a staged diff becoming a conventional commit message"[^>]*>',
+        html_focus,
+        re.S,
     )
     assert figure_img is not None
     assert 'width="1600"' in figure_img.group(0)
@@ -3244,23 +3374,31 @@ def test_outcome_band_accent_and_constraints_wrapper(app):
         accent = app_module.PROJECT_DETAILS[slug]["accent"]
         assert f"border-top: 3px solid {accent}" in section, slug
         assert f"color-mix(in srgb, {accent} 8%, transparent)" in section, slug
-        assert "mt-16 pt-10 border-t border-gray-200 dark:border-white/10" in section, (
+        assert "mt-10 pt-8 border-t border-gray-200 dark:border-white/10" in section, (
             slug
         )
+        assert "mt-16 pt-10" not in section, slug
+        assert (
+            'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"' in section
+        ), slug
 
 
 def test_aicom_cover_script_lines(app):
     source = (
         Path(app.root_path) / "scripts" / "generate_project_covers.py"
     ).read_text()
-    assert '"$ git add ."' in source
+    # Diagram scene, not terminal lines.
+    assert '"$ git add ."' not in source
+    assert '"$ aicom"' not in source
+    assert '"diff"' in source
+    assert '"→"' in source
+    assert '"aicom — terminal"' in source
     assert '"fix(api): guard empty diff before prompting"' in source
     assert '"1 file changed, 3 insertions(+), 1 deletion(-)"' in source
     assert "feat: add JWT authentication" not in source
     assert "45 insertions" not in source
-    # Std lines respread over the content area; hero keeps its own fracs.
-    assert "[0.16, 0.38, 0.60, 0.82]" in source
-    assert "[0.12, 0.34, 0.56, 0.80]" in source
+    assert "[0.16, 0.38, 0.60, 0.82]" not in source
+    assert "[0.12, 0.34, 0.56, 0.80]" not in source
 
 
 def test_figure_class_per_slug_and_run_it_order_variant(app):
@@ -3311,3 +3449,190 @@ def test_no_dimension_fallback_literals_in_template(app):
     assert dialog_img is not None
     assert "width=" not in dialog_img.group(0)
     assert "height=" not in dialog_img.group(0)
+
+
+def test_focus_section_macros_and_order_loop(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    for name in (
+        "sec_problem",
+        "sec_process",
+        "sec_highlights",
+        "sec_run",
+        "sec_outcome",
+        "sec_stack",
+        "sec_constraints",
+        "sec_next",
+        "sec_learnings",
+    ):
+        assert f"{{% macro {name}" in source, name
+    assert "run_block" not in source
+    assert "_focus_order" in source
+    assert "for _section in _focus_order" in source
+    assert "_focus_detail.order" in source
+
+
+def test_focus_section_heading_order_per_slug(app):
+    expected = {
+        "aicom": [
+            "The problem",
+            "How it works",
+            "Run it",
+            "Highlights",
+            "Outcome",
+            "Stack",
+            "Constraints",
+            "What's next",
+            "Learnings",
+        ],
+        "aimerge": [
+            "The problem",
+            "How it works",
+            "Run it",
+            "Highlights",
+            "Outcome",
+            "Stack",
+            "Constraints",
+            "What's next",
+            "Learnings",
+        ],
+        "xcall": [
+            "Outcome",
+            "The problem",
+            "How it works",
+            "Highlights",
+            "Run it",
+            "Stack",
+            "Constraints",
+            "What's next",
+            "Learnings",
+        ],
+        "porla": [
+            "Highlights",
+            "The problem",
+            "How it works",
+            "Run it",
+            "Outcome",
+            "Stack",
+            "Constraints",
+            "What's next",
+            "Learnings",
+        ],
+        "qblog": [
+            "The problem",
+            "How it works",
+            "Constraints",
+            "Highlights",
+            "Run it",
+            "Outcome",
+            "Stack",
+            "What's next",
+            "Learnings",
+        ],
+    }
+
+    def headings_of(section):
+        return [
+            re.sub(r"<[^>]+>", "", h).strip()
+            for h in re.findall(r"<h2[^>]*>(.*?)</h2>", section, re.S)
+        ]
+
+    orders = []
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        headings = headings_of(section)
+        assert headings == expected[slug], (slug, headings)
+        orders.append(tuple(headings))
+    # aicom/aimerge share the default order; the other three differ.
+    assert len(set(orders)) == 4
+    assert orders[0] == orders[4]
+
+    # Unknown slugs use the default order with existing fallbacks: no
+    # detail headings, but stack chips still render.
+    unknown = make_project(
+        title="UniqueTool",
+        description="Unique description.",
+        image_url="/static/projects/aicom.webp",
+        technologies=["Python"],
+    )
+    html = render_projects(
+        app,
+        [unknown],
+        focus_project=unknown,
+        request_path="/projects/uniquetool",
+    )
+    section = html.split('<section class="mb-10">', 1)[1].split("</section>", 1)[0]
+    assert headings_of(section) == []
+    assert "Python" in section
+
+
+def test_cover_alt_card_focus_and_dialog(app):
+    import app as app_module
+
+    projects = _five_real_projects()
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    for entry in _project_data(html):
+        slug = entry["slug"]
+        cover_alt = app_module.PROJECT_DETAILS[slug]["cover_alt"]
+        assert entry["cover_alt"] == cover_alt, slug
+        article = next(a for a in articles if f'data-slug="{slug}"' in a)
+        alts = re.findall(r'<img[^>]*alt="([^"]*)"', article, re.S)
+        assert cover_alt in alts, (slug, alts)
+        assert 'alt=""' not in article
+    assert "data.cover_alt ||" in html
+    assert (
+        "dialogImage.alt = data.cover_alt || "
+        "(data.title ? data.title + ' project cover' : '');" in html
+    )
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        cover_alt = app_module.PROJECT_DETAILS[slug]["cover_alt"]
+        assert f'alt="{cover_alt}"' in section, slug
+
+    # Unknown slugs fall back to "<title> project cover".
+    unknown = make_project(
+        title="NoDetail Tool", image_url="/static/projects/aicom.webp"
+    )
+    unknown_html = render_projects(app, [unknown])
+    assert _entry(unknown_html, "nodetail-tool")["cover_alt"] == (
+        "NoDetail Tool project cover"
+    )
+    article = ARTICLE_RE.findall(unknown_html)[0]
+    assert 'alt="NoDetail Tool project cover"' in article
+
+
+def test_real_sizes_from_project_details_per_slug(app):
+    import app as app_module
+
+    expected = {
+        "aicom": "(max-width: 767px) 100vw, 672px",
+        "qblog": "(max-width: 767px) 100vw, 672px",
+        "xcall": "(max-width: 767px) 100vw, 896px",
+        "porla": "(max-width: 767px) 100vw, 576px",
+        "aimerge": "(max-width: 767px) 100vw, 896px",
+    }
+    with app.test_request_context("/projects"):
+        real_image = app.jinja_env.filters["real_image"]
+        for slug, sizes in expected.items():
+            assert app_module.PROJECT_DETAILS[slug]["real_sizes"] == sizes, slug
+            assert real_image(slug)["sizes"] == sizes, slug
+    source = (Path(app.root_path) / "app.py").read_text()
+    assert 'if slug in ("xcall", "aimerge")' not in source
+
+
+def test_section_treatment_constraints_spacing_and_learnings_wrapper(app):
+    import app as app_module
+
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        assert (
+            'class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10"'
+            in section
+        ), slug
+        assert "mt-16 pt-10" not in section, slug
+        wrapper = 'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"'
+        assert wrapper in section, slug
+        learnings_at = section.index(">Learnings</h2>")
+        wrapper_at = section.index(wrapper)
+        text_at = section.index(app_module.PROJECT_DETAILS[slug]["learnings"])
+        assert learnings_at < wrapper_at < text_at, slug
