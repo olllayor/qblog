@@ -58,7 +58,7 @@ class Project:
         "flask": "Flask",
         "javascript": "JavaScript",
         "telegram bot api": "Telegram Bot API",
-        "aiogram": "Aiogram",
+        "aiogram": "aiogram",
         "docker": "Docker",
         "redis": "Redis",
         "golang": "Go",

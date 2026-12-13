@@ -21,9 +21,11 @@
 				{% set github_btn_label = 'GitHub' if 'github.com' in gh else 'Repository' %}
 				{% set hero_image_url = project.image_url %}
 				{% set is_local_cover = project.image_url and project.image_url.startswith('/static/projects/') %}
+				{% set std_xs_url = project.image_url.replace('.webp', '-xs.webp') if is_local_cover else '' %}
 				{% set std_sm_url = project.image_url.replace('.webp', '-sm.webp') if is_local_cover else '' %}
 				{% set hero_std_url = project.image_url.replace('.webp', '-hero.webp') if is_local_cover else '' %}
-				{% set hero_sm_url = project.image_url.replace('.webp', '-hero-sm.webp') if is_local_cover else '' %}
+				{% set hero_md_url = project.image_url.replace('.webp', '-hero-md.webp') if is_local_cover else '' %}
+				{% set pill_label = 'On npm' if 'npmjs.com' in dm else ('Live bot' if 't.me' in dm else ('' if 'x.com' in dm or 'twitter.com' in dm else ('Live' if dm else ''))) %}
 				{% if wide and is_local_cover %}{% set hero_image_url = hero_std_url %}{% endif %}
 				<article
 					class="group project-card reveal relative{% if wide %} md:col-span-2{% endif %}"
@@ -49,16 +51,16 @@
 							>{{ project.title[0] if project.title else '?' }}</span
 						>
 						{% if project.image_url %}
-							{% if wide and is_local_cover %}
+							{% if wide and is_local_cover and (project.image_url | has_hero_variant) %}
 							<picture>
 								<source
 									media="(min-width: 768px)"
-									srcset="{{ hero_sm_url }} 828w, {{ hero_std_url }} 1600w"
+									srcset="{{ hero_md_url }} 896w, {{ hero_std_url }} 1600w"
 									sizes="(max-width: 767px) 100vw, 896px"
 								/>
 								<img
 									src="{{ project.image_url | image_thumb }}"
-									srcset="{{ std_sm_url }} 828w, {{ project.image_url }} 1600w"
+									srcset="{{ std_xs_url }} 448w, {{ std_sm_url }} 828w, {{ project.image_url }} 1600w"
 									sizes="(max-width: 767px) 100vw, 896px"
 									alt=""
 									width="800"
@@ -73,7 +75,7 @@
 							{% elif is_local_cover %}
 							<img
 								src="{{ project.image_url | image_thumb }}"
-								srcset="{{ std_sm_url }} 828w, {{ project.image_url }} 1600w"
+								srcset="{{ std_xs_url }} 448w, {{ std_sm_url }} 828w, {{ project.image_url }} 1600w"
 								sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"
 								alt=""
 								width="800"
@@ -114,7 +116,7 @@
 						>
 							<span>{{ project.title }}</span>
 							<span aria-hidden="true"
-								>{{ icon('external-link', 'w-5 h-5 mt-1 shrink-0 text-gray-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-gray-900 dark:group-hover:text-white') }}</span
+								>{{ icon('arrow-right', 'w-5 h-5 mt-1 shrink-0 text-gray-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-gray-900 dark:group-hover:text-white') }}</span
 							>
 						</h3>
 						{% if project.is_featured %}
@@ -123,10 +125,10 @@
 							>Featured</span
 						>
 						{% endif %}
-						{% if dm and 'x.com' not in dm and 'twitter.com' not in dm %}
+						{% if pill_label %}
 						<span
 							class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
-							><span class="bg-emerald-500 rounded-full w-2 h-2" aria-hidden="true"></span>Live</span
+							><span class="bg-emerald-500 rounded-full w-2 h-2" aria-hidden="true"></span>{{ pill_label }}</span
 						>
 						{% elif gh %}
 						<span
@@ -148,7 +150,7 @@
 					</p>
 					{% endif %}
 					{% if trimmed_techs %}
-					<div class="flex flex-wrap gap-2 mt-3 relative z-10">
+					<div class="flex flex-wrap gap-2 mt-3 relative z-10 pointer-events-none">
 						{% for tech in trimmed_techs[:3] %}
 						<span
 							class="inline-flex items-center text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10"
@@ -167,7 +169,7 @@
 						{% endfor %}
 						<button
 							type="button"
-							class="tech-more-btn text-xs font-medium px-2 py-1 min-h-11 -my-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+							class="tech-more-btn pointer-events-auto text-xs font-medium px-2 py-1 min-h-11 -my-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
 							aria-expanded="false"
 							data-more-count="{{ trimmed_techs | length - 3 }}"
 						>
