@@ -21,16 +21,10 @@
 {% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}
 {% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
-{% if focus_project and focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
-	{% set page_image_ns.url = site_url + (focus_project.image_url | cover_url) %}
-	{% set _og_detail = project_details.get(focus_project.title | slugify) %}
-	{% set page_image_ns.alt = _og_detail.cover_alt if _og_detail and _og_detail.cover_alt else (focus_project.title ~ ' project cover') %}
-{% else %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
-	{% for _p in _og_candidates %}
+{% for _p in _og_candidates %}
 	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.url = site_url + (_p.image_url | cover_url) %}{% set _og_detail = project_details.get(_p.title | slugify) %}{% set page_image_ns.alt = _og_detail.cover_alt if _og_detail and _og_detail.cover_alt else (_p.title ~ ' project cover') %}{% endif %}
 {% endfor %}
-{% endif %}
 {% set page_image = page_image_ns.url %}
 {% if page_image_ns.alt %}{% set page_image_alt = page_image_ns.alt %}{% endif %}
 {% set _og_dims = page_image | image_dims %}{% if _og_dims[0] %}{% set page_image_width = _og_dims[0] %}{% set page_image_height = _og_dims[1] %}{% endif %}
@@ -81,20 +75,39 @@
 {% endmacro %}
 
 {% macro sec_process(detail) %}
-	{% if detail and detail.process %}
+	{% if detail and (detail.process_steps or detail.process) %}
 	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">How it works</h2>
+	{% if detail.process_steps %}
+	<div class="max-w-2xl space-y-3 mt-4">
+	{% for _step in detail.process_steps %}
+	<div class="flex gap-3 items-center">
+	<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-white/10 text-sm font-bold text-gray-700 dark:text-gray-200" aria-hidden="true">{{ loop.index }}</span>
+	<p class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ _step }}</p>
+	</div>
+	{% endfor %}
+	</div>
+	{% else %}
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.process }}</p>
+	{% endif %}
 	{% endif %}
 {% endmacro %}
 
 {% macro sec_highlights(detail) %}
 	{% if detail and detail.highlights %}
 	<h2 class="font-serif text-xl font-bold mt-8 mb-3">Highlights</h2>
+	{% if detail.highlights_style == 'bubbles' %}
+	<div class="space-y-3 max-w-2xl mt-4">
+	{% for _highlight in detail.highlights %}
+	<div class="max-w-[85%] w-fit rounded-2xl bg-gray-100 dark:bg-white/5 px-4 py-3 text-gray-700 dark:text-gray-300 leading-relaxed {% if loop.index % 2 == 1 %}ml-10{% else %}mr-10{% endif %}">{{ _highlight }}</div>
+	{% endfor %}
+	</div>
+	{% else %}
 	<ul class="list-disc pl-5 space-y-1 text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">
 	{% for _highlight in detail.highlights %}
 	<li>{{ _highlight }}</li>
 	{% endfor %}
 	</ul>
+	{% endif %}
 	{% endif %}
 {% endmacro %}
 
@@ -175,9 +188,13 @@
 {% macro sec_learnings(detail) %}
 	{% if detail and detail.learnings %}
 	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Learnings</h2>
+	{% if detail.learnings_style == 'quote' %}
+	<p class="font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto mt-6 before:content-['“'] before:block before:font-serif before:text-5xl before:leading-none before:text-gray-400 dark:before:text-gray-600">{{ detail.learnings }}</p>
+	{% else %}
 	<div class="border-l-2 border-gray-300 dark:border-white/20 pl-4">
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.learnings }}</p>
 	</div>
+	{% endif %}
 	{% endif %}
 {% endmacro %}
 
@@ -248,11 +265,15 @@
 				{% set lbl = namespace(demo_label='', github_label='', github_btn_label='', pill_label='') %}
 				{{ link_labels(project.title, gh, dm, lbl) }}
 				{% set _ = data_ns.data.append({"slug": project.title | slugify, "title": project.title, "description": project.description or '', "claim": claim_text, "why": details.get('why', ''), "evidence": evidence_text, "image": (project.image_url or '') | cover_url("-md"), "cover_alt": cover_alt, "github": gh, "demo": dm, "github_label": lbl.github_btn_label, "demo_label": lbl.demo_label, "techs": trimmed_techs, "featured": true if project.is_featured else false, "date": project.date_added.strftime('%b %Y') if project.date_added and project.date_added.strftime else ''}) %}
-				{% set hero_image_url = project.image_url %}
 				{% set is_local_cover = project.image_url and project.image_url.startswith('/static/projects/') %}
-				{% set std_versioned_url = project.image_url | cover_url if is_local_cover else '' %}
 				{% set _card_dims = project.image_url | image_dims %}
-				{% if wide and is_local_cover %}{% set hero_image_url = project.image_url | cover_url("-hero") %}{% endif %}
+				{% set _card_w = _card_dims[0] %}
+				{% set _card_h = _card_dims[1] %}
+				{% set cover_src = (project.image_url | cover_url) if is_local_cover else (project.image_url | image_thumb) %}
+				{% set cover_srcset = project.image_url | cover_srcset if is_local_cover else '' %}
+				{% set cover_sizes = "(max-width: 767px) 100vw, 896px" if wide else "(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px" %}
+				{% set show_hero_source = wide and is_local_cover and (project.image_url | has_hero_variant) %}
+				{% set hero_srcset = project.image_url | cover_srcset('hero') if show_hero_source else '' %}
 				<article
 					class="group project-card reveal relative{% if wide %} md:col-span-2{% endif %}"
 					style="--i: {{ [idx, 6] | min }}"
@@ -268,20 +289,22 @@
 							>{{ project.title[0] if project.title else '?' }}</span
 						>
 						{% if project.image_url %}
-							{% if wide and is_local_cover and (project.image_url | has_hero_variant) %}
+							{% if is_local_cover %}
 							<picture>
+								{% if show_hero_source %}
 								<source
 									media="(min-width: 768px)"
-									srcset="{{ project.image_url | cover_srcset('hero') }}"
+									srcset="{{ hero_srcset }}"
 									sizes="(max-width: 767px) 100vw, 896px"
 								/>
+								{% endif %}
 								<img
-									src="{{ std_versioned_url }}"
-									srcset="{{ project.image_url | cover_srcset }}"
-									sizes="(max-width: 767px) 100vw, 896px"
+									src="{{ cover_src }}"
+									srcset="{{ cover_srcset }}"
+									sizes="{{ cover_sizes }}"
 									alt="{{ cover_alt }}"
-									{% if _card_dims[0] %}width="{{ _card_dims[0] }}"{% endif %}
-									{% if _card_dims[1] %}height="{{ _card_dims[1] }}"{% endif %}
+									{% if _card_w %}width="{{ _card_w }}"{% endif %}
+									{% if _card_h %}height="{{ _card_h }}"{% endif %}
 									loading="{{ 'eager' if is_eager_image else 'lazy' }}"
 									{% if is_eager_image %}fetchpriority="high"{% endif %}
 									decoding="async"
@@ -289,26 +312,12 @@
 									onerror="this.remove()"
 								/>
 							</picture>
-							{% elif is_local_cover %}
-							<img
-								src="{{ std_versioned_url }}"
-								srcset="{{ project.image_url | cover_srcset }}"
-								sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"
-								alt="{{ cover_alt }}"
-								{% if _card_dims[0] %}width="{{ _card_dims[0] }}"{% endif %}
-								{% if _card_dims[1] %}height="{{ _card_dims[1] }}"{% endif %}
-								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
-								{% if is_eager_image %}fetchpriority="high"{% endif %}
-								decoding="async"
-								class="project-media absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-								onerror="this.remove()"
-							/>
 							{% else %}
 							<img
-								src="{{ hero_image_url | image_thumb }}"
+								src="{{ cover_src }}"
 								alt="{{ cover_alt }}"
-								{% if _card_dims[0] %}width="{{ _card_dims[0] }}"{% endif %}
-								{% if _card_dims[1] %}height="{{ _card_dims[1] }}"{% endif %}
+								{% if _card_w %}width="{{ _card_w }}"{% endif %}
+								{% if _card_h %}height="{{ _card_h }}"{% endif %}
 								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
 								{% if is_eager_image %}fetchpriority="high"{% endif %}
 								decoding="async"
