@@ -98,7 +98,7 @@
 
 {% macro sec_highlights(detail) %}
 	{% if detail and (detail.diff_lines or detail.highlights) %}
-	<div class="mt-10">
+	<div class="mt-8">
 	<h2 class="font-serif text-2xl font-bold mb-3">Highlights</h2>
 	{% if detail.highlights_style == 'diff' %}
 	<ul class="bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 space-y-2 font-mono text-sm max-w-2xl mt-4 list-none">
@@ -154,11 +154,11 @@
 {% macro sec_real(detail, real, title) %}
 	{% if real and real.src %}
 	<figure
-		class="{{ detail.figure_class if detail and detail.figure_class else 'mt-8' }}"
+		class="{% if detail and detail.breakout %}relative left-1/2 -translate-x-1/2 {% endif %}{{ detail.figure_class if detail and detail.figure_class else 'mt-8' }}"
 		{% if detail and detail.breakout %}
-		style="width:min({{ detail.real_width if detail and detail.real_width else 672 }}px, calc(100vw - 3rem))"
+		style="width:min({{ detail.real_width if detail and detail.real_width else cover_display_px }}px, calc(100vw - 3rem))"
 		{% else %}
-		style="max-width:{{ detail.real_width if detail and detail.real_width else 672 }}px"
+		style="max-width:{{ detail.real_width if detail and detail.real_width else cover_display_px }}px"
 		{% endif %}
 	>
 		<img
@@ -180,8 +180,8 @@
 
 {% macro sec_outcome(detail, slug, outcome_text, essay_count) %}
 	{% if outcome_text %}
-	<div class="mt-10 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
-	<h2 class="font-serif text-2xl font-bold">Outcome</h2>
+	<div class="mt-12 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
+	<h2 class="font-serif text-2xl font-bold mb-3">Outcome</h2>
 	{% if detail and detail.stats %}
 	{% if detail.stats | length == 1 %}
 	{% set _stat = detail.stats[0] %}
@@ -247,7 +247,7 @@
 
 {% macro sec_learnings(detail) %}
 	{% if detail and detail.learnings %}
-	<div class="mt-10">
+	<div class="mt-12">
 	<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>
 	{% if detail.learnings_style == 'quote' %}
 	<blockquote><p class="font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto mt-6 before:content-['“'] before:block before:font-serif before:text-5xl before:leading-none before:text-gray-400 dark:before:text-gray-600">{{ detail.learnings }}</p></blockquote>
@@ -782,6 +782,7 @@
 
 		</main>
 
+		{% if not focus_project %}
 		<dialog
 			id="project-dialog"
 			aria-labelledby="project-dialog-title"
@@ -880,6 +881,7 @@
 			</div>
 		</dialog>
 		<script type="application/json" id="project-data">{{ ns.data | tojson }}</script>
+		{% endif %}
 		<noscript>
 			<style>
 				.project-open {
@@ -1078,21 +1080,25 @@
 					});
 				});
 
-				document
-					.getElementById('project-dialog-close')
-					.addEventListener('click', function () {
+				var dialogCloseBtn = document.getElementById('project-dialog-close');
+				var dialogPrevBtn = document.getElementById('project-dialog-prev');
+				var dialogNextBtn = document.getElementById('project-dialog-next');
+				if (dialogCloseBtn) {
+					dialogCloseBtn.addEventListener('click', function () {
 						dialog.close();
 					});
-				document
-					.getElementById('project-dialog-prev')
-					.addEventListener('click', function () {
+				}
+				if (dialogPrevBtn) {
+					dialogPrevBtn.addEventListener('click', function () {
 						navigateToProject(current - 1, 'nav');
 					});
-				document
-					.getElementById('project-dialog-next')
-					.addEventListener('click', function () {
+				}
+				if (dialogNextBtn) {
+					dialogNextBtn.addEventListener('click', function () {
 						navigateToProject(current + 1, 'nav');
 					});
+				}
+				if (dialog) {
 				dialog.addEventListener('click', function (event) {
 					if (event.target === dialog) dialog.close();
 				});
@@ -1126,6 +1132,7 @@
 						history.replaceState({}, '', '/projects');
 					}
 				});
+				}
 				window.addEventListener('popstate', function () {
 					if (!total) return;
 					var match = location.pathname.match(/^\/projects\/(.+)$/);

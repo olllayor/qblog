@@ -127,7 +127,7 @@ def panel_box(w, h, kind="default"):
     if kind == "aicom":
         if is_hero(w, h):
             return (48, 36, w - 48, h - 36)
-        return (64, 64, w - 64, h - 64)
+        return (48, 48, w - 48, h - 48)
     if is_hero(w, h):
         return (48, 36, w - 48, h - 36)
     return (180, 150, w - 180, h - 150)
@@ -229,15 +229,14 @@ def cover_aicom(w, h, detail="full"):
     hero = is_hero(w, h)
     xs = detail == "xs" or w <= 448
     box = panel_box(w, h, kind="aicom")
-    x0, ct, x1, y1 = content_box(box)
+    x0, ct, x1, y1 = box
     img = canvas(w, h, *CANVAS_TINTS["aicom"]).convert("RGBA")
-    # Keep the terminal chrome dots/title for series consistency, but the
-    # content is a diagram: diff panel -> arrow -> message card.
-    d = panel(img, "aicom — diff to message", accent, box, detail=detail)
+    # No window chrome: the diagram itself fills the panel.
+    d = panel_frame(img, box)
     pad = 64 if hero else 72
     inner_x0, inner_x1 = x0 + pad, x1 - pad
     inner_w = inner_x1 - inner_x0
-    edge = 48 if hero else 64
+    edge = 40 if hero else 48
     panel_y0, panel_y1 = ct + edge, y1 - edge
     arrow_w, gap = 80, 28
     left_w = int(inner_w * 0.36)
