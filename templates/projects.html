@@ -31,7 +31,8 @@
 {% endfor %}
 {% endif %}
 {% set page_image = page_image_ns.url %}
-{% if page_image_ns.alt %}{% set page_image_alt = page_image_ns.alt %}{% set page_image_width = 1600 %}{% set page_image_height = 1000 %}{% endif %}
+{% if page_image_ns.alt %}{% set page_image_alt = page_image_ns.alt %}{% endif %}
+{% if page_image and '/static/projects/' in page_image and '.webp' in page_image %}{% set page_image_width = 1600 %}{% set page_image_height = 1000 %}{% endif %}
 
 {% macro tech_chips(techs, mode) %}
 	{% if techs %}
@@ -55,7 +56,7 @@
 		{% endfor %}
 		<button
 			type="button"
-			class="tech-more-btn pointer-events-auto text-xs font-medium px-2 py-1 min-h-11 -my-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+			class="tech-more-btn pointer-events-auto text-xs font-medium px-2 py-1 min-h-11 -my-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
 			aria-expanded="false"
 			data-more-count="{{ techs | length - 3 }}"
 		>
@@ -71,7 +72,12 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro link_labels(title, gh, dm, ns) %}{% set ns.demo_label = 'npm package' if 'npmjs.com' in dm else ('Open in Telegram' if 't.me' in dm else ('Launch post' if 'x.com' in dm or 'twitter.com' in dm else ('Live site' if 'ollayor.uz' in dm else 'Live demo'))) %}{% set ns.github_label = 'GitHub repository for ' ~ title if 'github.com' in gh else 'Repository for ' ~ title %}{% set ns.github_btn_label = 'GitHub' if 'github.com' in gh else 'Repository' %}{% set ns.pill_label = 'Live bot' if 't.me' in dm else ('' if 'npmjs.com' in dm or 'x.com' in dm or 'twitter.com' in dm else ('Live' if dm else '')) %}{% endmacro %}
+{% macro link_labels(title, gh, dm, ns) %}
+	{% set ns.demo_label = 'npm package' if 'npmjs.com' in dm else ('Open in Telegram' if 't.me' in dm else ('Launch post' if 'x.com' in dm or 'twitter.com' in dm else ('Live site' if 'ollayor.uz' in dm else 'Live demo'))) %}
+	{% set ns.github_label = 'GitHub repository for ' ~ title if 'github.com' in gh else 'Repository for ' ~ title %}
+	{% set ns.github_btn_label = 'GitHub' if 'github.com' in gh else 'Repository' %}
+	{% set ns.pill_label = 'Live bot' if 't.me' in dm else ('' if 'npmjs.com' in dm or 'x.com' in dm or 'twitter.com' in dm else ('Live' if dm else '')) %}
+{% endmacro %}
 
 {% macro project_links(title, gh, dm, mode, lbl) %}
 	{% set links_demo_label = lbl.demo_label %}
@@ -135,12 +141,7 @@
 				{% set hero_image_url = project.image_url %}
 				{% set is_local_cover = project.image_url and project.image_url.startswith('/static/projects/') %}
 				{% set std_versioned_url = project.image_url | cover_url if is_local_cover else '' %}
-				{% set std_xs_url = project.image_url | cover_url("-xs") if is_local_cover else '' %}
-				{% set std_sm_url = project.image_url | cover_url("-sm") if is_local_cover else '' %}
-				{% set std_md_url = project.image_url | cover_url("-md") if is_local_cover else '' %}
-				{% set hero_std_url = project.image_url | cover_url("-hero") if is_local_cover else '' %}
-				{% set hero_md_url = project.image_url | cover_url("-hero-md") if is_local_cover else '' %}
-				{% if wide and is_local_cover %}{% set hero_image_url = hero_std_url %}{% endif %}
+				{% if wide and is_local_cover %}{% set hero_image_url = project.image_url | cover_url("-hero") %}{% endif %}
 				<article
 					class="group project-card reveal relative{% if wide %} md:col-span-2{% endif %}"
 					style="--i: {{ [idx, 6] | min }}"
@@ -160,12 +161,12 @@
 							<picture>
 								<source
 									media="(min-width: 768px)"
-									srcset="{{ hero_md_url }} 896w, {{ hero_std_url }} 1600w"
+									srcset="{{ project.image_url | cover_srcset('hero') }}"
 									sizes="(max-width: 767px) 100vw, 896px"
 								/>
 								<img
 									src="{{ std_versioned_url }}"
-									srcset="{{ std_xs_url }} 448w, {{ std_sm_url }} 828w, {{ std_md_url }} 1024w, {{ std_versioned_url }} 1600w"
+									srcset="{{ project.image_url | cover_srcset }}"
 									sizes="(max-width: 767px) 100vw, 896px"
 									alt=""
 									width="800"
@@ -180,7 +181,7 @@
 							{% elif is_local_cover %}
 							<img
 								src="{{ std_versioned_url }}"
-								srcset="{{ std_xs_url }} 448w, {{ std_sm_url }} 828w, {{ std_md_url }} 1024w, {{ std_versioned_url }} 1600w"
+								srcset="{{ project.image_url | cover_srcset }}"
 								sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 448px"
 								alt=""
 								width="800"
@@ -269,8 +270,8 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ static_versioned('fonts/newsreader-700.woff2') }}" />
 {% if focus_project %}
 {% if focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
-<link rel="preload" as="image" media="(min-width: 768px)" imagesrcset="{{ focus_project.image_url | cover_url("-sm") }} 828w, {{ focus_project.image_url | cover_url("-md") }} 1024w, {{ focus_project.image_url | cover_url }} 1600w" imagesizes="672px" fetchpriority="high" href="{{ focus_project.image_url | cover_url("-md") }}" />
-<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ focus_project.image_url | cover_url("-xs") }} 448w, {{ focus_project.image_url | cover_url("-sm") }} 828w, {{ focus_project.image_url | cover_url("-md") }} 1024w, {{ focus_project.image_url | cover_url }} 1600w" imagesizes="100vw" href="{{ focus_project.image_url | cover_url("-xs") }}" />
+<link rel="preload" as="image" media="(min-width: 768px)" imagesrcset="{{ focus_project.image_url | cover_srcset }}" imagesizes="672px" fetchpriority="high" href="{{ focus_project.image_url | cover_url("-md") }}" />
+<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ focus_project.image_url | cover_srcset }}" imagesizes="100vw" href="{{ focus_project.image_url | cover_url("-xs") }}" />
 {% endif %}
 {% else %}
 {% set preload_ns = namespace(project=none) %}
@@ -280,9 +281,9 @@
 	{% if not preload_ns.project and projects %}{% set preload_ns.project = (projects or [])[0] %}{% endif %}
 {% if preload_ns.project and preload_ns.project.image_url and preload_ns.project.image_url.startswith('/static/projects/') %}
 {% if preload_ns.project.image_url | has_hero_variant %}
-<link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" imagesrcset="{{ preload_ns.project.image_url | cover_url("-hero-md") }} 896w, {{ preload_ns.project.image_url | cover_url("-hero") }} 1600w" imagesizes="(max-width: 767px) 100vw, 896px" href="{{ preload_ns.project.image_url | cover_url("-hero-md") }}" />
+<link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" imagesrcset="{{ preload_ns.project.image_url | cover_srcset('hero') }}" imagesizes="(max-width: 767px) 100vw, 896px" href="{{ preload_ns.project.image_url | cover_url("-hero-md") }}" />
 {% endif %}
-<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ preload_ns.project.image_url | cover_url("-xs") }} 448w, {{ preload_ns.project.image_url | cover_url("-sm") }} 828w, {{ preload_ns.project.image_url | cover_url("-md") }} 1024w, {{ preload_ns.project.image_url | cover_url }} 1600w" imagesizes="(max-width: 767px) 100vw, 448px" href="{{ preload_ns.project.image_url | cover_url("-xs") }}" />
+<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ preload_ns.project.image_url | cover_srcset }}" imagesizes="(max-width: 767px) 100vw, 448px" href="{{ preload_ns.project.image_url | cover_url("-xs") }}" />
 {% endif %}
 {% endif %}
 {% if not focus_project %}
@@ -448,11 +449,9 @@
 			{% set _focus_dm = focus_project.live_demo_link or '' %}
 			{% set _focus_lbl = namespace(demo_label='', github_label='', github_btn_label='', pill_label='') %}
 			{{ link_labels(focus_project.title, _focus_gh, _focus_dm, _focus_lbl) }}
+			{% set _real_dims = {'aicom': [1200, 525], 'xcall': [1200, 750], 'qblog': [1200, 750], 'porla': [672, 601], 'aimerge': [957, 449]} %}
 			{% set _focus_is_local_cover = focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
 			{% set _focus_std_url = focus_project.image_url | cover_url if _focus_is_local_cover else '' %}
-			{% set _focus_std_xs_url = focus_project.image_url | cover_url("-xs") if _focus_is_local_cover else '' %}
-			{% set _focus_std_sm_url = focus_project.image_url | cover_url("-sm") if _focus_is_local_cover else '' %}
-			{% set _focus_std_md_url = focus_project.image_url | cover_url("-md") if _focus_is_local_cover else '' %}
 			<div class="reveal" style="--i: 1">
 					{% if _focus_claim_text %}
 						<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">{{ _focus_claim_text }}</p>
@@ -464,7 +463,7 @@
 						<figure class="mt-6 aspect-[16/10] w-full max-w-2xl overflow-hidden rounded-2xl">
 							<img
 								src="{{ _focus_std_url }}"
-								srcset="{{ _focus_std_xs_url }} 448w, {{ _focus_std_sm_url }} 828w, {{ _focus_std_md_url }} 1024w, {{ _focus_std_url }} 1600w"
+								srcset="{{ focus_project.image_url | cover_srcset }}"
 								sizes="(max-width: 767px) 100vw, 672px"
 								alt="{{ focus_project.title }} project cover"
 								width="800"
@@ -477,6 +476,7 @@
 							/>
 						</figure>
 					{% endif %}
+					{{ project_links(focus_project.title, _focus_gh, _focus_dm, 'full', _focus_lbl) }}
 					{% if _focus_detail and _focus_detail.problem %}
 					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">The problem</h2>
 					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ _focus_detail.problem }}</p>
@@ -493,22 +493,43 @@
 					{% endfor %}
 					</ul>
 					{% endif %}
-					{% if _focus_slug in ['qblog', 'aimerge', 'porla'] and _focus_is_local_cover %}
+					{% if _focus_slug in ['qblog', 'aimerge', 'porla', 'aicom', 'xcall'] and _focus_is_local_cover %}
 					<figure class="mt-8 max-w-2xl">
+						{% set _real_dim = _real_dims.get(_focus_slug, [1200, 750]) %}
 						<img
 							src="{{ focus_project.image_url | cover_url("-real") }}"
+							srcset="{{ focus_project.image_url | cover_url("-real-sm") }} 672w, {{ focus_project.image_url | cover_url("-real") }} {{ _real_dim[0] }}w"
+							sizes="(max-width: 767px) 100vw, 672px"
 							alt="Real {{ focus_project.title }} screenshot"
+							width="{{ _real_dim[0] }}"
+							height="{{ _real_dim[1] }}"
 							loading="lazy"
 							decoding="async"
 							class="w-full rounded-2xl"
 							onerror="this.remove()"
 						/>
-						<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{{ focus_project.title }}, real app</figcaption>
+						<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if _focus_slug == 'porla' %}Porla bot welcome message (Uzbek): 'Welcome to Porla freelancing courses — press Start to begin.'{% else %}{{ focus_project.title }}, real app{% endif %}</figcaption>
 					</figure>
 					{% endif %}
 					{% if _focus_detail and _focus_detail.run %}
-					<h3 class="font-serif text-xl font-bold mt-8 mb-3">Run it</h3>
+					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Run it</h2>
 					<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ _focus_detail.run | join('\n') }}</pre>
+					{% endif %}
+					{% if _focus_outcome_text %}
+					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Outcome</h2>
+					{% if _focus_detail and _focus_detail.stats %}
+					<div class="grid grid-cols-3 gap-4 max-w-2xl mt-4">
+					{% for _stat in _focus_detail.stats %}
+					<div>
+					{% set _stat_value = _stat.value %}
+					{% if _focus_slug == 'qblog' and _stat.value == '{essays}' %}{% set _stat_value = (essay_count | string) if essay_count else '—' %}{% endif %}
+					<p class="font-serif text-3xl font-bold">{{ _stat_value }}</p>
+					<p class="text-xs text-gray-600 dark:text-gray-400 mt-1">{{ _stat.label }}</p>
+					</div>
+					{% endfor %}
+					</div>
+					{% endif %}
+					<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mt-4">{{ _focus_outcome_text }}</p>
 					{% endif %}
 					{% if _focus_detail and _focus_detail.role %}
 					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Stack &amp; role</h2>
@@ -516,28 +537,27 @@
 					{% endif %}
 					{{ tech_chips(_focus_techs, 'full') }}
 					{% if focus_project.date_added and focus_project.date_added.strftime %}
-					<p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Shipped {{ focus_project.date_added.strftime('%b %Y') }}</p>
+					<p class="text-sm text-gray-600 dark:text-gray-400 mt-2">Shipped {{ focus_project.date_added.strftime('%b %Y') }}</p>
+					{% endif %}
+					{% if _focus_detail and _focus_detail.constraints %}
+					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Constraints</h2>
+					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ _focus_detail.constraints }}</p>
 					{% endif %}
 					{% if _focus_detail and _focus_detail.next %}
 					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">What's next</h2>
 					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ _focus_detail.next }}</p>
 					{% endif %}
-					{% if _focus_outcome_text %}
-					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Outcome</h2>
-					<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">{{ _focus_outcome_text }}</p>
-					{% endif %}
 					{% if _focus_detail and _focus_detail.learnings %}
 					<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Learnings</h2>
 					<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ _focus_detail.learnings }}</p>
 					{% endif %}
-					{{ project_links(focus_project.title, _focus_gh, _focus_dm, 'full', _focus_lbl) }}
 				</div>
 			{% else %}
 				<div class="reveal" style="--i: 1">
 					<p class="text-lg text-gray-700 dark:text-gray-300 max-w-xl leading-relaxed">
-						Shipped products and experiments — from a CLI with 1,000+ downloads to a classroom inside Telegram.
+						Shipped products and experiments — from a CLI with 2,300+ downloads to a classroom inside Telegram.
 					</p>
-					<p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
+					<p class="text-sm text-gray-600 dark:text-gray-400 mt-3">
 						{{ projects | length }} project{% if projects | length != 1 %}s{% endif %}{% if ns.featured %} · {{ ns.featured }} featured{% endif %}{% if ns.year_min %}{% if ns.year_min != ns.year_max %} · {{ ns.year_min }}—{{ ns.year_max }}{% else %} · {{ ns.year_min }}{% endif %}{% endif %}
 					</p>
 				</div>
@@ -556,7 +576,7 @@
 			{% if group_ns.years | length == 1 %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">Recent work</h2>
-				<span class="text-sm text-gray-500 dark:text-gray-400">{{ grid_ns.count }} more project{% if grid_ns.count != 1 %}s{% endif %}</span>
+				<span class="text-sm text-gray-600 dark:text-gray-400">{{ grid_ns.count }} more project{% if grid_ns.count != 1 %}s{% endif %}</span>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
@@ -571,7 +591,7 @@
 			{% for project in projects %}{% if loop.index0 not in ns.excluded and project.date_added and project.date_added.strftime and project.date_added.year == year %}{% set yc.n = yc.n + 1 %}{% endif %}{% endfor %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">{{ year }}</h2>
-				<span class="text-sm text-gray-500 dark:text-gray-400">{{ yc.n }} project{% if yc.n != 1 %}s{% endif %}</span>
+				<span class="text-sm text-gray-600 dark:text-gray-400">{{ yc.n }} project{% if yc.n != 1 %}s{% endif %}</span>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
@@ -612,7 +632,7 @@
 				</p>
 				<a
 					href="mailto:contact@ollayor.uz"
-					class="inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium transition-transform duration-200 hover:opacity-90 active:scale-95"
+					class="inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium transition-transform duration-200 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
 				>
 					Let's talk {{ icon('arrow-right', 'w-4 h-4') }}
 				</a>
@@ -635,7 +655,7 @@
 					id="project-dialog-close"
 					type="button"
 					aria-label="Close project details"
-					class="sticky top-3 z-20 float-right mr-3 -mb-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95"
+					class="sticky top-3 z-20 float-right mr-3 -mb-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
 				>
 					{{ icon('times', 'w-5 h-5') }}
 				</button>
@@ -659,7 +679,7 @@
 							class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
 							>Featured</span
 						>
-						<span id="project-dialog-date" class="text-sm text-gray-500 dark:text-gray-400"></span>
+						<span id="project-dialog-date" class="text-sm text-gray-600 dark:text-gray-400"></span>
 					</div>
 					<h2
 						id="project-dialog-title"
@@ -674,7 +694,7 @@
 						id="project-dialog-description"
 						class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6"
 					></p>
-					<p id="project-dialog-evidence" class="text-sm text-gray-500 dark:text-gray-400 leading-relaxed mb-6"></p>
+					<p id="project-dialog-evidence" class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6"></p>
 					<div id="project-dialog-technologies" class="flex flex-wrap gap-2 mb-6"></div>
 					<div class="flex flex-wrap items-center gap-3 mb-6">
 						<a
@@ -682,7 +702,7 @@
 							href=""
 							target="_blank"
 							rel="noopener noreferrer"
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
+							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
 						>
 							{{ icon('github', 'w-4 h-4') }}<span id="project-dialog-github-label">GitHub</span>
 						</a>
@@ -691,7 +711,7 @@
 							href=""
 							target="_blank"
 							rel="noopener noreferrer"
-							class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"
+							class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
 						>
 							<span id="project-dialog-demo-label">Live demo</span> {{ icon('external-link', 'w-4 h-4') }}
 						</a>
@@ -701,7 +721,7 @@
 							id="project-dialog-prev"
 							type="button"
 							aria-keyshortcuts="ArrowLeft"
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
+							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
 						>
 							{{ icon('arrow-left', 'w-4 h-4') }} Previous
 						</button>
@@ -709,7 +729,7 @@
 							id="project-dialog-next"
 							type="button"
 							aria-keyshortcuts="ArrowRight"
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
+							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
 						>
 							Next {{ icon('arrow-right', 'w-4 h-4') }}
 						</button>
@@ -717,7 +737,7 @@
 						<a
 							id="project-dialog-page"
 							href=""
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
+							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
 						>Open page</a>
 						<span class="text-xs text-gray-600 dark:text-gray-400">← → to browse</span>
 					</div>
