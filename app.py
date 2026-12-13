@@ -138,6 +138,10 @@ def versioned_static(filename: str) -> str:
 
 static_versioned = versioned_static
 
+HERO_SLOT_PX = 896
+CARD_SLOT_PX = 448
+COVER_DISPLAY_PX = 672
+
 # Per-slug detail copy for /projects cards and the dialog. The qblog
 # evidence line needs the live essay count, so this holds the fallback
 # text; templates/projects.html swaps in the count-aware line when
@@ -159,10 +163,10 @@ PROJECT_DETAILS = {
         "diff_lines": [
             "- hand-written messages at 6pm",
             "+ feat: conventional format, every time",
-            "+ approved by you before it lands",
+            "+ from staged diff to done in one command",
             "+ atomic: one command, one commit",
         ],
-        "real_width": 672,
+        "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
         "accent": "#34d399",
         "figure_class": "mt-8 max-w-2xl",
@@ -195,7 +199,7 @@ PROJECT_DETAILS = {
         "problem": "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
         "process": "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
         "highlights": [
-            "Full-text search across essays",
+            "Project deep-dives next to the essays",
             "Self-hosted subsetted fonts and dark mode",
             "RSS feed and sitemap generated from the same data",
         ],
@@ -206,7 +210,7 @@ PROJECT_DETAILS = {
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
-        "real_width": 672,
+        "real_width": COVER_DISPLAY_PX,
         "highlights_style": "rows",
         "accent": "#f59e0b",
         "figure_class": "mt-8 max-w-2xl sm:translate-x-6",
@@ -248,7 +252,7 @@ PROJECT_DETAILS = {
         "problem": "WebRTC demos usually mean testing yourself in two tabs. Real random pairing hits NAT problems fast — most restrictive networks need a TURN server or the call never connects.",
         "process": "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks.",
         "highlights": [
-            "One click pairs you with a stranger",
+            "No feeds, no viewers — just the two of you",
             "Your camera stays off until you allow it",
             "The tab closes and the call ends",
         ],
@@ -263,10 +267,10 @@ PROJECT_DETAILS = {
         ],
         "accent": "#2dd4bf",
         "figure_class": "mt-8 max-w-xl mx-auto",
-        "real_caption": "xCall, real app (illustrated test feeds)",
+        "real_caption": "Illustration of an xCall connected call (test feeds)",
         "real_alt": (
-            "xCall connected call with two illustrated test feeds, You and Friend "
-            "labels, Next and Stop controls"
+            "Illustrated xCall call screen with two participant tiles (test feeds), "
+            "You and Friend labels, Next and Stop controls"
         ),
         "cover_alt": "Call screen with two participant tiles and call controls",
         "order": [
@@ -321,7 +325,10 @@ PROJECT_DETAILS = {
         ),
         "highlights_style": "bubbles",
         "accent": "#38bdf8",
-        "figure_class": "mt-8 max-w-xl mx-auto",
+        "figure_class": (
+            "mt-8 max-w-xl mx-auto bg-white dark:bg-neutral-900 rounded-2xl p-2 "
+            "ring-1 ring-gray-200 dark:ring-white/10"
+        ),
         "real_caption": (
             "Porla bot welcome message (Uzbek): 'Welcome to Porla "
             "freelancing courses — press Start to begin.'"
@@ -382,7 +389,7 @@ PROJECT_DETAILS = {
             {"value": "GEMINI_API_KEY", "label": "set in your environment"},
             {"value": "CLI", "label": "runs in your terminal"},
         ],
-        "real_width": 896,
+        "real_width": HERO_SLOT_PX,
         "highlights_style": "hunks",
         "accent": "#a78bfa",
         "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
@@ -427,7 +434,9 @@ def inject_globals():
         "icon": render_icon,
         "render_icon": render_icon,
         "project_details": PROJECT_DETAILS,
-        "cover_display_px": 672,
+        "hero_slot_px": HERO_SLOT_PX,
+        "card_slot_px": CARD_SLOT_PX,
+        "cover_display_px": COVER_DISPLAY_PX,
     }
 
 
@@ -626,7 +635,7 @@ def real_image(slug):
             continue
         seen_widths.add(dims[0])
         candidates.append(f"{static_versioned(f'projects/{url_name}')} {dims[0]}w")
-    real_width = (PROJECT_DETAILS.get(slug) or {}).get("real_width", 672)
+    real_width = (PROJECT_DETAILS.get(slug) or {}).get("real_width", COVER_DISPLAY_PX)
     sizes = f"(max-width: 767px) 100vw, {real_width}px"
     return {
         "src": static_versioned(f"projects/{slug}-real.webp"),
