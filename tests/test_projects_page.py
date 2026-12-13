@@ -1550,7 +1550,8 @@ def test_slug_pages_drop_grid_index_renders_five(app):
         request_path="/projects/aicom",
     )
     assert ARTICLE_RE.findall(html) == []
-    assert "<dialog" not in html
+    assert html.count("<dialog") == 1 and 'id="real-lightbox"' in html
+    assert 'id="project-dialog"' not in html
     assert 'id="project-data"' not in html
     assert "<title>aicom — automated commit messages · Ollayor</title>" in html
     assert "Recent work" not in html
@@ -2811,7 +2812,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "aimerge": ">Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)</figcaption>",
+            "aimerge": ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>",
         }
         if slug == "porla":
             # real_caption renders through {{ }} (autoescaped quotes).
@@ -3376,7 +3377,7 @@ def test_accent_and_real_alt_per_slug():
         "aicom": "aicom terminal committing feat(greet): add greet function",
         "qblog": "ollayor.uz blog index: 01 aicom (i hate writing commit messages, so i automated them), 02 Payment Systems: the simple map and the messy details, with dates",
         "porla": "Porla bot welcome message in Uzbek (freelancing courses welcome, press Start to begin) with green Start button",
-        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; error line omitted, full transcript below",
+        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
     }
     expected_cover_alts = {
         "aicom": "Diagram of a staged diff becoming a conventional commit message",
@@ -4151,7 +4152,7 @@ def test_highlight_variants_per_slug_markers(app):
         "<ul" in aicom[diff_at - 200 : diff_at]
         or "list-none" in aicom[diff_at - 300 : diff_at]
     )
-    assert rows.count("<li") == 3
+    assert len(re.findall(r"<li[\s>]", rows)) == 3
     assert rows.count("text-emerald-400") == 2
     assert rows.count("text-rose-400") == 1
     for line in (
@@ -4262,7 +4263,7 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "aimerge": "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)",
+        "aimerge": "Terminal transcript: conflict proposed and resolved (path shortened)",
     }
     for slug, caption in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["real_caption"] == caption, slug
@@ -5057,11 +5058,11 @@ def test_round33_aimerge_transcript_dims_and_caption(app):
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
-        == "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
+        == "Terminal transcript: conflict proposed and resolved (path shortened)"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)</figcaption>"
+        ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
         in section
     )
 
@@ -5098,29 +5099,27 @@ def test_round33_aimerge_transcript_alt_and_applied_line_ink(app):
         assert real["srcset"].endswith(f" {std_dims[0]}w")
     assert app_module.PROJECT_DETAILS["aimerge"]["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; error line omitted, full transcript below"
+        "and resolved prompt; local path shortened"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
         'alt="Terminal transcript showing a merge conflict, AI proposal '
-        'applied, and resolved prompt; error line omitted, full transcript below"'
-        in section
+        'applied, and resolved prompt; local path shortened"' in section
     )
     assert "redacted" not in section
-    # Pixel readback (round-40 composite crop): INFO: AI suggestion
-    # applied (relative line 15 after the ERROR cell is removed,
-    # 32px top pad + 42px leading), renders in full; ink must span
-    # past x=260, not stop at a redaction bar.
+    # Pixel readback (round-45 full transcript): INFO: AI suggestion
+    # applied is absolute transcript line 26 (48px top pad + 36px
+    # pitch), renders in full; ink must span past x=260.
     from PIL import Image
 
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
     assert img.size == std_dims
-    band_top = 32 + 15 * 42 - 4
-    band = img.crop((48, band_top, std_dims[0] - 48, band_top + 42))
+    band_top = 48 + 26 * 36
+    band = img.crop((48, band_top, std_dims[0] - 48, band_top + 36))
     assert sum(1 for value in band.getdata() if value > 150) > 80
-    tail = img.crop((260, band_top, 700, band_top + 42))
+    tail = img.crop((260, band_top, 700, band_top + 36))
     assert sum(1 for value in tail.getdata() if value > 150) > 20
 
 
@@ -5277,15 +5276,15 @@ def test_round33_aimerge_transcript_disclosure(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; error line omitted, full transcript below"
+        "and resolved prompt; local path shortened"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)</figcaption>"
+        ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
         in section
     )
     assert f'alt="{aimerge["real_alt"]}"' in section
@@ -5583,7 +5582,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         assert std_dims[0] == 1200, std_dims
         assert image_dims("/static/projects/aimerge-real-sm.webp")[0] == 672
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (path shortened)"
     )
 
 
@@ -5702,11 +5701,11 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; error line omitted, full transcript below"
+        "and resolved prompt; local path shortened"
     )
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
@@ -5734,26 +5733,24 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
         r, g, b = img.getpixel(xy)
         assert max(abs(r - 17), abs(g - 17), abs(b - 19)) <= 12, (xy, (r, g, b))
     gray = img.convert("L")
-    # Round-37 core crop: 32px blank padding top and bottom (source
-    # inter-line gaps are only 22px/16px, so blank panel rows pad the
-    # crop to 32px without including neighbouring lines). No ink in
-    # the padding rows, so the first/last lines cannot clip.
+    # Round-45 full transcript: 48px padding top and bottom. No ink
+    # in the outer 32px rows, so the first/last lines cannot clip.
     top_pad = gray.crop((0, 0, img.width, 32))
     assert max(top_pad.getdata()) <= 80
     bottom_pad = gray.crop((0, img.height - 32, img.width, img.height))
     assert max(bottom_pad.getdata()) <= 80
     # No redaction bar: the panel background is #111113 (17-19), so a
     # pure-black bar would stand out as many <=2 pixels in the proposal
-    # line band (relative line 10). The rendered transcript has none.
-    proposal_top = 28 + 10 * 42
-    proposal = gray.crop((48, proposal_top, img.width - 48, proposal_top + 42))
+    # line band (absolute line 19). The rendered transcript has none.
+    proposal_top = 48 + 19 * 36
+    proposal = gray.crop((48, proposal_top, img.width - 48, proposal_top + 36))
     assert sum(1 for value in proposal.getdata() if value <= 2) < 50
-    # AI PROPOSAL header, the second Apply prompt, and the applied
-    # line remain visible in their bands (relative lines 9, 14, 15).
-    # Round40: the ERROR line between the prompts is composited out.
-    for rel_index in (9, 14, 15):
-        top = 28 + rel_index * 42
-        band = gray.crop((48, top, 800, top + 42))
+    # AI PROPOSAL header, the ERROR line between the two Apply
+    # prompts, the second Apply prompt, and the applied line remain
+    # visible in their bands (absolute lines 19, 24, 25, 26).
+    for rel_index in (19, 24, 25, 26):
+        top = 48 + rel_index * 36
+        band = gray.crop((48, top, 800, top + 36))
         assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
 
 
@@ -5949,16 +5946,16 @@ def test_round33_aimerge_transcript_line_colors(app):
     assert img.size == std_dims
 
     def band(rel_index):
-        # Round-40 composite bands: relative line 0 is Processing.
-        # The ERROR cell between the two Apply prompts is removed, so
-        # lines after it shift up one pitch (applied is relative 15).
-        top = 28 + rel_index * 42
-        return img.crop((48, top, 800, top + 42))
+        # Round-45 full transcript bands: absolute line 10 is
+        # Processing, 24 is ERROR between the two Apply prompts,
+        # 25 is the second prompt, 26 is the applied line.
+        top = 48 + rel_index * 36
+        return img.crop((48, top, 800, top + 36))
 
-    # Default line (relative 0, Processing): bright near-white ink.
-    assert sum(1 for p in band(0).getdata() if max(p) > 180) > 100
-    # INFO applied line (relative 15): mid-gray ink, channels close.
-    info = band(15)
+    # Default line (absolute 10, Processing): bright near-white ink.
+    assert sum(1 for p in band(10).getdata() if max(p) > 180) > 100
+    # INFO applied line (absolute 26): mid-gray ink, channels close.
+    info = band(26)
     assert (
         sum(
             1
@@ -5967,12 +5964,12 @@ def test_round33_aimerge_transcript_line_colors(app):
         )
         > 200
     )
-    # Relative 14 is now the second Apply prompt (default ink); the
-    # rose ERROR line is composited out of the image entirely.
-    assert sum(1 for p in band(14).getdata() if p[0] > 200 and p[0] - p[1] > 40) == 0
-    assert sum(1 for p in band(14).getdata() if max(p) > 180) > 100
-    # AI PROPOSAL header (relative 9): violet ink, blue well above red.
-    assert sum(1 for p in band(9).getdata() if p[2] > 180 and p[2] - p[0] > 30) > 50
+    # Absolute 24 is the rose ERROR line between the prompts;
+    # absolute 25 is the second Apply prompt (default ink).
+    assert sum(1 for p in band(24).getdata() if p[0] > 200 and p[0] - p[1] > 40) > 50
+    assert sum(1 for p in band(25).getdata() if max(p) > 180) > 100
+    # AI PROPOSAL header (absolute 19): violet ink, blue above red.
+    assert sum(1 for p in band(19).getdata() if p[2] > 180 and p[2] - p[0] > 30) > 50
 
 
 def test_round34_aimerge_transcript_details_render(app):
@@ -6309,8 +6306,8 @@ def test_round36_webp_dims_lru_cache_resolved(app):
     assert "str(Path(path).resolve())" in source
     target = Path(app.root_path) / "static" / "projects" / "aimerge-real-md.webp"
     before = app_module._webp_dims_cached.cache_info().hits
-    assert app_module._webp_dims(target) == (928, 654)
-    assert app_module._webp_dims(str(target)) == (928, 654)
+    assert app_module._webp_dims(target) == (928, 965)
+    assert app_module._webp_dims(str(target)) == (928, 965)
     assert app_module._webp_dims_cached.cache_info().hits > before
 
 
@@ -6321,11 +6318,11 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; error line omitted, full transcript below"
+        "and resolved prompt; local path shortened"
     )
     # Full transcript text in the details block is unchanged.
     assert aimerge["transcript"][10] == ">>> Processing example.txt"
@@ -6335,30 +6332,30 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 846)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 474)
-        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 654)
-        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 254)
+        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 1248)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 699)
+        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 965)
+        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 374)
         real = app.jinja_env.filters["real_image"]("aimerge")
-        assert (real["width"], real["height"]) == (1200, 846)
+        assert (real["width"], real["height"]) == (1200, 1248)
         assert " 672w, " in real["srcset"]
         assert "/static/projects/aimerge-real-md.webp?v=" in real["srcset"]
         assert " 928w, " in real["srcset"]
         assert real["srcset"].endswith(" 1200w")
 
-    # Pixel readback (round40 composite): first ink line is Processing
-    # (relative 0), last is the completed line (relative 18), proposal
-    # (10), applied (15) and updated (16) lines are visible, and 32px
-    # blank padding top/bottom means no glyph is clipped.
+    # Pixel readback (round-45 full transcript): first ink line is
+    # git merge (absolute 0), last is the ending prompt (31),
+    # Processing (10), proposal (19), applied (26) and updated (27)
+    # lines are visible, and 48px padding means no glyph is clipped.
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
-    assert img.size == (1200, 846)
+    assert img.size == (1200, 1248)
     assert max(img.crop((0, 0, img.width, 32)).getdata()) <= 80
     assert max(img.crop((0, img.height - 32, img.width, img.height)).getdata()) <= 80
-    for rel_index in (0, 10, 15, 16, 18):
-        top = 28 + rel_index * 42
-        band = img.crop((48, top, 800, top + 42))
+    for rel_index in (0, 10, 19, 26, 27, 29, 31):
+        top = 48 + rel_index * 36
+        band = img.crop((48, top, 800, top + 36))
         assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
 
 
@@ -6450,10 +6447,10 @@ def test_round37_webp_dims_cache_key_includes_mtime_and_size(app):
     )
     target = Path(app.root_path) / "static" / "projects" / "aimerge-real-md.webp"
     info = app_module._webp_dims_cached.cache_info()
-    assert app_module._webp_dims(target) == (928, 654)
+    assert app_module._webp_dims(target) == (928, 965)
     after = app_module._webp_dims_cached.cache_info()
     assert after.hits + after.misses > info.hits + info.misses
-    assert app_module._webp_dims(target) == (928, 654)
+    assert app_module._webp_dims(target) == (928, 965)
     final = app_module._webp_dims_cached.cache_info()
     assert final.hits > after.hits
 
@@ -6622,25 +6619,25 @@ def test_round38_real_image_candidates_and_pixels(app):
         real_image = app.jinja_env.filters["real_image"]
         assert dims("/static/projects/xcall-real.webp") == (0, 0)
         assert real_image("xcall") == {}
-        assert dims("/static/projects/aimerge-real.webp") == (1200, 846)
-        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 474)
-        assert dims("/static/projects/aimerge-real-md.webp") == (928, 654)
-        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 254)
+        assert dims("/static/projects/aimerge-real.webp") == (1200, 1248)
+        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 699)
+        assert dims("/static/projects/aimerge-real-md.webp") == (928, 965)
+        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 374)
         aimerge = real_image("aimerge")
         assert " 360w," in aimerge["srcset"]
         assert " 672w," in aimerge["srcset"]
         assert " 928w," in aimerge["srcset"]
         assert aimerge["srcset"].endswith(" 1200w")
 
-    # Composite aimerge readback: last ink band is the completed
-    # line (relative 18); 32px bottom pad holds no ink.
+    # Round-45 readback: last ink band is the ending prompt
+    # (absolute 31); bottom pad holds no ink.
     gray = Image.open(root / "aimerge-real.webp").convert("L")
-    assert gray.size == (1200, 846)
+    assert gray.size == (1200, 1248)
     assert (
         max(gray.crop((0, gray.height - 32, gray.width, gray.height)).getdata()) <= 80
     )
-    band_top = 28 + 18 * 42
-    band = gray.crop((48, band_top, 800, band_top + 42))
+    band_top = 48 + 31 * 36
+    band = gray.crop((48, band_top, 800, band_top + 36))
     assert sum(1 for value in band.getdata() if value > 150) > 50
 
 
@@ -6847,22 +6844,22 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["real_caption"]
-        == "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
+        == "Terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal "
-        "applied, and resolved prompt; error line omitted, full transcript below"
+        "applied, and resolved prompt; local path shortened"
     )
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 846)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 474)
-        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 654)
-        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 254)
+        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 1248)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 699)
+        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 965)
+        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 374)
         assert app.jinja_env.filters["real_image"]("xcall") == {}
         real_a = app.jinja_env.filters["real_image"]("aimerge")
-        assert (real_a["width"], real_a["height"]) == (1200, 846)
+        assert (real_a["width"], real_a["height"]) == (1200, 1248)
         assert " 928w, " in real_a["srcset"]
         assert real_a["srcset"].endswith(" 1200w")
 
@@ -6872,33 +6869,32 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     assert "/static/projects/xcall-real.webp" not in xsection
     assert xsection.count("<figure") == 1
 
-    # Aimerge: ERROR cell composited out; both Apply prompts remain,
-    # then applied -> Updated -> completed. Details transcript text is
-    # still the full verbatim transcript including the ERROR line.
+    # Aimerge (round-45): uncut transcript; ERROR line sits between
+    # the two Apply prompts, then applied -> Updated -> completed
+    # -> Review -> ending prompt. Details text is verbatim.
     assert aimerge["transcript"][24] == "ERROR: Please enter 'y' or 'n'."
     _, asection = _slug_focus_html(app, "aimerge", "aimerge")
     assert "\n".join(aimerge["transcript"]) in unescape(asection)
     assert (
-        ">Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)</figcaption>"
+        ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
         in asection
     )
     assert f'alt="{aimerge["real_alt"]}"' in asection
 
     gray = Image.open(root / "aimerge-real.webp").convert("L")
-    assert gray.size == (1200, 846)
+    assert gray.size == (1200, 1248)
     assert max(gray.crop((0, 0, gray.width, 32)).getdata()) <= 80
     assert (
         max(gray.crop((0, gray.height - 32, gray.width, gray.height)).getdata()) <= 80
     )
-    for rel_index in (0, 9, 13, 14, 15, 16, 18):
-        top = 28 + rel_index * 42
-        band = gray.crop((48, top, 800, top + 42))
+    for rel_index in (0, 10, 19, 23, 24, 25, 26, 27, 29, 31):
+        top = 48 + rel_index * 36
+        band = gray.crop((48, top, 800, top + 36))
         assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
-    # Seam rows between the stacked Apply prompts hold no ink, and no
-    # rose ERROR ink survives anywhere in the composite.
-    assert max(gray.crop((0, 604, gray.width, 620)).getdata()) <= 80
+    # No splice seam: the ERROR band (absolute 24) carries rose ink
+    # between the two Apply prompt bands (23 and 25).
     rgb = Image.open(root / "aimerge-real.webp").convert("RGB")
-    assert sum(1 for p in rgb.getdata() if p[0] > 200 and p[0] - p[1] > 40) == 0
+    assert sum(1 for p in rgb.getdata() if p[0] > 200 and p[0] - p[1] > 40) > 50
 
 
 def test_round40_copy_motion_cta_contrast_heading_and_dialog_guard(app):
@@ -6978,17 +6974,16 @@ def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved "
-        "(error line omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal "
-        "applied, and resolved prompt; error line omitted, full transcript below"
+        "applied, and resolved prompt; local path shortened"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
         ">Terminal transcript: conflict proposed and resolved "
-        "(error line omitted; full transcript below)</figcaption>" in section
+        "(path shortened)</figcaption>" in section
     )
     assert f'alt="{aimerge["real_alt"]}"' in section
     # Full transcript below still renders verbatim, retry line included.
@@ -6996,7 +6991,7 @@ def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
     with app.test_request_context("/projects"):
         assert app.jinja_env.filters["image_dims"](
             "/static/projects/aimerge-real.webp"
-        ) == (1200, 846)
+        ) == (1200, 1248)
 
 
 def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
@@ -7524,7 +7519,7 @@ def test_round43_highlights_lead_and_cta_heading_scales(app):
         "aicom": "font-serif text-2xl font-bold text-neutral-100",
         "qblog": "font-serif italic text-3xl md:text-4xl font-bold tracking-tight",
         "xcall": "font-serif text-2xl font-bold",
-        "porla": "font-serif text-xl font-bold",
+        "porla": "font-serif text-2xl font-bold",
         "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
     }
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -7655,12 +7650,11 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved "
-        "(error line omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; error line omitted, full transcript below"
+        "and resolved prompt; local path shortened"
     )
 
 
@@ -7703,16 +7697,17 @@ def test_round44_real_figure_zoom_link(app):
             assert "screenshot full size" not in section, slug
             assert "-real.webp" not in section, slug
             continue
-        assert re.search(
+        anchor = re.search(
             rf'<a href="/static/projects/{slug}-real\.webp\?v=[^"]+" '
-            rf'target="_blank" rel="noopener noreferrer" '
-            rf'aria-label="View {re.escape(title)} screenshot full size"'
-            rf'(?: class="[^"]*")?>'
+            rf'aria-label="View {re.escape(title)} screenshot full size" '
+            rf'class="real-zoom block[^"]*">'
             rf"\s*<img",
             section,
-        ), slug
-        assert "</a>" in section and section.index("</a>") < section.index(
-            "<figcaption"
+        )
+        assert anchor is not None, slug
+        assert 'target="_blank"' not in anchor.group(0)
+        assert section.index("</a>", anchor.start()) < section.index(
+            "<figcaption", anchor.start()
         ), slug
 
 
@@ -7732,3 +7727,173 @@ def test_round44_xcall_dead_config_and_filter_others(app):
     _, xsection = _slug_focus_html(app, "xCall", "xcall")
     assert "/static/projects/xcall-real" not in xsection
     assert xsection.count("<figure") == 1
+
+
+def test_round45_illustration_caption_all_slugs(app):
+    caption = (
+        '<figcaption class="text-xs text-gray-600 dark:text-gray-400 mt-2">'
+        "Illustration</figcaption>"
+    )
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        assert section.count(caption) == 1, slug
+
+
+def test_round45_xcall_real_note_and_others_without(app):
+    import app as app_module
+
+    note = "No screenshot: calls need two people."
+    assert app_module.PROJECT_DETAILS["xcall"]["real_note"] == note
+    for slug, detail in app_module.PROJECT_DETAILS.items():
+        if slug != "xcall":
+            assert "real_note" not in detail, slug
+    _, xsection = _slug_focus_html(app, "xCall", "xcall")
+    assert (
+        f'<p class="mt-4 text-sm text-gray-600 dark:text-gray-400">{note}</p>'
+        in xsection
+    )
+    assert "/static/projects/xcall-real" not in xsection
+    assert xsection.count("<figure") == 1
+    for title, slug in KNOWN_SLUGS:
+        if slug == "xcall":
+            continue
+        _, section = _slug_focus_html(app, title, slug)
+        assert note not in section, slug
+
+
+def test_round45_aimerge_full_transcript_image(app):
+    from PIL import Image
+
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["real_caption"] == (
+        "Terminal transcript: conflict proposed and resolved (path shortened)"
+    )
+    assert aimerge["real_alt"] == (
+        "Terminal transcript showing a merge conflict, AI proposal "
+        "applied, and resolved prompt; local path shortened"
+    )
+    transcript = aimerge["transcript"]
+    assert len(transcript) == 32
+    assert transcript[23].startswith("Apply AI suggestion?")
+    assert transcript[24] == "ERROR: Please enter 'y' or 'n'."
+    assert transcript[25].startswith("Apply AI suggestion?")
+    assert transcript[27] == "INFO: Updated example.txt with AI resolutions."
+    assert transcript[29] == "INFO: Conflict processing completed."
+    assert transcript[31].startswith("→")
+
+    with app.test_request_context("/projects"):
+        dims = app.jinja_env.filters["image_dims"]
+        assert dims("/static/projects/aimerge-real.webp") == (1200, 1248)
+        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 699)
+        assert dims("/static/projects/aimerge-real-md.webp") == (928, 965)
+        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 374)
+
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert f">{aimerge['real_caption']}</figcaption>" in section
+    assert f'alt="{aimerge["real_alt"]}"' in section
+    # Verbatim details transcript, ERROR between the two prompts.
+    plain = unescape(section)
+    first_prompt = plain.index("Apply AI suggestion? (y)es / (n)o:\n")
+    error_at = plain.index("ERROR: Please enter 'y' or 'n'.")
+    second_prompt = plain.index("Apply AI suggestion? (y)es / (n)o: y")
+    assert first_prompt < error_at < second_prompt
+
+    rgb = Image.open(
+        Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
+    ).convert("RGB")
+    assert rgb.size == (1200, 1248)
+
+    def band(index):
+        top = 48 + index * 36
+        return rgb.crop((48, top, 800, top + 36))
+
+    # Rose ERROR ink on absolute line 24; completed and ending
+    # prompt lines carry ink on lines 29 and 31.
+    assert (
+        sum(1 for px in band(24).getdata() if px[0] > 200 and px[0] - px[1] > 40) > 50
+    )
+    for index in (0, 24, 29, 31):
+        assert sum(1 for px in band(index).getdata() if max(px) > 120) > 50, index
+
+
+def test_round45_real_lightbox_zoom(app):
+    html, section = _slug_focus_html(app, "aicom", "aicom")
+    assert 'id="real-lightbox"' in html
+    assert 'id="real-lightbox-image"' in html
+    close = re.search(r'<button[^>]*id="real-lightbox-close"[^>]*>', html, re.S)
+    assert close is not None
+    assert 'aria-label="Close image"' in close.group(0)
+    assert "min-h-11" in close.group(0) and "min-w-11" in close.group(0)
+
+    anchor = re.search(
+        r'<a href="/static/projects/aicom-real\.webp\?v=[^"]+"[^>]*>', section
+    )
+    assert anchor is not None
+    assert 'target="_blank"' not in anchor.group(0)
+    assert "real-zoom" in anchor.group(0)
+
+    scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+    zoom_scripts = [block for block in scripts if "real-zoom" in block]
+    assert len(zoom_scripts) == 1
+    zoom = zoom_scripts[0]
+    assert "event.preventDefault();" in zoom
+    assert "lightboxImage.src = link.href;" in zoom
+    assert "lightboxImage.alt = figureImage ? figureImage.alt : '';" in zoom
+    assert "dialog.showModal();" in zoom
+    assert "if (event.target === dialog) dialog.close();" in zoom
+    assert "Escape" not in zoom
+
+    _, xsection = _slug_focus_html(app, "xCall", "xcall")
+    xhtml = render_projects(
+        app,
+        [make_project(title="xCall", image_url="/static/projects/xcall.webp")],
+        focus_project=make_project(
+            title="xCall", image_url="/static/projects/xcall.webp"
+        ),
+        request_path="/projects/xcall",
+    )
+    assert 'id="real-lightbox"' not in xsection
+    assert 'id="real-lightbox"' not in xhtml
+
+    index_html = render_projects(app, _five_real_projects())
+    assert 'id="real-lightbox"' not in index_html
+    assert "real-zoom" not in index_html
+
+
+def test_round45_qblog_cover_hero_copy(app):
+    source = (
+        Path(app.root_path) / "scripts" / "generate_project_covers.py"
+    ).read_text()
+    region = source.split("def cover_qblog", 1)[1].split("def cover_xcall", 1)[0]
+    assert '"Thoughts on design,"' in region
+    assert '"technology & life."' in region
+    assert (
+        '"A collection of essays and observations on the things that matter."' in region
+    )
+    assert "hey! i'm ollayor" not in region
+    assert "i break things" not in region
+    with app.test_request_context("/projects"):
+        dims = app.jinja_env.filters["image_dims"]
+        assert dims("/static/projects/qblog.webp") == (1600, 1000)
+        assert dims("/static/projects/qblog-hero.webp") == (1600, 686)
+        assert dims("/static/projects/qblog-md.webp") == (1024, 640)
+        assert dims("/static/projects/qblog-sm.webp") == (828, 518)
+        assert dims("/static/projects/qblog-xs.webp") == (448, 280)
+    from PIL import Image
+
+    img = Image.open(
+        Path(app.root_path) / "static" / "projects" / "qblog.webp"
+    ).convert("L")
+    # Headline block carries bright ink in the upper content area.
+    band = img.crop((130, 250, 1000, 470))
+    assert sum(1 for value in band.getdata() if value > 150) > 500
+
+
+def test_round45_porla_cta_heading_text_2xl(app):
+    html, _ = _slug_focus_html(app, "porla", "porla")
+    cta = _cta_segment(html)
+    heading = re.search(r'<h2 class="([^"]*)">', cta)
+    assert heading is not None
+    assert heading.group(1) == "font-serif text-2xl font-bold"
