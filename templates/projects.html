@@ -95,10 +95,25 @@
 {% macro sec_highlights(detail) %}
 	{% if detail and detail.highlights %}
 	<h2 class="font-serif text-xl font-bold mt-8 mb-3">Highlights</h2>
-	{% if detail.highlights_style == 'bubbles' %}
+	{% if detail.highlights_style == 'diff' %}
+	<div class="bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 space-y-2 font-mono text-sm max-w-2xl mt-4">
+	{% for _highlight in detail.highlights %}
+	<div class="flex gap-2"><span class="text-emerald-400" aria-hidden="true">+</span><span>{{ _highlight }}</span></div>
+	{% endfor %}
+	</div>
+	{% elif detail.highlights_style == 'hunks' %}
 	<div class="space-y-3 max-w-2xl mt-4">
 	{% for _highlight in detail.highlights %}
-	<div class="max-w-[85%] w-fit rounded-2xl bg-gray-100 dark:bg-white/5 px-4 py-3 text-gray-700 dark:text-gray-300 leading-relaxed {% if loop.index % 2 == 1 %}ml-10{% else %}mr-10{% endif %}">{{ _highlight }}</div>
+	<div class="border border-rose-300/60 dark:border-rose-400/30 border-l-4 rounded-r-lg px-4 py-3 font-mono text-sm bg-rose-50/60 dark:bg-rose-400/5 text-gray-700 dark:text-gray-300">
+	<p class="text-xs text-rose-500 mb-1">@@ proposal @@</p>
+	<p class="leading-relaxed">{{ _highlight }}</p>
+	</div>
+	{% endfor %}
+	</div>
+	{% elif detail.highlights_style == 'bubbles' %}
+	<div class="space-y-3 max-w-2xl mt-4">
+	{% for _highlight in detail.highlights %}
+	<div class="max-w-[85%] w-fit rounded-2xl {% if loop.index % 2 == 1 %}ml-10 bg-sky-100 dark:bg-sky-900/40{% else %}mr-10 bg-gray-100 dark:bg-white/5{% endif %} px-4 py-3 text-gray-700 dark:text-gray-300 leading-relaxed">{{ _highlight }}</div>
 	{% endfor %}
 	</div>
 	{% else %}
@@ -143,6 +158,15 @@
 	<div class="mt-8 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
 	<h2 class="font-serif text-2xl font-bold">Outcome</h2>
 	{% if detail and detail.stats %}
+	{% if detail.stats | length == 1 %}
+	{% set _stat = detail.stats[0] %}
+	{% set _stat_value = _stat.value %}
+	{% if slug == 'qblog' and _stat.value == '{essays}' %}{% set _stat_value = (essay_count | string) if essay_count else '—' %}{% endif %}
+	<div class="text-center mt-4">
+	<p class="font-serif text-4xl font-bold">{{ _stat_value }}</p>
+	<p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ _stat.label }}</p>
+	</div>
+	{% else %}
 	<div class="grid grid-cols-1 min-[480px]:grid-cols-3 gap-4 mt-4">
 	{% for _stat in detail.stats %}
 	<div>
@@ -153,6 +177,7 @@
 	</div>
 	{% endfor %}
 	</div>
+	{% endif %}
 	{% endif %}
 	<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mt-4">{{ outcome_text }}</p>
 	</div>
@@ -298,10 +323,11 @@
 									sizes="(max-width: 767px) 100vw, 896px"
 								/>
 								{% endif %}
+							{% endif %}
 								<img
 									src="{{ cover_src }}"
-									srcset="{{ cover_srcset }}"
-									sizes="{{ cover_sizes }}"
+									{% if cover_srcset %}srcset="{{ cover_srcset }}"{% endif %}
+									{% if cover_srcset %}sizes="{{ cover_sizes }}"{% endif %}
 									alt="{{ cover_alt }}"
 									{% if _card_w %}width="{{ _card_w }}"{% endif %}
 									{% if _card_h %}height="{{ _card_h }}"{% endif %}
@@ -311,19 +337,8 @@
 									class="project-media absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
 									onerror="this.remove()"
 								/>
+							{% if is_local_cover %}
 							</picture>
-							{% else %}
-							<img
-								src="{{ cover_src }}"
-								alt="{{ cover_alt }}"
-								{% if _card_w %}width="{{ _card_w }}"{% endif %}
-								{% if _card_h %}height="{{ _card_h }}"{% endif %}
-								loading="{{ 'eager' if is_eager_image else 'lazy' }}"
-								{% if is_eager_image %}fetchpriority="high"{% endif %}
-								decoding="async"
-								class="project-media absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-								onerror="this.remove()"
-							/>
 							{% endif %}
 						{% endif %}
 						<span

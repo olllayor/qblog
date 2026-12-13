@@ -160,15 +160,13 @@ PROJECT_DETAILS = {
         ),
         "stats": [
             {"value": "2,300+", "label": "downloads on npm"},
-            {"value": "1", "label": "command to commit"},
-            {"value": "0", "label": "copy-paste steps"},
         ],
+        "highlights_style": "diff",
         "accent": "#34d399",
         "figure_class": "mt-8 max-w-2xl",
         "real_caption": "aicom, real terminal run",
         "real_alt": "aicom terminal committing feat(greet): add greet function",
         "cover_alt": "Diagram of a staged diff becoming a conventional commit message",
-        "real_sizes": "(max-width: 767px) 100vw, 672px",
         "order": [
             "problem",
             "process",
@@ -187,11 +185,6 @@ PROJECT_DETAILS = {
             "key is enough to start, but model choice caps message quality."
         ),
         "learnings": "Message quality lives or dies on diff size — huge diffs need scoping before they need a better prompt.",
-        "run": [
-            "$ git add src/auth.ts",
-            "$ aicom",
-            "feat: add JWT authentication to user service",
-        ],
         "evidence": "2,300+ downloads on npm",
     },
     "qblog": {
@@ -211,8 +204,6 @@ PROJECT_DETAILS = {
         "outcome": "You get the essay, not the platform around it.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
-            {"value": "5", "label": "projects documented here"},
-            {"value": "0", "label": "CMS plugins"},
         ],
         "accent": "#f59e0b",
         "figure_class": "mt-8 max-w-2xl sm:translate-x-6",
@@ -222,7 +213,6 @@ PROJECT_DETAILS = {
         "cover_alt": (
             "Browser window showing the ollayor.uz homepage headline and essay list"
         ),
-        "real_sizes": "(max-width: 767px) 100vw, 672px",
         "order": [
             "problem",
             "process",
@@ -268,13 +258,12 @@ PROJECT_DETAILS = {
         ],
         "accent": "#2dd4bf",
         "figure_class": "mt-8 max-w-xl mx-auto",
-        "real_caption": "xCall, real app (test cameras)",
+        "real_caption": "xCall, real app (illustrated test feeds)",
         "real_alt": (
-            "xCall connected call with two test-camera feeds, You and Friend "
+            "xCall connected call with two illustrated test feeds, You and Friend "
             "labels, Next and Stop controls"
         ),
         "cover_alt": "Call screen with two participant tiles and call controls",
-        "real_sizes": "(max-width: 767px) 100vw, 896px",
         "order": [
             "outcome",
             "problem",
@@ -324,7 +313,6 @@ PROJECT_DETAILS = {
         ),
         "real_alt": "Porla bot welcome message in Uzbek with Start button",
         "cover_alt": "Phone showing a Telegram classroom chat with a Start button",
-        "real_sizes": "(max-width: 767px) 100vw, 576px",
         "order": [
             "highlights",
             "real",
@@ -365,12 +353,12 @@ PROJECT_DETAILS = {
             "Review cycles shrink from marker-editing sessions to a single "
             "approval prompt."
         ),
+        "highlights_style": "hunks",
         "accent": "#a78bfa",
         "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
         "real_caption": "Terminal: conflict proposed and resolved",
         "real_alt": "Terminal showing a merge conflict and AI proposal",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
-        "real_sizes": "(max-width: 767px) 100vw, 896px",
         "order": [
             "problem",
             "run",
@@ -608,9 +596,14 @@ def real_image(slug):
             continue
         seen_widths.add(dims[0])
         candidates.append(f"{static_versioned(f'projects/{url_name}')} {dims[0]}w")
-    sizes = (PROJECT_DETAILS.get(slug) or {}).get(
-        "real_sizes", "(max-width: 767px) 100vw, 672px"
-    )
+    figure_class = (PROJECT_DETAILS.get(slug) or {}).get("figure_class", "")
+    if "56rem" in figure_class or "breakout" in figure_class:
+        max_width = "896px"
+    elif "max-w-xl" in figure_class:
+        max_width = "576px"
+    else:
+        max_width = "672px"
+    sizes = f"(max-width: 767px) 100vw, {max_width}"
     return {
         "src": static_versioned(f"projects/{slug}-real.webp"),
         "srcset": ", ".join(candidates),

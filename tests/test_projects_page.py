@@ -674,8 +674,11 @@ def test_hero_variant_guard_missing_local_file(app):
         == "/static/projects/does-not-exist-md.webp"
     )
     assert "does-not-exist.webp?v=" not in hero
-    # cover_srcset omits unparseable candidates; std unparseable -> ''.
-    assert 'srcset=""' in hero
+    # cover_srcset omits unparseable candidates; std unparseable -> ''
+    # and the single img omits srcset/sizes attrs entirely.
+    assert 'srcset=""' not in hero
+    hero_img = re.search(r"<img[^>]*>", hero, re.S)
+    assert hero_img is not None and "srcset=" not in hero_img.group(0)
     assert "does-not-exist-xs.webp?v=" not in hero
     assert "does-not-exist-sm.webp?v=" not in hero
     assert "does-not-exist-md.webp?v=" not in hero
@@ -2241,7 +2244,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         positions = [
             section.index(f">{heading_by_section[s]}</h2>")
             for s in order
-            if s != "real"
+            if s != "real" and not (slug == "aicom" and s == "run")
         ]
         assert positions == sorted(positions), title
         # Real figure sits at the 'real' token position in the order.
@@ -2270,7 +2273,11 @@ def test_project_details_have_problem_process_outcome_run(app):
         assert detail["process"], slug
         assert detail["outcome"], slug
         assert detail["learnings"], slug
-        assert 2 <= len(detail["run"]) <= 3, slug
+        if slug == "aicom":
+            # aicom drops its Run it block; the real terminal figure remains.
+            assert "run" not in detail, slug
+        else:
+            assert 2 <= len(detail["run"]) <= 3, slug
     assert details["porla"]["why"] == (
         "For freelancing students who already live in Telegram every day."
     )
@@ -2414,28 +2421,31 @@ def test_focus_problem_process_run_outcome_sections(app):
         # xcall, Highlights first for porla, Constraints early for qblog.
         # The real figure sits at its 'real' token in each order.
         pre = re.search(r"<pre[^>]*>(.*?)</pre>", section, re.S)
-        assert pre is not None, title
-        assert "font-mono" in pre.group(0)
-        assert "bg-neutral-900" in pre.group(0)
+        if slug == "aicom":
+            assert pre is None, title
+            assert ">Run it</h2>" not in section, title
+        else:
+            assert pre is not None, title
+            assert "font-mono" in pre.group(0)
+            assert "bg-neutral-900" in pre.group(0)
         base_positions = {
             "problem": section.index(">The problem</h2>"),
             "process": section.index(">How it works</h2>"),
             "highlights": section.index(">Highlights</h2>"),
             "real": section.index(f"/static/projects/{slug}-real.webp"),
-            "run": section.index(">Run it</h2>"),
-            "pre": section.index("<pre"),
             "outcome": section.index(">Outcome</h2>"),
             "stack": section.index(">Stack</h2>"),
             "constraints": section.index(">Constraints</h2>"),
             "next": section.index(">What's next</h2>"),
             "learnings": section.index(">Learnings</h2>"),
         }
+        if slug != "aicom":
+            base_positions["run"] = section.index(">Run it</h2>")
+            base_positions["pre"] = section.index("<pre")
         chains = {
             "aicom": [
                 "problem",
                 "process",
-                "run",
-                "pre",
                 "highlights",
                 "real",
                 "outcome",
@@ -2518,11 +2528,6 @@ def test_focus_problem_process_run_outcome_sections(app):
 
 def test_focus_terminal_run_lines_per_slug(app):
     expected = {
-        "aicom": [
-            "$ git add src/auth.ts",
-            "$ aicom",
-            "feat: add JWT authentication to user service",
-        ],
         "qblog": [
             "$ git clone https://github.com/olllayor/qblog",
             "$ uv run python app.py",
@@ -2563,6 +2568,24 @@ def test_focus_terminal_run_lines_per_slug(app):
         assert pre is not None, slug
         for line in lines:
             assert line in pre.group(1), (slug, line)
+    # aicom: no Run it block at all (run field removed).
+    aicom_focus = make_project(
+        title="aicom",
+        description="DB description.",
+        image_url="/static/projects/aicom.webp",
+    )
+    aicom_html = render_projects(
+        app,
+        [aicom_focus],
+        focus_project=aicom_focus,
+        request_path="/projects/aicom",
+    )
+    aicom_section = _focus_section(aicom_html)
+    assert ">Run it</h2>" not in aicom_section
+    assert "<pre" not in aicom_section
+    assert "$ git add src/auth.ts" not in aicom_section
+    # aimerge still has its Run it block.
+    assert ">Run it</h2>" in _slug_focus_html(app, "aimerge", "aimerge")[1]
 
 
 def test_porla_og_description_fits_both_sentences(app):
@@ -2687,7 +2710,9 @@ def test_focus_section_sentences_unique_per_known_slug(app):
         sentences = []
         for line in text.splitlines():
             line = " ".join(line.split())
-            if not line:
+            # Repeated structural markers (diff "+" rows, hunk headers)
+            # are not prose sentences.
+            if not line or line in ("+", "@@ proposal @@"):
                 continue
             sentences.extend(
                 s.strip() for s in re.split(r"(?<=[.!?])\s+", line) if s.strip()
@@ -2720,8 +2745,8 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 750),
-        ("xCall", "xcall", 1248, 724),
-        ("porla", "porla", 672, 982),
+        ("xCall", "xcall", 1370, 667),
+        ("porla", "porla", 672, 1043),
         ("aimerge", "aimerge", 957, 449),
     ]
     import app as app_module
@@ -2745,7 +2770,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         assert f"/static/projects/{slug}-real.webp?v=" in tag, slug
         assert f" {width}w" in tag, slug
         expected_sizes = {
-            "xcall": "(max-width: 767px) 100vw, 896px",
+            "xcall": "(max-width: 767px) 100vw, 576px",
             "aimerge": "(max-width: 767px) 100vw, 896px",
             "porla": "(max-width: 767px) 100vw, 576px",
         }.get(slug, "(max-width: 767px) 100vw, 672px")
@@ -2756,7 +2781,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "xcall": ">xCall, real app (test cameras)</figcaption>",
+            "xcall": ">xCall, real app (illustrated test feeds)</figcaption>",
             "aimerge": ">Terminal: conflict proposed and resolved</figcaption>",
         }
         if slug == "porla":
@@ -2782,9 +2807,13 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
             assert "w-[min(56rem,calc(100vw-3rem))]" not in section, slug
         if slug == "qblog":
             assert "sm:translate-x-6" in section, slug
-        assert ">Run it</h2>" in section, slug
-        assert ">Run it</h3>" not in section, slug
-        assert section.index(">Run it</h2>") < section.index("<pre"), slug
+        if slug == "aicom":
+            assert ">Run it</h2>" not in section, slug
+            assert "<pre" not in section, slug
+        else:
+            assert ">Run it</h2>" in section, slug
+            assert ">Run it</h3>" not in section, slug
+            assert section.index(">Run it</h2>") < section.index("<pre"), slug
         for suffix in ("-real.webp", "-real-sm.webp"):
             real_file = Path(app.root_path) / "static" / "projects" / f"{slug}{suffix}"
             assert real_file.is_file(), (slug, suffix)
@@ -2870,7 +2899,8 @@ def test_project_details_stats_and_constraints_shape():
             # Only real-number slugs keep stat tiles.
             assert slug in {"aicom", "qblog"}, slug
             stats = detail["stats"]
-            assert len(stats) == 3, slug
+            # Only real numbers remain: one tile per stats slug.
+            assert len(stats) == 1, slug
             for stat in stats:
                 assert set(stat) == {"value", "label"}, slug
                 assert stat["value"], slug
@@ -2895,7 +2925,12 @@ def test_project_details_stats_and_constraints_shape():
     }
     assert "stats" not in details["xcall"]
     assert details["xcall"]["outcome"] == "Share the link, skip the setup, talk."
-    assert details["qblog"]["stats"][2] == {"value": "0", "label": "CMS plugins"}
+    assert details["qblog"]["stats"] == [
+        {"value": "{essays}", "label": "essays published"}
+    ]
+    assert details["aicom"]["stats"] == [
+        {"value": "2,300+", "label": "downloads on npm"}
+    ]
     assert "stats" not in details["porla"]
     assert details["porla"]["outcome"] == (
         "Mentors check scores in the same thread — no exports, no screenshots."
@@ -2911,16 +2946,8 @@ def test_project_details_stats_and_constraints_shape():
 
 def test_focus_stats_tiles_constraints_and_section_order(app):
     expected_stats = {
-        "aicom": [
-            "2,300+",
-            "1",
-            "0",
-        ],
-        "qblog": [
-            "13",
-            "5",
-            "0",
-        ],
+        "aicom": ["2,300+"],
+        "qblog": ["13"],
     }
     import app as app_module
 
@@ -2932,20 +2959,17 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
             "bg-gray-50 dark:bg-white/5 p-6" in section
         ), slug
         values = re.findall(
-            r'<p class="font-serif text-2xl min-\[480px\]:text-3xl font-bold">([^<]+)</p>',
+            r'<p class="font-serif text-4xl font-bold">([^<]+)</p>',
             section,
         )
         if "stats" in app_module.PROJECT_DETAILS[slug]:
-            # Only slugs with real stats get tile assertions.
-            assert "grid-cols-1 min-[480px]:grid-cols-3 gap-4" in section, slug
+            # Single real-numbers tile: centered text-4xl, no 3-col grid.
+            assert "grid-cols-1 min-[480px]:grid-cols-3 gap-4" not in section, slug
+            assert "grid-cols-3" not in section, slug
+            assert 'class="text-center mt-4"' in section, slug
             assert values == expected_stats[slug], (slug, values)
-            labels = re.findall(
-                r'<p class="text-xs text-gray-600[^"]*">([^<]+)</p>', section
-            )
-            expected_labels = [
-                s["label"] for s in app_module.PROJECT_DETAILS[slug]["stats"]
-            ]
-            assert labels == expected_labels, slug
+            for stat in app_module.PROJECT_DETAILS[slug]["stats"]:
+                assert f">{stat['label']}</p>" in section, slug
         else:
             assert slug in {"xcall", "porla", "aimerge"}, slug
             assert "grid-cols-1 min-[480px]:grid-cols-3 gap-4" not in section, slug
@@ -2962,19 +2986,19 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
             "problem": section.index(">The problem</h2>"),
             "highlights": section.index(">Highlights</h2>"),
             "real": section.index(f"/static/projects/{slug}-real.webp"),
-            "run": section.index(">Run it</h2>"),
             "outcome": section.index(">Outcome</h2>"),
             "stack": section.index(">Stack</h2>"),
             "constraints": section.index(">Constraints</h2>"),
             "next": section.index(">What's next</h2>"),
             "learnings": section.index(">Learnings</h2>"),
         }
+        if slug != "aicom":
+            positions["run"] = section.index(">Run it</h2>")
         chains = {
             "aicom": [
                 "cover",
                 "links",
                 "problem",
-                "run",
                 "highlights",
                 "real",
                 "outcome",
@@ -3045,7 +3069,7 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
     # qblog stat value falls back to an em dash without a live count.
     _, fallback = _slug_focus_html(app, "qblog", "qblog", essay_count=None)
     values = re.findall(
-        r'<p class="font-serif text-2xl min-\[480px\]:text-3xl font-bold">([^<]+)</p>',
+        r'<p class="font-serif text-4xl font-bold">([^<]+)</p>',
         fallback,
     )
     assert values[0] == "—", values
@@ -3245,7 +3269,7 @@ def test_real_image_filter_dedupes_porla_and_xcall_dims(app):
         real_image = app.jinja_env.filters["real_image"]
         # porla std and sm are both 672w: single srcset candidate.
         porla = real_image("porla")
-        assert porla["width"] == 672 and porla["height"] == 982
+        assert porla["width"] == 672 and porla["height"] == 1043
         assert porla["src"].startswith("/static/projects/porla-real.webp?v=")
         assert len([c for c in porla["srcset"].split(", ") if c]) == 1
         assert porla["srcset"].endswith(" 672w")
@@ -3254,11 +3278,11 @@ def test_real_image_filter_dedupes_porla_and_xcall_dims(app):
         assert porla_sm.is_file()
         # xcall connected capture cropped to tiles+controls (below header).
         xcall = real_image("xcall")
-        assert xcall["width"] == 1248
-        assert xcall["height"] == 724
+        assert xcall["width"] == 1370
+        assert xcall["height"] == 667
         assert " 672w, " in xcall["srcset"]
-        assert xcall["srcset"].endswith(" 1248w")
-        assert xcall["sizes"] == "(max-width: 767px) 100vw, 896px"
+        assert xcall["srcset"].endswith(" 1370w")
+        assert xcall["sizes"] == "(max-width: 767px) 100vw, 576px"
         assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 896px"
         assert real_image("aicom")["sizes"] == "(max-width: 767px) 100vw, 672px"
         assert real_image("qblog")["sizes"] == "(max-width: 767px) 100vw, 672px"
@@ -3283,7 +3307,7 @@ def test_accent_and_real_alt_per_slug():
         "aicom": "aicom terminal committing feat(greet): add greet function",
         "qblog": "ollayor.uz blog index with numbered essay list",
         "xcall": (
-            "xCall connected call with two test-camera feeds, You and Friend "
+            "xCall connected call with two illustrated test feeds, You and Friend "
             "labels, Next and Stop controls"
         ),
         "porla": "Porla bot welcome message in Uzbek with Start button",
@@ -3461,12 +3485,13 @@ def test_figure_class_per_slug_and_run_it_order_variant(app):
         # The real figure is the one carrying the figure_class value.
         assert f'class="{expected[slug]}"' in section, slug
         assert figure is not None or expected[slug] in section, slug
-        run_at = section.index(">Run it</h2>")
         highlights_at = section.index(">Highlights</h2>")
-        if slug in ("aicom", "aimerge"):
-            assert run_at < highlights_at, slug
+        if slug == "aicom":
+            assert ">Run it</h2>" not in section, slug
+        elif slug == "aimerge":
+            assert section.index(">Run it</h2>") < highlights_at, slug
         else:
-            assert highlights_at < run_at, slug
+            assert highlights_at < section.index(">Run it</h2>"), slug
 
 
 def test_no_dimension_fallback_literals_in_template(app):
@@ -3520,7 +3545,6 @@ def test_focus_section_heading_order_per_slug(app):
         "aicom": [
             "The problem",
             "How it works",
-            "Run it",
             "Highlights",
             "Outcome",
             "Stack",
@@ -3662,10 +3686,16 @@ def test_focus_section_heading_order_per_slug(app):
         headings = headings_of(section)
         assert headings == expected[slug], (slug, headings)
         order = app_module.PROJECT_DETAILS[slug]["order"]
-        assert headings == [heading_by_section[s] for s in order if s != "real"], slug
+        assert headings == [
+            heading_by_section[s]
+            for s in order
+            if s != "real" and not (slug == "aicom" and s == "run")
+        ], slug
         # Real figure position follows its token between heading markers.
         token_positions = []
         for token in order:
+            if slug == "aicom" and token == "run":
+                continue
             if token == "real":
                 token_positions.append(
                     section.index(f"/static/projects/{slug}-real.webp")
@@ -3676,7 +3706,12 @@ def test_focus_section_heading_order_per_slug(app):
                 )
         assert token_positions == sorted(token_positions), slug
         # Headline variety: highlights/run/next are text-xl, others text-2xl.
-        for small in ("Highlights", "Run it", "What's next"):
+        small_headings = (
+            ("Highlights", "What's next")
+            if slug == "aicom"
+            else ("Highlights", "Run it", "What's next")
+        )
+        for small in small_headings:
             assert (
                 f'<h2 class="font-serif text-xl font-bold mt-8 mb-3">{small}</h2>'
                 in section
@@ -3745,23 +3780,28 @@ def test_cover_alt_card_focus_and_dialog(app):
     assert 'alt="NoDetail Tool project cover"' in article
 
 
-def test_real_sizes_from_project_details_per_slug(app):
+def test_real_sizes_derived_from_figure_class_per_slug(app):
     import app as app_module
 
+    # Derived from figure_class: 56rem breakout -> 896px, max-w-xl -> 576px,
+    # otherwise 672px. No per-slug real_sizes fields remain.
     expected = {
         "aicom": "(max-width: 767px) 100vw, 672px",
         "qblog": "(max-width: 767px) 100vw, 672px",
-        "xcall": "(max-width: 767px) 100vw, 896px",
+        "xcall": "(max-width: 767px) 100vw, 576px",
         "porla": "(max-width: 767px) 100vw, 576px",
         "aimerge": "(max-width: 767px) 100vw, 896px",
     }
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
         for slug, sizes in expected.items():
-            assert app_module.PROJECT_DETAILS[slug]["real_sizes"] == sizes, slug
+            assert "real_sizes" not in app_module.PROJECT_DETAILS[slug], slug
             assert real_image(slug)["sizes"] == sizes, slug
     source = (Path(app.root_path) / "app.py").read_text()
+    assert '"real_sizes"' not in source
     assert 'if slug in ("xcall", "aimerge")' not in source
+    assert '"56rem" in figure_class' in source
+    assert '"max-w-xl" in figure_class' in source
 
 
 def test_section_treatment_constraints_spacing_and_learnings_wrapper(app):
@@ -3844,6 +3884,8 @@ def test_structural_variants_bubbles_steps_quote(app):
     import app as app_module
 
     assert app_module.PROJECT_DETAILS["porla"]["highlights_style"] == "bubbles"
+    assert app_module.PROJECT_DETAILS["aicom"]["highlights_style"] == "diff"
+    assert app_module.PROJECT_DETAILS["aimerge"]["highlights_style"] == "hunks"
     assert app_module.PROJECT_DETAILS["xcall"]["process_steps"] == [
         "Open xcall.ollayor.uz in your browser",
         "Allow camera and microphone",
@@ -3851,18 +3893,17 @@ def test_structural_variants_bubbles_steps_quote(app):
     ]
     assert app_module.PROJECT_DETAILS["qblog"]["learnings_style"] == "quote"
 
-    # porla: highlights render as chat bubbles, not a list.
+    # porla: highlights render as chat bubbles, not a list. Outgoing
+    # (ml-10) bubbles are sky; incoming (mr-10) stays gray.
     _, porla = _slug_focus_html(app, "porla", "porla")
-    bubble = "rounded-2xl bg-gray-100 dark:bg-white/5 px-4 py-3"
-    assert porla.count(bubble) == 3
-    assert "max-w-[85%]" in porla
-    assert "ml-10" in porla and "mr-10" in porla
     assert "list-disc" not in porla
-    # Alternation: odd bubble left-offset, even right-offset.
-    bubble_positions = [m.start() for m in re.finditer(re.escape(bubble), porla)]
-    assert "ml-10" in porla[bubble_positions[0] : bubble_positions[1]]
-    assert "mr-10" in porla[bubble_positions[1] : bubble_positions[2]]
-    assert "ml-10" in porla[bubble_positions[2] :]
+    bubbles = re.findall(r'<div class="(max-w-\[85%\][^"]*)">([^<]+)</div>', porla)
+    assert len(bubbles) == 3, bubbles
+    assert "ml-10" in bubbles[0][0] and "bg-sky-100 dark:bg-sky-900/40" in bubbles[0][0]
+    assert "mr-10" in bubbles[1][0] and "bg-gray-100 dark:bg-white/5" in bubbles[1][0]
+    assert "bg-sky-100" not in bubbles[1][0]
+    assert "ml-10" in bubbles[2][0] and "bg-sky-100 dark:bg-sky-900/40" in bubbles[2][0]
+    assert porla.count("bg-sky-100 dark:bg-sky-900/40") == 2
 
     # xcall: numbered step rows replace the process paragraph.
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
@@ -3880,17 +3921,73 @@ def test_structural_variants_bubbles_steps_quote(app):
     assert "before:content-" in qblog
     assert "before:text-5xl" in qblog
 
-    # Defaults unchanged for the other slugs.
-    for title, slug in (("aicom", "aicom"), ("aimerge", "aimerge")):
-        _, section = _slug_focus_html(app, title, slug)
-        assert bubble not in section, slug
-        assert "list-disc" in section, slug
-        assert (
-            'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"' in section
-        ), slug
-        assert "before:content-" not in section, slug
+    # aicom: diff-style highlights (dark terminal, emerald + markers).
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert "aicom reads the staged diff, sends it to a model" in unescape(aicom)
+    assert "list-disc" not in aicom
+    assert (
+        "bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 "
+        "space-y-2 font-mono text-sm" in aicom
+    )
+    assert aicom.count('class="text-emerald-400" aria-hidden="true">+</span>') == 3
+    assert 'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"' in aicom
+    assert "before:content-" not in aicom
+
+    # aimerge: hunk blocks with @@ proposal @@ headers.
+    _, aimerge_section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert "list-disc" not in aimerge_section
+    assert aimerge_section.count("@@ proposal @@") == 3
+    assert aimerge_section.count("text-xs text-rose-500") == 3
+    assert (
+        aimerge_section.count(
+            "border border-rose-300/60 dark:border-rose-400/30 border-l-4 "
+            "rounded-r-lg px-4 py-3 font-mono text-sm bg-rose-50/60 "
+            "dark:bg-rose-400/5"
+        )
+        == 3
+    )
+    assert 'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"' in (
+        aimerge_section
+    )
+    assert "before:content-" not in aimerge_section
+
+    # xcall/qblog keep the default list.
+    for title, slug in (("xCall", "xcall"), ("qblog", "qblog")):
+        _, section = _slug_focus_html(app, title, slug)
+        assert "list-disc" in section, slug
+
+
+def test_highlight_variants_per_slug_markers(app):
+    # aicom diff: dark terminal container, emerald + per row.
+    _, aicom = _slug_focus_html(app, "aicom", "aicom")
+    diff_at = aicom.index(
+        "bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 "
+        "space-y-2 font-mono text-sm"
+    )
+    highlights_at = aicom.index(">Highlights</h2>")
+    assert highlights_at < diff_at
+    rows = aicom[diff_at:].split("Outcome</h2>", 1)[0]
+    assert rows.count("text-emerald-400") == 3
+    assert rows.count(">+</span>") == 3
+    assert "Conventional-commit format every time" in rows
+
+    # aimerge hunks: @@ headers inside rose bordered blocks.
+    _, aimerge_section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert aimerge_section.count("@@ proposal @@") == 3
+    assert aimerge_section.count("border-l-4 rounded-r-lg") == 3
+    assert "bg-rose-50/60 dark:bg-rose-400/5" in aimerge_section
+
+    # porla bubbles: sky only on the ml-10 (outgoing) bubbles.
+    _, porla = _slug_focus_html(app, "porla", "porla")
+    sky_bubbles = re.findall(r'class="[^"]*ml-10 bg-sky-100[^"]*"', porla)
+    assert len(sky_bubbles) == 2, sky_bubbles
+
+    # xcall/qblog: default list, no diff/hunk markers in highlights area.
+    for title, slug in (("xCall", "xcall"), ("qblog", "qblog")):
+        _, section = _slug_focus_html(app, title, slug)
+        hl = section.split(">Highlights</h2>", 1)[1]
+        assert "list-disc" in hl, slug
+        assert "@@ proposal @@" not in hl, slug
 
 
 def test_card_picture_dedupe_and_og_single_loop(app):
@@ -3925,6 +4022,35 @@ def test_card_picture_dedupe_and_og_single_loop(app):
     assert ext.count("<img") == 1
     assert 'src="https://example.com/a.png"' in ext
 
+    # Card macro source has exactly one <img tag total (shared vars).
+    macro_src = source.split("{% macro project_card", 1)[1].split("{% endmacro %}", 1)[
+        0
+    ]
+    assert macro_src.count("<img") == 1, macro_src.count("<img")
+
+    # Local standard (non-wide) cover: picture, no source, one img.
+    std_html = render_projects(
+        app,
+        [
+            make_project(
+                title="StdHero",
+                image_url="/static/projects/aicom.webp",
+                is_featured=True,
+            ),
+            make_project(
+                title="StdCard",
+                image_url="/static/projects/porla.webp",
+                date_added=datetime(2026, 3, 1),
+            ),
+        ],
+    )
+    std_card = next(a for a in ARTICLE_RE.findall(std_html) if "StdCard" in a)
+    assert "<picture>" in std_card
+    assert "<source" not in std_card
+    assert std_card.count("<img") == 1
+    std_img = re.search(r"<img[^>]*>", std_card, re.S)
+    assert std_img is not None and "srcset=" in std_img.group(0)
+
 
 def test_real_captions_per_slug(app):
     import app as app_module
@@ -3932,7 +4058,7 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "xcall": "xCall, real app (test cameras)",
+        "xcall": "xCall, real app (illustrated test feeds)",
         "aimerge": "Terminal: conflict proposed and resolved",
     }
     for slug, caption in expected.items():
