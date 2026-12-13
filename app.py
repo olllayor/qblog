@@ -163,7 +163,7 @@ PROJECT_DETAILS = {
         ],
         "diff_lines": [
             "- wip: stuff",
-            "+ feat: conventional format, every time",
+            "+ fix(api): guard empty diff before prompting",
             "+ free model, zero config beyond the key",
         ],
         "real_width": COVER_DISPLAY_PX,
@@ -173,6 +173,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "Ship the message, keep the flow.",
         "cta": "Ship your next commit without the stall.",
+        "cta_style": "terminal",
         "cta_body": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "cta_button": {
             "label": "Discuss a tool build",
@@ -224,6 +225,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "New essays land here first.",
         "cta": "Essays first, platform second.",
+        "cta_style": "quote",
         "cta_body": "I build publishing sites where the essay is the whole page.",
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
@@ -281,6 +283,7 @@ PROJECT_DETAILS = {
         "breakout": True,
         "closing": "Your next stranger is one click away.",
         "cta": "Strangers, one tab apart.",
+        "cta_style": "band",
         "cta_body": "Open a tab, press Start — talk to a stranger.",
         "cta_button": {
             "label": "Try the live demo",
@@ -347,6 +350,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
+        "cta_style": "bubble",
         "cta_body": "I build bot-powered courses for teachers who live on Telegram.",
         "cta_button": {
             "label": "Open the bot",
@@ -415,6 +419,7 @@ PROJECT_DETAILS = {
         "breakout": True,
         "closing": "Conflicts proposed, not fought.",
         "cta": "Let the tool propose, you dispose.",
+        "cta_style": "plain",
         "cta_body": "Ship branches without stopping to fight markers.",
         "cta_button": {
             "label": "Star on GitHub",

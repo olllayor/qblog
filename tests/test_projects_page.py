@@ -2174,7 +2174,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "+ feat: conventional format, every time",
+            "+ fix(api): guard empty diff before prompting",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
@@ -3593,7 +3593,8 @@ def test_no_dimension_fallback_literals_in_template(app):
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     assert "or 800" not in source
     assert "or 500" not in source
-    # Dialog img carries no static dims; JS sets them from JSON per project.
+    # Dialog img dims are derived via _dlg_dims (round39), never literals;
+    # JS sets them from JSON per project.
     assert 'width="1024"' not in source
     assert 'height="640"' not in source
     # Conditional dims elsewhere: card/focus imgs only emit width/height
@@ -4133,7 +4134,7 @@ def test_highlight_variants_per_slug_markers(app):
     assert rows.count("text-rose-400") == 1
     for line in (
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ):
         assert line in rows, line
@@ -4306,7 +4307,7 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
     detail = app_module.PROJECT_DETAILS["aicom"]
     assert detail["diff_lines"] == [
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ]
     assert "run" not in detail["order"]
@@ -4866,7 +4867,7 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["diff_lines"] == [
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
@@ -5142,7 +5143,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["diff_lines"] == [
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ]
     assert details["aimerge"]["run"] == [
@@ -5344,7 +5345,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
     )
     assert aicom["diff_lines"] == [
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ]
     a_others = norm(
@@ -5405,7 +5406,8 @@ def test_round29_dialog_image_dims_json_and_js(app):
     assert _entry(html, "dimnone")["image_width"] == 0
     assert _entry(html, "dimnone")["image_height"] == 0
     # JS sets dims from the JSON values before assigning src; the markup
-    # dialog img carries no static dims (round38).
+    # dialog img now carries the first project's derived -md dims
+    # (round39), which JS still overwrites per project.
     assert "dialogImage.width = data.image_width;" in html
     assert "dialogImage.height = data.image_height;" in html
     assert html.index("dialogImage.width = data.image_width;") < html.index(
@@ -5415,8 +5417,8 @@ def test_round29_dialog_image_dims_json_and_js(app):
     assert "dialogImage.removeAttribute('height');" in html
     dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
     assert dialog_img is not None
-    assert "width=" not in dialog_img.group(0)
-    assert "height=" not in dialog_img.group(0)
+    assert 'width="1024"' in dialog_img.group(0)
+    assert 'height="640"' in dialog_img.group(0)
 
 
 def test_round29_constraints_ruled_break_comment(app):
@@ -5440,7 +5442,7 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["diff_lines"] == [
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ]
     combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
@@ -5663,7 +5665,7 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     # diff_lines[2], appears exactly once (no duplicate row).
     assert aicom["diff_lines"] == [
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ]
     assert (
@@ -5808,15 +5810,15 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
     top_px = img.getpixel((200, 100))
     mid_px = img.getpixel((200, 300))
     bot_px = img.getpixel((200, 500))
-    assert top_px[0] > top_px[1] + 20 and top_px[0] > top_px[2] + 20, top_px
-    assert mid_px[1] > mid_px[0] + 20 and mid_px[1] > mid_px[2] + 20, mid_px
-    assert bot_px[2] > bot_px[0] + 20 and bot_px[2] > bot_px[1] + 20, bot_px
+    assert top_px[0] > top_px[1] + 10 and top_px[0] > top_px[2] + 10, top_px
+    assert mid_px[1] > mid_px[0] + 10 and mid_px[1] > mid_px[2] + 10, mid_px
+    assert bot_px[2] > bot_px[0] + 10 and bot_px[2] > bot_px[1] + 10, bot_px
     # Right bars: red, magenta, green, cyan left to right.
     bar_px = [img.getpixel((x, 150)) for x in (750, 820, 900, 1000)]
-    assert bar_px[0][0] > bar_px[0][1] + 20, bar_px[0]
+    assert bar_px[0][0] > bar_px[0][1] + 10, bar_px[0]
     assert bar_px[1][0] > 60 and bar_px[1][2] > 60, bar_px[1]
-    assert bar_px[2][1] > bar_px[2][0] + 20, bar_px[2]
-    assert bar_px[3][1] > 100 and bar_px[3][2] > 100, bar_px[3]
+    assert bar_px[2][1] > bar_px[2][0] + 10, bar_px[2]
+    assert bar_px[3][1] > 70 and bar_px[3][2] > 70, bar_px[3]
     sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
     sats = [
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
@@ -5951,8 +5953,9 @@ def test_round32_dialog_static_src_first_project_md(app):
     tag = dialog_img.group(0)
     assert 'src="/static/projects/porla-md.webp?v=' in tag
     assert 'loading="lazy"' in tag
-    assert "width=" not in tag
-    assert "height=" not in tag
+    # Round39: static dims derived from the first project's -md file.
+    assert 'width="1024"' in tag
+    assert 'height="640"' in tag
     # Static dialog alt is always the generic literal; JS overwrites it
     # per project (see test_round33_dialog_static_alt_*).
     assert 'alt="Project cover"' in tag
@@ -6221,14 +6224,14 @@ def test_round34_xcall_recaptured_patterns_no_digits(app):
     top_px = img.getpixel((200, 100))
     mid_px = img.getpixel((200, 300))
     bot_px = img.getpixel((200, 500))
-    assert top_px[0] > top_px[1] + 20 and top_px[0] > top_px[2] + 20, top_px
-    assert mid_px[1] > mid_px[0] + 20 and mid_px[1] > mid_px[2] + 20, mid_px
-    assert bot_px[2] > bot_px[0] + 20 and bot_px[2] > bot_px[1] + 20, bot_px
+    assert top_px[0] > top_px[1] + 10 and top_px[0] > top_px[2] + 10, top_px
+    assert mid_px[1] > mid_px[0] + 10 and mid_px[1] > mid_px[2] + 10, mid_px
+    assert bot_px[2] > bot_px[0] + 10 and bot_px[2] > bot_px[1] + 10, bot_px
     bar_px = [img.getpixel((x, 150)) for x in (750, 820, 900, 1000)]
-    assert bar_px[0][0] > bar_px[0][1] + 20, bar_px[0]
+    assert bar_px[0][0] > bar_px[0][1] + 10, bar_px[0]
     assert bar_px[1][0] > 60 and bar_px[1][2] > 60, bar_px[1]
-    assert bar_px[2][1] > bar_px[2][0] + 20, bar_px[2]
-    assert bar_px[3][1] > 100 and bar_px[3][2] > 100, bar_px[3]
+    assert bar_px[2][1] > bar_px[2][0] + 10, bar_px[2]
+    assert bar_px[3][1] > 70 and bar_px[3][2] > 70, bar_px[3]
 
 
 def test_round35_cta_headings_bodies_and_closings_per_slug(app):
@@ -6374,7 +6377,7 @@ def test_round36_aicom_diff_line1_wip_disjoint():
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["diff_lines"] == [
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
@@ -6522,8 +6525,8 @@ def test_round37_xcall_harder_grade_muted_distinct(app):
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
-    # Harder grade (saturation x0.55, brightness x0.9 on the previously
-    # graded file): mean saturation drops well below the prior 0.79,
+    # Round39 harder grade (saturation x0.6, brightness x0.92 relative
+    # on the round37 graded file): mean saturation drops further,
     # while dominant-channel gaps stay clearly distinct but muted.
     sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
     sats = [
@@ -6538,7 +6541,7 @@ def test_round37_xcall_harder_grade_muted_distinct(app):
     ):
         px = img.getpixel(coord)
         others = [px[i] for i in range(3) if i != dominant]
-        assert 25 < px[dominant] - max(others) < 85, (coord, px)
+        assert 10 < px[dominant] - max(others) < 40, (coord, px)
 
 
 def test_round37_aimerge_core_crop_first_last_lines(app):
@@ -6746,7 +6749,7 @@ def test_round38_aicom_diff_lines_final_list_and_disjoint():
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["diff_lines"] == [
         "- wip: stuff",
-        "+ feat: conventional format, every time",
+        "+ fix(api): guard empty diff before prompting",
         "+ free model, zero config beyond the key",
     ]
     assert len(set(aicom["diff_lines"])) == 3
@@ -6829,8 +6832,10 @@ def test_round38_width_single_display_w_and_dialog_dims(app):
     html = render_projects(app, [local])
     dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
     assert dialog_img is not None
-    assert "width=" not in dialog_img.group(0)
-    assert "height=" not in dialog_img.group(0)
+    # Round39 supersedes the round38 no-static-dims rule: the markup img
+    # carries the first project's derived -md dims.
+    assert 'width="1024"' in dialog_img.group(0)
+    assert 'height="640"' in dialog_img.group(0)
     entry = _entry(html, "round38local")
     assert entry["image_width"] == 1024
     assert entry["image_height"] == 640
@@ -6891,3 +6896,275 @@ def test_round38_real_image_candidates_and_pixels(app):
     band_top = 28 + 19 * 42
     band = gray.crop((48, band_top, 800, band_top + 42))
     assert sum(1 for value in band.getdata() if value > 150) > 50
+
+
+def _cta_segment(html):
+    return html.split('class="reveal mt-20 border-t', 1)[1].split("</section>", 1)[0]
+
+
+def test_round39_xcall_grade_more_muted_distinct_at_448(app):
+    import statistics
+
+    from PIL import Image
+
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    # Caption/alt unchanged by the harder grade.
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two test-pattern feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
+    assert f'alt="{xcall["real_alt"]}"' in section
+
+    root = Path(app.root_path) / "static" / "projects"
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
+        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 512)
+        assert image_dims("/static/projects/xcall-real-xs.webp") == (360, 206)
+        real = app.jinja_env.filters["real_image"]("xcall")
+        assert (real["width"], real["height"]) == (1242, 710)
+        assert real["sizes"] == "(max-width: 767px) 100vw, 448px"
+        for candidate in (" 360w,", " 672w,", " 896w,"):
+            assert candidate in real["srcset"]
+        assert real["srcset"].endswith(" 1242w")
+
+    img = Image.open(root / "xcall-real.webp").convert("RGB")
+    assert img.size == (1242, 710)
+    # Saturation x0.6 / brightness x0.92 relative to the round37 file:
+    # mean saturation drops from the measured 0.459 to about 0.35,
+    # while left bands and right bars keep a dominant channel.
+    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sats = [
+        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
+        for r, g, b in sampled
+    ]
+    assert statistics.mean(sats) < 0.45
+    for coord, dominant in (
+        ((200, 100), 0),
+        ((200, 300), 1),
+        ((200, 500), 2),
+    ):
+        px = img.getpixel(coord)
+        others = [px[i] for i in range(3) if i != dominant]
+        assert 10 < px[dominant] - max(others) < 40, (coord, px)
+    bar_red = img.getpixel((750, 150))
+    bar_green = img.getpixel((900, 150))
+    bar_cyan = img.getpixel((1000, 150))
+    assert bar_red[0] > bar_red[1] + 10, bar_red
+    assert bar_green[1] > bar_green[0] + 10, bar_green
+    assert bar_cyan[1] > bar_cyan[0] + 10 and bar_cyan[2] > bar_cyan[0] + 10, bar_cyan
+    left = img.crop((60, 80, 560, 560))
+    right = img.crop((680, 80, 1180, 560))
+    for tile in (left, right):
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
+    assert (
+        abs(
+            statistics.mean(list(left.convert("L").getdata())) / 255
+            - statistics.mean(list(right.convert("L").getdata())) / 255
+        )
+        > 0.05
+    )
+
+    # Readback at the 448px display width: bands vs bars stay distinct
+    # and muted (visual legibility of You/Friend + Next/Stop is checked
+    # against the rendered file, not asserted from pixels here).
+    disp = img.resize((448, round(img.height * 448 / img.width)), Image.LANCZOS)
+    assert disp.size == (448, 256)
+    disp_sats = [
+        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
+        for r, g, b in disp.getdata()
+    ]
+    assert statistics.mean(disp_sats[::13]) < 0.45
+    scale = 448 / img.width
+    for coord, dominant in (
+        ((round(200 * scale), round(100 * scale)), 0),
+        ((round(200 * scale), round(300 * scale)), 1),
+        ((round(200 * scale), round(500 * scale)), 2),
+    ):
+        px = disp.getpixel(coord)
+        assert px[dominant] == max(px), (coord, px)
+
+
+def test_round39_aicom_diff_line2_fix_api_disjoint(app):
+    import app as app_module
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    new_line = "+ fix(api): guard empty diff before prompting"
+    assert aicom["diff_lines"] == [
+        "- wip: stuff",
+        new_line,
+        "+ free model, zero config beyond the key",
+    ]
+    assert len(set(aicom["diff_lines"])) == 3
+    assert "+ feat: conventional format, every time" not in aicom["diff_lines"]
+
+    # Disjoint vs process/outcome/why/constraints in both directions.
+    sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
+    stripped = _norm(new_line[1:].strip())
+    combined = _norm(" ".join(sources))
+    assert stripped not in combined
+    assert combined not in stripped
+    for source in sources:
+        assert stripped not in _norm(source), source
+        assert _norm(source) not in stripped, source
+        for sentence in re.split(r"(?<=[.!?])\s+", source):
+            if sentence.strip():
+                assert stripped not in _norm(sentence), sentence
+                assert _norm(sentence) not in stripped, sentence
+
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    assert section.count(new_line) == 1
+    assert "+ feat: conventional format, every time" not in section
+
+
+def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
+    import app as app_module
+
+    expected_styles = {
+        "aicom": "terminal",
+        "qblog": "quote",
+        "xcall": "band",
+        "porla": "bubble",
+        "aimerge": "plain",
+    }
+    for slug, style in expected_styles.items():
+        assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
+    # qblog outcome copy is untouched by this round.
+    assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
+        "The blog looks the same on a phone in Tashkent as on a desktop "
+        "— no app, no account."
+    )
+
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    button_class = (
+        "rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5"
+    )
+
+    # aicom terminal: dark wrapper, light heading, muted body.
+    aicom_html, _ = _slug_focus_html(app, titles["aicom"], "aicom")
+    cta = _cta_segment(aicom_html)
+    assert 'class="bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left"' in cta
+    heading = re.search(r"<h2 class=\"([^\"]*)\"", cta)
+    assert heading is not None and "text-neutral-100" in heading.group(1)
+    assert "text-neutral-400" in cta
+    assert button_class in cta
+
+    # qblog quote: centered, serif italic heading, centered narrow body.
+    qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
+    cta = _cta_segment(qblog_html)
+    assert '<div class="text-center">' in cta
+    assert 'class="font-serif italic text-3xl"' in cta
+    assert "max-w-md mx-auto" in cta
+    assert button_class in cta
+
+    # xcall band: accent border-top + color-mix wash like its outcome band
+    # pattern (xcall outcome itself is a quote, so the wash is CTA-only).
+    xcall_html, _ = _slug_focus_html(app, titles["xcall"], "xcall")
+    cta = _cta_segment(xcall_html)
+    assert 'class="p-6 rounded-2xl"' in cta
+    assert "border-top: 3px solid #2dd4bf" in cta
+    assert "color-mix(in srgb, #2dd4bf 8%, transparent)" in cta
+    assert button_class in cta
+
+    # porla bubble: sky container, left aligned, capped width.
+    porla_html, _ = _slug_focus_html(app, titles["porla"], "porla")
+    cta = _cta_segment(porla_html)
+    assert (
+        'class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto"'
+        in cta
+    )
+    assert "ml-auto" not in cta
+    assert button_class in cta
+
+    # aimerge plain: current markup, no wrapper div.
+    aimerge_html, _ = _slug_focus_html(app, titles["aimerge"], "aimerge")
+    cta = _cta_segment(aimerge_html)
+    assert "text-left" not in cta
+    assert "text-center" not in cta
+    assert 'class="font-serif text-3xl md:text-4xl font-bold tracking-tight"' in cta
+    assert "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed" in cta
+    assert button_class in cta
+
+    # Index (no focus): plain current markup with the generic CTA.
+    index_html = render_projects(app, _five_real_projects(), essay_count=13)
+    cta = _cta_segment(index_html)
+    assert "Want the same for your product?" in cta
+    assert 'class="font-serif text-3xl md:text-4xl font-bold tracking-tight"' in cta
+    assert "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed" in cta
+    assert "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left" not in cta
+    assert '<div class="text-center">' not in cta
+    assert "border-top: 3px solid" not in cta
+    assert "max-w-[85%]" not in cta
+    assert button_class in cta
+
+    # Unknown focus slug: plain current markup, generic CTA copy.
+    unknown = make_project(
+        title="unknowntool",
+        description="DB description.",
+        image_url=None,
+        technologies=["Python"],
+    )
+    unknown_html = render_projects(
+        app,
+        [unknown],
+        focus_project=unknown,
+        request_path="/projects/unknowntool",
+    )
+    cta = _cta_segment(unknown_html)
+    assert "Want the same for your product?" in cta
+    assert 'class="font-serif text-3xl md:text-4xl font-bold tracking-tight"' in cta
+    assert "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left" not in cta
+    assert '<div class="text-center">' not in cta
+    assert "border-top: 3px solid" not in cta
+    assert "max-w-[85%]" not in cta
+
+
+def test_round39_dialog_static_dims_derived_and_absent_when_zero(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    # Dims are computed once at the top from the first project's -md
+    # cover; the template carries no literal fallback dimensions.
+    assert "_dlg_dims" in source
+    assert 'cover_url("-md")' in source
+    assert "image_dims" in source
+    assert "_dlg_dims[0] > 0" in source
+    assert 'width="1024"' not in source
+    assert 'height="640"' not in source
+
+    with app.test_request_context("/projects"):
+        assert app.jinja_env.filters["image_dims"](
+            "/static/projects/aicom-md.webp"
+        ) == (1024, 640)
+
+    # Index render: first project is aicom, so the static dialog img
+    # carries its -md file dims, derived through the filter above.
+    html = render_projects(app, _five_real_projects())
+    dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
+    assert dialog_img is not None
+    assert 'width="1024"' in dialog_img.group(0)
+    assert 'height="640"' in dialog_img.group(0)
+    assert 'src="/static/projects/aicom-md.webp?v=' in dialog_img.group(0)
+    # JS still overwrites dims per project from the JSON payload.
+    assert "dialogImage.width = data.image_width;" in html
+
+    # External first cover: image_dims returns (0, 0), so both attrs
+    # are absent from the markup img.
+    external = render_projects(
+        app,
+        [
+            make_project(title="ExtFirst", image_url="https://example.com/a.png"),
+            make_project(
+                title="aicom", image_url="/static/projects/aicom.webp", is_featured=True
+            ),
+        ],
+    )
+    ext_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', external, re.S)
+    assert ext_img is not None
+    assert 'src=""' in ext_img.group(0)
+    assert "width=" not in ext_img.group(0)
+    assert "height=" not in ext_img.group(0)
