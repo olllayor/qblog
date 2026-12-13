@@ -417,8 +417,8 @@ PROJECT_DETAILS = {
             "href": "https://github.com/olllayor/aimerge",
             "external": True,
         },
-        "real_caption": "Terminal transcript: conflict proposed and resolved (path shortened)",
-        "real_alt": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
+        "real_caption": "Example terminal transcript: conflict proposed and resolved (path shortened)",
+        "real_alt": "Example terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
         "cover_alt": "Illustration of a split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",

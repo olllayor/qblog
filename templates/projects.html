@@ -158,10 +158,9 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro sec_real(detail, real, title, display_w=none) %}
-	{% set _display_w = display_w if display_w else cover_display_px %}
-	{% set _sizes = "(max-width: 767px) 100vw, " ~ _display_w ~ "px" %}
-	{% set _figure_variant = (real.figure_variant if real and real.figure_variant else (detail.figure_variant if detail and detail.figure_variant else 'standard')) %}
+{% macro sec_real(detail, real, title) %}
+	{% set _display_w = real.sizes.split(", ")[-1].replace("px", "") if real and real.sizes else "" %}
+	{% set _figure_variant = real.figure_variant if real and real.figure_variant else 'standard' %}
 	{% if real and real.src %}
 	<figure
 		class="mt-8{% if _figure_variant == 'breakout' %} relative left-1/2 -translate-x-1/2{% endif %}{% if _figure_variant == 'framed' %} bg-white dark:bg-neutral-900 rounded-2xl p-2 ring-1 ring-gray-200 dark:ring-white/10{% endif %}"
@@ -175,7 +174,7 @@
 		<img
 			src="{{ real.src }}"
 			srcset="{{ real.srcset }}"
-			sizes="{{ _sizes }}"
+			sizes="{{ real.sizes }}"
 			alt="{{ detail.real_alt if detail and detail.real_alt else ('Real ' ~ title ~ ' screenshot') }}"
 			width="{{ real.width }}"
 			height="{{ real.height }}"
@@ -187,12 +186,13 @@
 		</a>
 		<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if detail and detail.real_caption %}{{ detail.real_caption }}{% else %}{{ title }}, real app{% endif %}</figcaption>
 	</figure>
-	<dialog id="real-lightbox" aria-label="Screenshot" class="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 shadow-2xl p-0 m-auto w-[min(94vw,1100px)] max-h-[calc(100dvh-1.5rem)] overflow-hidden">
+	<dialog id="real-lightbox" aria-label="Screenshot" aria-describedby="real-lightbox-caption" class="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 shadow-2xl p-0 m-auto w-[min(94vw,1100px)] max-h-[calc(100dvh-1.5rem)] overflow-hidden">
 		<div class="relative">
 			<button id="real-lightbox-close" type="button" aria-label="Close image" class="absolute top-3 right-3 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">
 				{{ icon('times', 'w-5 h-5') }}
 			</button>
-			<img id="real-lightbox-image" alt="{{ (detail.real_alt if detail else none) or 'Screenshot' }}" {% if real.width %}width="{{ real.width }}"{% endif %}{% if real.height %}height="{{ real.height }}"{% endif %} class="max-h-[calc(100dvh-1.5rem)] w-full object-contain" />
+			<img id="real-lightbox-image" alt="{{ (detail.real_alt if detail else none) or 'Screenshot' }}" {% if real.width %}width="{{ real.width }}"{% endif %}{% if real.height %}height="{{ real.height }}"{% endif %} class="max-h-[calc(100dvh-6rem)] w-full object-contain" />
+			<p id="real-lightbox-caption" class="text-sm text-gray-600 dark:text-gray-400 mt-3">{% if detail and detail.real_caption %}{{ detail.real_caption }}{% else %}{{ title }}, real app{% endif %}</p>
 		</div>
 	</dialog>
 	{% if detail and detail.transcript %}
@@ -209,15 +209,7 @@
 {% macro sec_outcome(detail, slug, outcome_text, essay_count) %}
 	{% if outcome_text %}
 	{% set _outcome_style = detail.outcome_style if detail and detail.outcome_style else 'band' %}
-	{% if _outcome_style == 'quote' %}
-	<div class="mt-12 max-w-2xl">
-	{% elif _outcome_style == 'bubble' %}
-	<div class="mt-12 max-w-2xl">
-	{% elif _outcome_style == 'terminal' %}
-	<div class="mt-12 max-w-2xl">
-	{% else %}
-	<div class="mt-12 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
-	{% endif %}
+	<div class="mt-12 max-w-2xl{% if _outcome_style == 'band' %} rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6{% endif %}"{% if _outcome_style == 'band' %} style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)"{% endif %}>
 	<h2 class="font-serif text-3xl font-bold mb-3">Outcome</h2>
 	{% if detail and detail.stats %}
 	{% if detail.stats | length == 1 %}
@@ -745,7 +737,7 @@
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
 						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) or (_focus_detail.highlights_style == 'diff') %}{% set _hl_lead = (_section == _focus_detail.order[0]) if _focus_detail.order else false %}{{ sec_highlights(_focus_detail, _hl_primary, _hl_lead) }}
-						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title, _display_w) }}
+						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count) }}
 						{% elif _section == 'stack' %}{{ sec_stack(_focus_detail, _focus_techs, focus_project) }}
@@ -844,12 +836,15 @@
 				{% elif _cta_style == 'bubble' %}
 				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
 				{% endif %}
-				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl md:text-4xl font-bold tracking-tight{% elif _cta_style == 'terminal' %}font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100{% elif _cta_style == 'band' %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% elif _cta_style == 'bubble' %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% endif %}">
+				<h2 class="font-serif{% if _cta_style == 'quote' %} italic{% endif %} text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}">
 					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
 				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
 					{% if focus_project and _focus_detail and _focus_detail.cta_body %}{{ _focus_detail.cta_body }}{% else %}I take on freelance builds — web apps, bots, and developer tools.{% endif %}
 				</p>
+				{% if _cta_style == 'terminal' %}<p class="font-mono text-sm text-emerald-400 mt-3">$ npm install -g aicom</p>{% endif %}
+				{% if _cta_style == 'band' %}<span class="inline-flex mt-3 font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200">xcall.ollayor.uz</span>{% endif %}
+				{% if _cta_style == 'bubble' %}<p class="mt-3"><a href="https://t.me/porlabot" class="font-mono text-sm underline">@porlabot</a></p>{% endif %}
 				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button) }}</div>{% endif %}
 				{% if _cta_style == 'band' %}</div>{% endif %}
 				{% if _cta_style == 'bubble' %}</div>{% endif %}
@@ -1259,7 +1254,12 @@
 						var figure = link.closest('figure');
 						var figureImage = figure ? figure.querySelector('img') : null;
 						lightboxImage.src = link.href;
-						lightboxImage.alt = figureImage ? figureImage.alt : '';
+						var imgAlt = figureImage ? figureImage.alt : '';
+						lightboxImage.alt = imgAlt;
+						dialog.setAttribute('aria-label', imgAlt);
+						var captionEl = document.getElementById('real-lightbox-caption');
+						var figcaption = figure ? figure.querySelector('figcaption') : null;
+						if (captionEl && figcaption) captionEl.textContent = figcaption.textContent;
 						if (typeof dialog.showModal === 'function') {
 							dialog.showModal();
 						} else {
