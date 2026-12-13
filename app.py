@@ -167,6 +167,19 @@ PROJECT_DETAILS = {
         "figure_class": "mt-8 max-w-2xl",
         "real_caption": "aicom, real terminal run",
         "real_alt": "aicom terminal committing feat(greet): add greet function",
+        "cover_alt": "Diagram of a staged diff becoming a conventional commit message",
+        "real_sizes": "(max-width: 767px) 100vw, 672px",
+        "order": [
+            "problem",
+            "process",
+            "run",
+            "highlights",
+            "outcome",
+            "stack",
+            "constraints",
+            "next",
+            "learnings",
+        ],
         "constraints": (
             "Only the staged diff is sent to the model, and commit quality "
             "drops when a diff grows too large for one prompt. A free-tier API "
@@ -205,7 +218,22 @@ PROJECT_DETAILS = {
         ],
         "accent": "#f59e0b",
         "figure_class": "mt-8 max-w-2xl sm:translate-x-6",
-        "real_alt": "ollayor.uz blog index with essay list",
+        "real_alt": "ollayor.uz blog index with numbered essay list",
+        "cover_alt": (
+            "Browser window showing the ollayor.uz homepage headline and essay list"
+        ),
+        "real_sizes": "(max-width: 767px) 100vw, 672px",
+        "order": [
+            "problem",
+            "process",
+            "constraints",
+            "highlights",
+            "run",
+            "outcome",
+            "stack",
+            "next",
+            "learnings",
+        ],
         "constraints": (
             "Publishing is a git operation — there is no admin CMS, comments, "
             "or accounts, by design. The surface stays small so the site "
@@ -231,10 +259,7 @@ PROJECT_DETAILS = {
             "Works in the browser tab you already have",
         ],
         "next": "Turn controls and simple moderation.",
-        "outcome": (
-            "Open xcall.ollayor.uz and you are in a call with a stranger "
-            "in seconds — no signup, no install."
-        ),
+        "outcome": "Share the link, skip the setup, talk.",
         "stats": [
             {"value": "2", "label": "tiles on screen"},
             {"value": "4", "label": "call controls"},
@@ -243,7 +268,23 @@ PROJECT_DETAILS = {
         "accent": "#2dd4bf",
         "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
         "real_caption": "xCall, real app (test cameras)",
-        "real_alt": "xCall call screen with two video tiles and controls",
+        "real_alt": (
+            "xCall connected call with two test-camera feeds, You and Friend "
+            "labels, Next and Stop controls"
+        ),
+        "cover_alt": "Call screen with two participant tiles and call controls",
+        "real_sizes": "(max-width: 767px) 100vw, 896px",
+        "order": [
+            "outcome",
+            "problem",
+            "process",
+            "highlights",
+            "run",
+            "stack",
+            "constraints",
+            "next",
+            "learnings",
+        ],
         "constraints": (
             "Browsers require HTTPS and media permissions before any call. "
             "Symmetric NAT networks still need working TURN credentials or "
@@ -270,8 +311,7 @@ PROJECT_DETAILS = {
         ],
         "next": "Richer lesson formats without leaving chat.",
         "outcome": (
-            "Students finish lessons and quizzes without leaving the "
-            "chat they open every day."
+            "Mentors check scores in the same thread — no exports, no screenshots."
         ),
         "stats": [
             {"value": "Uzbek-first", "label": "course language"},
@@ -285,6 +325,19 @@ PROJECT_DETAILS = {
             "freelancing courses — press Start to begin.'"
         ),
         "real_alt": "Porla bot welcome message in Uzbek with Start button",
+        "cover_alt": "Phone showing a Telegram classroom chat with a Start button",
+        "real_sizes": "(max-width: 767px) 100vw, 576px",
+        "order": [
+            "highlights",
+            "problem",
+            "process",
+            "run",
+            "outcome",
+            "stack",
+            "constraints",
+            "next",
+            "learnings",
+        ],
         "constraints": (
             "The Telegram Bots API limits message formats and send rates. "
             "Rich media and offline access are out of scope inside a chat."
@@ -310,8 +363,8 @@ PROJECT_DETAILS = {
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
         "outcome": (
-            "Conflicts become proposals you approve in seconds, instead "
-            "of editing conflict markers by hand."
+            "Review cycles shrink from marker-editing sessions to a single "
+            "approval prompt."
         ),
         "stats": [
             {"value": "2 sides", "label": "read per conflict"},
@@ -320,7 +373,20 @@ PROJECT_DETAILS = {
         ],
         "accent": "#a78bfa",
         "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
-        "real_alt": "Terminal showing an AI merge-conflict proposal",
+        "real_alt": "Terminal showing a merge conflict and AI proposal",
+        "cover_alt": "Split diff view merging two branches with a proposed resolution",
+        "real_sizes": "(max-width: 767px) 100vw, 896px",
+        "order": [
+            "problem",
+            "process",
+            "run",
+            "highlights",
+            "outcome",
+            "stack",
+            "constraints",
+            "next",
+            "learnings",
+        ],
         "constraints": (
             "Conflicts spanning renames or binary files do not reduce to "
             "text hunks. Those still need a human, and the tool should say "
@@ -545,13 +611,9 @@ def real_image(slug):
             continue
         seen_widths.add(dims[0])
         candidates.append(f"{static_versioned(f'projects/{url_name}')} {dims[0]}w")
-    if slug in ("xcall", "aimerge"):
-        # Breakout figures render up to 56rem wide.
-        sizes = "(max-width: 767px) 100vw, 896px"
-    elif slug == "porla":
-        sizes = "(max-width: 767px) 100vw, 576px"
-    else:
-        sizes = "(max-width: 767px) 100vw, 672px"
+    sizes = (PROJECT_DETAILS.get(slug) or {}).get(
+        "real_sizes", "(max-width: 767px) 100vw, 672px"
+    )
     return {
         "src": static_versioned(f"projects/{slug}-real.webp"),
         "srcset": ", ".join(candidates),

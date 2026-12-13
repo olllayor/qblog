@@ -230,46 +230,97 @@ def cover_aicom(w, h, detail="full"):
     xs = detail == "xs" or w <= 448
     box = panel_box(w, h, kind="aicom")
     x0, ct, x1, y1 = content_box(box)
-    ch = y1 - ct
     img = canvas(w, h, *CANVAS_TINTS["aicom"]).convert("RGBA")
+    # Keep the terminal chrome dots/title for series consistency, but the
+    # content is a diagram: diff panel -> arrow -> message card.
     d = panel(img, "aicom — terminal", accent, box, detail=detail)
-    x = x0 + 90
-    # Distinct fix(api) example. At xs the stat line is dropped so the
-    # rest can run large (61px at design size is ~17px on the 448px canvas).
-    if xs:
-        lines = [
-            ("$ git add .", TEXT, None),
-            ("$ aicom", TEXT, None),
-            ("fix(api): guard empty diff before prompting", accent, "check"),
-        ]
-    else:
-        lines = [
-            ("$ git add .", TEXT, None),
-            ("$ aicom", TEXT, None),
-            ("fix(api): guard empty diff before prompting", accent, "check"),
-            ("1 file changed, 3 insertions(+), 1 deletion(-)", MUTED, None),
-        ]
-    f = fit_font(
-        d,
-        max((s for s, _, _ in lines), key=len),
-        lambda s: mono(s),
-        (x1 - 48) - (x + 64),
-        61 if xs else (38 if hero else 44),
-        minimum=44 if xs else 30,
+    pad = 64 if hero else 72
+    inner_x0, inner_x1 = x0 + pad, x1 - pad
+    inner_w = inner_x1 - inner_x0
+    edge = 48 if hero else 64
+    panel_y0, panel_y1 = ct + edge, y1 - edge
+    arrow_w, gap = 80, 28
+    left_w = int(inner_w * 0.36)
+    left_x0, left_x1 = inner_x0, inner_x0 + left_w
+    right_x0, right_x1 = left_x1 + gap + arrow_w + gap, inner_x1
+    # Left mini-panel: contained red/green diff bars, fully inside margins.
+    d.rounded_rectangle(
+        [left_x0, panel_y0, left_x1, panel_y1],
+        20,
+        fill=(28, 28, 33),
+        outline=PANEL_BORDER,
+        width=2,
+    )
+    if not xs:
+        d.text(
+            (left_x0 + 32, panel_y0 + 40),
+            "diff",
+            font=mono(34),
+            fill=MUTED,
+            anchor="lm",
+        )
+    bars_top = panel_y0 + (36 if xs else 84)
+    bars_bottom = panel_y1 - 36
+    bar_h = 36 if xs else (22 if hero else 26)
+    bar_fracs = [0.82, 0.58, 0.92, 0.64] if xs else [0.82, 0.55, 0.68, 0.92, 0.48, 0.74]
+    bar_cols = [(191, 90, 106), (52, 170, 120)]
+    avail_w = (left_x1 - 32) - (left_x0 + 32)
+    n_bars = len(bar_fracs)
+    step = (bars_bottom - bar_h - bars_top) // (n_bars - 1) if n_bars > 1 else 0
+    for i, frac in enumerate(bar_fracs):
+        by = bars_top + i * step
+        bw = int(avail_w * frac)
+        d.rounded_rectangle(
+            [left_x0 + 32, by, left_x0 + 32 + bw, by + bar_h],
+            8,
+            fill=bar_cols[i % 2],
+        )
+    # Center arrow between the panels.
+    cy = (panel_y0 + panel_y1) // 2
+    arrow_cx = left_x1 + gap + arrow_w // 2
+    d.text(
+        (arrow_cx, cy),
+        "→",
+        font=sans(140 if xs else 120, bold=True),
+        fill=accent,
+        anchor="mm",
+    )
+    # Right message card.
+    d.rounded_rectangle(
+        [right_x0, panel_y0, right_x1, panel_y1],
+        20,
+        fill=(28, 28, 33),
+        outline=PANEL_BORDER,
+        width=2,
     )
     if xs:
-        fracs = [0.18, 0.42, 0.66]
-    elif hero:
-        fracs = [0.12, 0.34, 0.56, 0.80]
+        # Simplified xs scene: bars + arrow + check only.
+        check(d, (right_x0 + right_x1) // 2 - 30, cy - 18, accent, size=60)
     else:
-        fracs = [0.16, 0.38, 0.60, 0.82]
-    for frac, (s, col, kind) in zip(fracs, lines, strict=True):
-        y = ct + int(ch * frac)
-        if kind == "check":
-            check(d, x, y - 16, col, size=48 if xs else 34)
-            d.text((x + 64, y), s, font=f, fill=col, anchor="lm")
-        else:
-            d.text((x, y), s, font=f, fill=col, anchor="lm")
+        check(d, right_x0 + 36, panel_y0 + 36, accent, size=40)
+        msg = "fix(api): guard empty diff before prompting"
+        msg_lines = [" ".join(msg.split()[:4]), " ".join(msg.split()[4:])]
+        msg_x = right_x0 + 40
+        avail = (right_x1 - 40) - msg_x
+        f_msg = fit_font(
+            d,
+            max(msg_lines, key=len),
+            lambda s: mono(s),
+            avail,
+            34 if hero else 38,
+            minimum=28,
+        )
+        msg_y = panel_y0 + int((panel_y1 - panel_y0) * 0.30)
+        line_h = 52 if hero else 58
+        for i, line in enumerate(msg_lines):
+            d.text(
+                (msg_x, msg_y + i * line_h), line, font=f_msg, fill=accent, anchor="lm"
+            )
+        stat = "1 file changed, 3 insertions(+), 1 deletion(-)"
+        f_stat = fit_font(d, stat, lambda s: mono(s), avail, 26, minimum=18)
+        d.text(
+            (msg_x, msg_y + 2 * line_h + 14), stat, font=f_stat, fill=MUTED, anchor="lm"
+        )
     return img
 
 
