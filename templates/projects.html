@@ -3,141 +3,462 @@
 {% set page_title = "Projects - Ollayor Maxammadnabiyev" %}
 {% set page_description = "Software development projects by Ollayor Maxammadnabiyev. Showcasing web applications, tools, and innovative solutions built with modern technologies." %}
 
+{% block head_extra %}
+<script>
+	document.documentElement.classList.add('projects-js');
+</script>
+<style>
+	/* Scroll reveal. The .projects-js class is added by JS before paint,
+	   so content stays visible when JavaScript is unavailable. */
+	.projects-js .reveal {
+		opacity: 0;
+		transform: translateY(18px);
+	}
+	.projects-js .reveal.is-inview {
+		opacity: 1;
+		transform: none;
+		transition:
+			opacity 550ms ease-out,
+			transform 550ms cubic-bezier(0.23, 1, 0.32, 1);
+		transition-delay: calc(var(--i, 0) * 55ms);
+	}
+	/* Two-line description clamp, only when JS can open the full detail view. */
+	.projects-js .project-desc {
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	/* Native dialog */
+	#project-dialog::backdrop {
+		background: rgb(0 0 0 / 0.55);
+		backdrop-filter: blur(6px);
+	}
+	#project-dialog[open] {
+		animation: project-dialog-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	@keyframes project-dialog-in {
+		from {
+			opacity: 0;
+			transform: scale(0.96) translateY(8px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.projects-js .reveal {
+			opacity: 1;
+			transform: none;
+		}
+		.projects-js .reveal.is-inview,
+		#project-dialog[open] {
+			animation: none;
+			transition: none;
+		}
+	}
+</style>
+{% endblock %}
+
 {% block content %}
-		<div class="w-full max-w-4xl mx-auto px-6 flex-grow py-12">
-			<!-- Hero Section -->
-			<section class="mb-16">
-				<h1 class="text-4xl md:text-5xl font-bold tracking-tight mb-6 leading-tight">Selected Projects</h1>
-				<p class="text-lg text-gray-700 dark:text-gray-300 max-w-xl leading-relaxed">
-					A showcase of my technical work, experiments, and open source contributions.
-				</p>
+{% set ns = namespace(techs=[], featured=0) %}
+{% for project in projects %}
+	{% if project.is_featured %}{% set ns.featured = ns.featured + 1 %}{% endif %}
+	{% if project.technologies %}
+		{% for tech in project.technologies %}
+			{% set trimmed = tech | trim %}
+			{% if trimmed and trimmed not in ns.techs %}{% set _ = ns.techs.append(trimmed) %}{% endif %}
+		{% endfor %}
+	{% endif %}
+{% endfor %}
+		<main class="w-full max-w-4xl mx-auto px-6 flex-grow py-12">
+			<section class="mb-10">
+				<div class="reveal" style="--i: 0">
+					<h1
+						class="font-serif text-5xl md:text-7xl font-bold tracking-tight leading-[1.05] mb-4"
+					>
+						Projects
+					</h1>
+				</div>
+				<div class="reveal" style="--i: 1">
+					<p class="text-lg text-gray-700 dark:text-gray-300 max-w-xl leading-relaxed">
+						Products, tools, and experiments I've built.
+					</p>
+					<p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
+						{{ projects | length }} project{% if projects | length != 1 %}s{% endif %} · {{
+						ns.techs | length }} technolog{{ 'y' if ns.techs | length == 1 else 'ies' }}{% if
+						ns.featured %} · {{ ns.featured }} featured{% endif %}
+					</p>
+				</div>
 			</section>
 
-			<main>
-				{% if projects %}
-				{% set first_image_project = (projects | selectattr('image_url') | first) %}
-				<div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-					{% for project in projects %}
-					<div
-						class="group relative bg-gray-50/50 dark:bg-white/5 border border-gray-200/50 dark:border-white/10 rounded-2xl overflow-hidden hover:border-gray-300 dark:hover:border-white/20 transition-all duration-300 backdrop-blur-sm"
+			{% if projects %}
+			{% set first_image_project = (projects | selectattr('image_url') | first) %}
+			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
+				{% for project in projects %}
+				{% set trimmed_techs = [] %}
+				{% for tech in project.technologies or [] %}
+					{% if tech | trim %}{% set _ = trimmed_techs.append(tech | trim) %}{% endif %}
+				{% endfor %}
+				<article
+					class="group project-card reveal"
+					style="--i: {{ [loop.index, 6] | min }}"
+					data-index="{{ loop.index0 }}"
+					data-title="{{ project.title }}"
+					data-description="{{ project.description or '' }}"
+					data-image="{{ project.image_url or '' }}"
+					data-github="{{ project.github_link or '' }}"
+					data-demo="{{ project.live_demo_link or '' }}"
+					data-technologies="{{ trimmed_techs | join(',') }}"
+					data-featured="{{ 'true' if project.is_featured else '' }}"
+					data-date="{{ project.date_added.strftime('%b %d, %Y') if project.date_added and project.date_added.strftime else '' }}"
+				>
+					<button
+						type="button"
+						class="project-open aspect-[16/10] w-full block rounded-2xl overflow-hidden relative focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
+						aria-label="View details for {{ project.title }}"
 					>
-						{% if project.image_url %}
-						<div
-							class="aspect-video overflow-hidden cursor-pointer"
-							onclick="openModal({{ project.image_url | tojson }})"
+						<span
+							class="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-neutral-900 font-serif text-6xl text-gray-400 dark:text-neutral-600"
+							aria-hidden="true"
+							>{{ project.title[0] if project.title else '?' }}</span
 						>
-							<img
-								src="{{ project.image_url }}"
-								alt="{{ project.title }}"
-								class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-								loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
-								{% if project == first_image_project %}fetchpriority="high"{% endif %}
-								decoding="async"
-							/>
-						</div>
+						{% if project.image_url %}
+						<img
+							src="{{ project.image_url | image_thumb }}"
+							alt=""
+							width="800"
+							height="500"
+							loading="{{ 'eager' if project == first_image_project else 'lazy' }}"
+							{% if project == first_image_project %}fetchpriority="high"{% endif %}
+							decoding="async"
+							class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+							onerror="this.remove()"
+						/>
 						{% endif %}
-
-						<div class="p-6">
-							<div class="flex justify-between items-start mb-4">
-								<h3
-									class="text-xl font-bold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
-								>
-									{{ project.title }}
-								</h3>
-								<div class="flex gap-3">
-									{% if project.github_link %}
-									<a
-										href="{{ project.github_link }}"
-										target="_blank"
-										class="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
-										aria-label="GitHub Repository for {{ project.title }}"
-									>
-										{{ icon('github', 'w-5 h-5') }}
-									</a>
-									{% endif %} {% if project.live_demo_link %}
-									<a
-										href="{{ project.live_demo_link }}"
-										target="_blank"
-										class="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
-										aria-label="Live Demo for {{ project.title }}"
-									>
-										{{ icon('external-link', 'w-5 h-5') }}
-									</a>
-									{% endif %}
-								</div>
-							</div>
-
-							{% if project.description %}
-							<p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-4 line-clamp-3">
-								{{ project.description }}
-							</p>
-							{% endif %} {% if project.technologies %}
-							<div class="flex flex-wrap gap-2 mt-auto">
-								{% for tech in project.technologies %}
-								<span
-									class="text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10"
-								>
-									{{ tech }}
-								</span>
-								{% endfor %}
-							</div>
-							{% endif %}
-						</div>
+						<span
+							class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent"
+							aria-hidden="true"
+						></span>
+					</button>
+					<div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-4">
+						<h3 class="font-serif text-2xl md:text-[1.7rem] font-bold leading-tight">
+							<button
+								type="button"
+								class="project-open inline-flex items-start gap-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded"
+								aria-label="View details for {{ project.title }}"
+							>
+								<span>{{ project.title }}</span>
+								{{ icon('external-link', 'w-5 h-5 mt-1 shrink-0 text-gray-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-gray-900 dark:group-hover:text-white') }}
+							</button>
+						</h3>
+						{% if project.is_featured %}
+						<span
+							class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
+							>Featured</span
+						>
+						{% endif %}
 					</div>
-					{% endfor %}
+					{% if project.description %}
+					<p
+						class="project-desc text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-2 max-w-md"
+					>
+						{{ project.description }}
+					</p>
+					{% endif %}
+					{% if trimmed_techs %}
+					<div class="flex flex-wrap gap-2 mt-3">
+						{% for tech in trimmed_techs[:3] %}
+						<span
+							class="text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10"
+						>
+							{{ tech }}
+						</span>
+						{% endfor %}
+						{% if trimmed_techs | length > 3 %}
+						<span
+							class="text-xs font-medium px-2 py-1 text-gray-600 dark:text-gray-400"
+							title="{{ trimmed_techs[3:] | join(', ') }}"
+						>
+							+{{ trimmed_techs | length - 3 }} more
+						</span>
+						{% endif %}
+					</div>
+					{% endif %}
+					{% if project.github_link or project.live_demo_link %}
+					<div class="flex flex-wrap items-center gap-3 mt-4">
+						{% if project.github_link %}
+						<a
+							href="{{ project.github_link }}"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex items-center text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
+							aria-label="GitHub repository for {{ project.title }}"
+						>
+							{{ icon('github', 'w-5 h-5') }}
+						</a>
+						{% endif %}
+						{% if project.live_demo_link %}
+						<a
+							href="{{ project.live_demo_link }}"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
+							aria-label="Live demo for {{ project.title }}"
+						>
+							Live demo {{ icon('external-link', 'w-4 h-4') }}
+						</a>
+						{% endif %}
+					</div>
+					{% endif %}
+				</article>
+				{% endfor %}
+			</div>
+
+			<section
+				class="reveal mt-20 border-t border-gray-200 dark:border-white/10 pt-12"
+				style="--i: 0"
+			>
+				<h2 class="font-serif text-3xl md:text-4xl font-bold tracking-tight">
+					Have a project in mind?
+				</h2>
+				<p class="text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed">
+					I'm available for freelance work and interesting builds.
+				</p>
+				<a
+					href="mailto:contact@ollayor.uz"
+					class="inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium transition-transform duration-200 hover:opacity-90 active:scale-95"
+				>
+					Let's talk {{ icon('arrow-right', 'w-4 h-4') }}
+				</a>
+			</section>
+			{% else %}
+			<div class="py-12 text-center">
+				<p class="text-gray-700 dark:text-gray-300">No projects found.</p>
+			</div>
+			{% endif %}
+
+		</main>
+
+		<dialog
+			id="project-dialog"
+			aria-labelledby="project-dialog-title"
+			class="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 shadow-2xl p-0 m-auto w-[min(92vw,620px)] overflow-hidden"
+		>
+			<div class="relative">
+				<button
+					id="project-dialog-close"
+					type="button"
+					aria-label="Close project details"
+					class="absolute top-3 right-3 z-10 rounded-full p-2 bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95"
+				>
+					{{ icon('times', 'w-5 h-5') }}
+				</button>
+				<div
+					id="project-dialog-image-wrap"
+					class="aspect-video w-full overflow-hidden bg-gray-100 dark:bg-neutral-900"
+				>
+					<img
+						id="project-dialog-image"
+						src=""
+						alt=""
+						width="800"
+						height="450"
+						decoding="async"
+						class="h-full w-full object-cover"
+					/>
 				</div>
-				{% else %}
-				<div class="py-12 text-center">
-					<p class="text-gray-700 dark:text-gray-300">No projects found.</p>
+				<div class="p-6 sm:p-8">
+					<div class="flex flex-wrap items-center gap-2 mb-3">
+						<span
+							id="project-dialog-featured"
+							class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
+							>Featured</span
+						>
+						<span id="project-dialog-date" class="text-sm text-gray-500 dark:text-gray-400"></span>
+					</div>
+					<h2
+						id="project-dialog-title"
+						class="font-serif text-3xl font-bold leading-tight mb-3"
+					></h2>
+					<p
+						id="project-dialog-description"
+						class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6"
+					></p>
+					<div id="project-dialog-technologies" class="flex flex-wrap gap-2 mb-6"></div>
+					<div class="flex flex-wrap items-center gap-3 mb-6">
+						<a
+							id="project-dialog-github"
+							href=""
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
+						>
+							{{ icon('github', 'w-4 h-4') }} GitHub
+						</a>
+						<a
+							id="project-dialog-demo"
+							href=""
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90"
+						>
+							Live demo {{ icon('external-link', 'w-4 h-4') }}
+						</a>
+					</div>
+					<div class="flex flex-wrap items-center gap-3">
+						<button
+							id="project-dialog-prev"
+							type="button"
+							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
+						>
+							{{ icon('arrow-left', 'w-4 h-4') }} Previous
+						</button>
+						<button
+							id="project-dialog-next"
+							type="button"
+							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white"
+						>
+							Next {{ icon('arrow-right', 'w-4 h-4') }}
+						</button>
+						<p id="project-dialog-counter" class="text-sm text-gray-500 dark:text-gray-500"></p>
+					</div>
 				</div>
-				{% endif %}
-			</main>
-		</div>
+			</div>
+		</dialog>
+		<noscript>
+			<style>
+				.project-open {
+					pointer-events: none;
+				}
+			</style>
+		</noscript>
 {% endblock %}
 
 {% block scripts %}
-		<!-- Image Modal -->
-		<div
-			id="imageModal"
-			class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4 opacity-0 pointer-events-none transition-all duration-300"
-			onclick="closeModal()"
-		>
-			<div class="relative max-w-5xl w-full max-h-screen p-4">
-				<img id="modalImage" src="" alt="Project Preview" class="w-full h-full object-contain rounded-lg shadow-2xl" />
-				<button
-					class="absolute top-0 right-0 -mt-12 text-white/70 hover:text-white transition-colors"
-					onclick="closeModal()"
-					aria-label="Close modal"
-				>
-					{{ icon('times', 'w-6 h-6') }}
-				</button>
-			</div>
-		</div>
-
 		<script>
-			function openModal(imageUrl) {
-				const modal = document.getElementById('imageModal');
-				const modalImage = document.getElementById('modalImage');
-				if (modal && modalImage) {
-					modalImage.src = imageUrl;
-					modal.classList.remove('opacity-0', 'pointer-events-none');
-					document.body.style.overflow = 'hidden';
-				}
-			}
+			(function () {
+				var cards = Array.prototype.slice.call(document.querySelectorAll('.project-card'));
+				var total = cards.length;
 
-			function closeModal() {
-				const modal = document.getElementById('imageModal');
-				if (modal) {
-					modal.classList.add('opacity-0', 'pointer-events-none');
-					document.body.style.overflow = '';
-				}
-			}
+				var dialog = document.getElementById('project-dialog');
+				var dialogImageWrap = document.getElementById('project-dialog-image-wrap');
+				var dialogImage = document.getElementById('project-dialog-image');
+				var dialogTitle = document.getElementById('project-dialog-title');
+				var dialogDescription = document.getElementById('project-dialog-description');
+				var dialogFeatured = document.getElementById('project-dialog-featured');
+				var dialogDate = document.getElementById('project-dialog-date');
+				var dialogTechnologies = document.getElementById('project-dialog-technologies');
+				var dialogGithub = document.getElementById('project-dialog-github');
+				var dialogDemo = document.getElementById('project-dialog-demo');
+				var dialogCounter = document.getElementById('project-dialog-counter');
+				var current = 0;
 
-			// Close modal on Escape key
-			document.addEventListener('keydown', function (e) {
-				if (e.key === 'Escape') {
-					closeModal();
+				function renderProject(index) {
+					if (!total) return;
+					current = ((index % total) + total) % total;
+					var card = cards[current];
+					var data = card.dataset;
+					dialogImageWrap.style.display = data.image ? '' : 'none';
+					if (data.image) {
+						dialogImage.src = data.image;
+						dialogImage.alt = data.title ? data.title + ' project preview' : '';
+					}
+					dialogTitle.textContent = data.title || '';
+					dialogDescription.textContent = data.description || '';
+					dialogFeatured.style.display = data.featured === 'true' ? '' : 'none';
+					dialogDate.textContent = data.date || '';
+					dialogDate.style.display = data.date ? '' : 'none';
+					dialogTechnologies.textContent = '';
+					(data.technologies || '').split(',').forEach(function (tech) {
+						var trimmed = tech.trim();
+						if (!trimmed) return;
+						var chip = document.createElement('span');
+						chip.className =
+							'text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10';
+						chip.textContent = trimmed;
+						dialogTechnologies.appendChild(chip);
+					});
+					dialogTechnologies.style.display =
+						dialogTechnologies.children.length ? '' : 'none';
+					if (data.github) {
+						dialogGithub.href = data.github;
+						dialogGithub.style.display = '';
+					} else {
+						dialogGithub.style.display = 'none';
+					}
+					if (data.demo) {
+						dialogDemo.href = data.demo;
+						dialogDemo.style.display = '';
+					} else {
+						dialogDemo.style.display = 'none';
+					}
+					dialogCounter.textContent = 'Project ' + (current + 1) + ' of ' + total;
 				}
-			});
+
+				function openProject(index) {
+					renderProject(index);
+					if (typeof dialog.showModal === 'function') {
+						dialog.showModal();
+					} else {
+						dialog.setAttribute('open', '');
+					}
+				}
+
+				cards.forEach(function (card) {
+					card.querySelectorAll('.project-open').forEach(function (button) {
+						button.addEventListener('click', function () {
+							openProject(parseInt(card.dataset.index, 10));
+						});
+					});
+				});
+
+				document
+					.getElementById('project-dialog-close')
+					.addEventListener('click', function () {
+						dialog.close();
+					});
+				document
+					.getElementById('project-dialog-prev')
+					.addEventListener('click', function () {
+						renderProject(current - 1);
+					});
+				document
+					.getElementById('project-dialog-next')
+					.addEventListener('click', function () {
+						renderProject(current + 1);
+					});
+				dialog.addEventListener('click', function (event) {
+					if (event.target === dialog) dialog.close();
+				});
+				dialog.addEventListener('keydown', function (event) {
+					if (event.key === 'ArrowRight') renderProject(current + 1);
+					if (event.key === 'ArrowLeft') renderProject(current - 1);
+				});
+
+				/* Scroll reveal */
+				var revealEls = document.querySelectorAll('.reveal');
+				if ('IntersectionObserver' in window) {
+					var observer = new IntersectionObserver(
+						function (entries) {
+							entries.forEach(function (entry) {
+								if (entry.isIntersecting) {
+									entry.target.classList.add('is-inview');
+									observer.unobserve(entry.target);
+								}
+							});
+						},
+						{ threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+					);
+					revealEls.forEach(function (el) {
+						observer.observe(el);
+					});
+				} else {
+					revealEls.forEach(function (el) {
+						el.classList.add('is-inview');
+					});
+				}
+			})();
 		</script>
 {% endblock %}
