@@ -250,7 +250,7 @@ def cover_aicom(w, h, detail="full"):
         d,
         max((s for s, _, _ in lines), key=len),
         lambda s: mono(s),
-        (x1 - 48) - (x + 58),
+        (x1 - 48) - (x + 64),
         61 if xs else (34 if hero else 38),
         minimum=44 if xs else 30,
     )
@@ -264,7 +264,7 @@ def cover_aicom(w, h, detail="full"):
         y = ct + int(ch * frac)
         if kind == "check":
             check(d, x, y - 16, col, size=48 if xs else 34)
-            d.text((x + 58, y), s, font=f, fill=col, anchor="lm")
+            d.text((x + 64, y), s, font=f, fill=col, anchor="lm")
         else:
             d.text((x, y), s, font=f, fill=col, anchor="lm")
     if not hero and not xs:
@@ -501,8 +501,9 @@ def cover_porla(w, h, detail="full"):
     hero = is_hero(w, h)
     xs = detail == "xs" or w <= 448
     img = canvas(w, h, *CANVAS_TINTS["porla"]).convert("RGBA")
-    # Phone device frame centered; hero frame is wider (wider crop).
-    dev_w = int(w * (0.58 if hero else 0.44))
+    # Phone device frame centered; hero and xs frames are wider.
+    phone_w = 0.58 if hero or xs else 0.44
+    dev_w = int(w * phone_w)
     dev_h = h - (48 if hero else 120)
     dev_x0 = (w - dev_w) // 2
     dev_y0 = (h - dev_h) // 2

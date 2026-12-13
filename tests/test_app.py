@@ -105,17 +105,19 @@ class TestProjectDetail:
         blocks = re.findall(
             r'<script type="application/ld\+json">(.*?)</script>', body, re.S
         )
-        collections = [
-            json.loads(b)
-            for b in blocks
-            if json.loads(b).get("@type") == "CollectionPage"
+        # Slug routes emit one @graph script (WebPage + SoftwareApplication)
+        # and skip the CollectionPage node kept on the index.
+        assert len(blocks) == 1
+        graph = json.loads(blocks[0])["@graph"]
+        assert [node["@type"] for node in graph] == [
+            "WebPage",
+            "SoftwareApplication",
         ]
-        assert len(collections) == 1
-        items = collections[0]["mainEntity"]["itemListElement"]
-        assert [i["name"] for i in items] == ["aicom", "xCall"]
-        assert items[0]["url"].endswith("/projects/aicom")
-        assert items[1]["url"].endswith("/projects/xcall")
-        assert all(i["url"].startswith("http://localhost/projects/") for i in items)
+        web_page, app_node = graph
+        assert web_page["url"] == "http://localhost/projects/aicom"
+        assert app_node["name"] == "aicom"
+        assert app_node["url"].endswith("/projects/aicom")
+        assert app_node["url"].startswith("http://localhost/projects/")
 
 
 class TestSeoEndpoints:

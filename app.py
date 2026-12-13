@@ -653,6 +653,13 @@ def project_detail(slug):
     )
     if focus_project is None:
         abort(404)
+    essay_count = None
+    if slug == "qblog":
+        try:
+            _, published_count = Article.get_article_counts()
+            essay_count = published_count or None
+        except Exception as e:
+            logger.warning(f"Failed to load essay count for qblog detail: {e}")
     return edge_cache(
         make_response(
             render_template(
@@ -660,6 +667,7 @@ def project_detail(slug):
                 projects=visible_projects,
                 initial_slug=slug,
                 focus_project=focus_project,
+                essay_count=essay_count,
             )
         ),
         300,

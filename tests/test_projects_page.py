@@ -27,7 +27,12 @@ def make_project(**overrides):
 
 
 def render_projects(
-    app, projects, initial_slug=None, focus_project=None, request_path="/projects"
+    app,
+    projects,
+    initial_slug=None,
+    focus_project=None,
+    request_path="/projects",
+    essay_count=None,
 ):
     with app.test_request_context(request_path):
         return render_template(
@@ -35,6 +40,7 @@ def render_projects(
             projects=projects,
             initial_slug=initial_slug,
             focus_project=focus_project,
+            essay_count=essay_count,
         )
 
 
@@ -423,7 +429,7 @@ def test_og_image_and_hero_variant_for_local_cover(app):
     articles = ARTICLE_RE.findall(html)
     hero = next(a for a in articles if "CoverHero" in a)
     assert "/static/projects/aicom-hero.webp" in hero
-    assert 'data-image="/static/projects/aicom.webp?v=' in hero
+    assert 'data-image="/static/projects/aicom-md.webp?v=' in hero
 
 
 def test_hero_local_cover_uses_picture_source_media(app):
@@ -644,7 +650,7 @@ def test_hero_variant_guard_missing_local_file(app):
     assert "<source" not in hero
     assert "-hero.webp" not in hero
     # static_versioned adds no ?v= for files that do not exist.
-    assert 'data-image="/static/projects/does-not-exist.webp"' in hero
+    assert 'data-image="/static/projects/does-not-exist-md.webp"' in hero
     assert "does-not-exist.webp?v=" not in hero
     assert "/static/projects/does-not-exist-xs.webp " in hero
     assert "/static/projects/does-not-exist-sm.webp " in hero
@@ -748,7 +754,7 @@ def test_description_outside_open_overlay(app):
     assert "Selectable description text." in article[desc_para.start() :]
 
 
-def test_focus_project_identity_meta_and_software_application_ld(app):
+def test_focus_project_identity_meta_and_graph_ld(app):
     focus = make_project(
         title="Alpha Project",
         description="Alpha makes things fast. It also does more.",
@@ -775,19 +781,24 @@ def test_focus_project_identity_meta_and_software_application_ld(app):
         'Alpha makes things fast" />' in html
     )
     og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
-    assert og and "/static/projects/aicom.webp" in og.group(1)
+    assert og and "/static/projects/aicom.webp?v=" in og.group(1)
+    assert og.group(1).startswith("http://localhost/static/projects/")
     assert "/static/projects/porla.webp" not in og.group(1)
     assert '<meta property="og:image:width" content="1600" />' in html
 
+    # Slug routes emit one @graph script and no CollectionPage node. Alpha is
+    # not in PROJECT_DETAILS, so title/description keep the fallback logic.
     scripts = re.findall(
         r'<script type="application/ld\+json">(.*?)</script>', html, re.S
     )
-    parsed = [json.loads(s) for s in scripts]
-    collections = [p for p in parsed if p.get("@type") == "CollectionPage"]
-    assert len(collections) == 1
-    apps = [p for p in parsed if p.get("@type") == "SoftwareApplication"]
-    assert len(apps) == 1
-    app_ld = apps[0]
+    assert len(scripts) == 1
+    parsed = json.loads(scripts[0])
+    assert "CollectionPage" not in html
+    graph = parsed["@graph"]
+    assert [node["@type"] for node in graph] == ["WebPage", "SoftwareApplication"]
+    assert graph[0]["name"] == "Alpha Project — Alpha makes things fast"
+    assert graph[0]["url"] == "http://localhost/projects/alpha-project"
+    app_ld = graph[1]
     assert app_ld["name"] == "Alpha Project"
     assert app_ld["description"] == "Alpha makes things fast. It also does more."
     assert app_ld["url"].endswith("/projects/alpha-project")
@@ -842,7 +853,7 @@ def test_local_cover_urls_are_cache_busted(app):
     assert "aicom-hero.webp?v=" in source.group(0)
     for candidate in ("aicom-xs", "aicom-sm", "aicom-md"):
         assert f"{candidate}.webp?v=" in hero
-    assert re.search(r'data-image="[^"]*aicom\.webp\?v=', hero)
+    assert re.search(r'data-image="[^"]*aicom-md\.webp\?v=', hero)
     # Hero cover preloads (desktop hero ladder + mobile std ladder).
     head = html.split("<body", 1)[0]
     assert 'rel="preload" as="image"' in head
@@ -918,3 +929,194 @@ def test_jetbrains_mono_fonts_are_subsetted(app):
     # Newsreader 600 stays: books.html renders serif headings at
     # font-semibold (600), e.g. book titles.
     assert (fonts_dir / "newsreader-600.woff2").is_file()
+
+
+def test_focus_block_known_slug_only_with_focus(app):
+    focus = make_project(
+        title="aicom",
+        description="DB description that detail copy replaces.",
+        image_url="/static/projects/aicom.webp",
+        technologies=["Python", "PostgreSQL", "Redis", "Docker"],
+        github_link="https://github.com/example/aicom",
+        live_demo_link="https://www.npmjs.com/package/aicom",
+        is_featured=True,
+    )
+    other = make_project(title="Beta Project")
+    html = render_projects(
+        app,
+        [focus, other],
+        initial_slug="aicom",
+        focus_project=focus,
+        request_path="/projects/aicom",
+    )
+    assert (
+        "<title>aicom — automated commit messages — "
+        "Ollayor Maxammadnabiyev</title>" in html
+    )
+    assert "Commit messages without thinking about them." in html
+
+    section = html.split("Project detail", 1)[1].split(
+        '<div class="grid grid-cols-1', 1
+    )[0]
+    assert ">aicom</h2>" in section
+    assert "Losing flow to hand-written commit messages killed momentum" in section
+    # All stack chips render in the focus block, not just the card's first 3.
+    for tech in ("Python", "PostgreSQL", "Redis", "Docker"):
+        assert tech in section
+    assert "1,000+ downloads on npm" in section
+    assert 'href="https://github.com/example/aicom"' in section
+    assert 'aria-label="npm package for aicom"' in section
+
+    scripts = re.findall(
+        r'<script type="application/ld\+json">(.*?)</script>', html, re.S
+    )
+    assert len(scripts) == 1
+    graph = json.loads(scripts[0])["@graph"]
+    assert [node["@type"] for node in graph] == ["WebPage", "SoftwareApplication"]
+    assert graph[0]["name"] == (
+        "aicom — automated commit messages — Ollayor Maxammadnabiyev"
+    )
+    assert graph[0]["url"] == "http://localhost/projects/aicom"
+    assert graph[1]["name"] == "aicom"
+    assert graph[1]["description"].startswith(
+        "Commit messages without thinking about them. Losing flow"
+    )
+    assert "CollectionPage" not in html
+
+    # Index render of the same projects: no focus block, CollectionPage only.
+    plain = render_projects(app, [focus, other])
+    assert "Project detail" not in plain
+    assert "<title>Projects - Ollayor Maxammadnabiyev</title>" in plain
+    assert "SoftwareApplication" not in plain
+    plain_scripts = re.findall(
+        r'<script type="application/ld\+json">(.*?)</script>', plain, re.S
+    )
+    plain_parsed = [json.loads(s) for s in plain_scripts]
+    assert [p.get("@type") for p in plain_parsed] == ["CollectionPage"]
+
+
+def test_focus_block_qblog_uses_essay_count(app):
+    focus = make_project(
+        title="qblog",
+        description="DB description.",
+        image_url="/static/projects/qblog.webp",
+        technologies=["Flask", "Python"],
+        github_link="https://github.com/example/qblog",
+        live_demo_link="https://ollayor.uz",
+    )
+    html = render_projects(
+        app,
+        [focus],
+        initial_slug="qblog",
+        focus_project=focus,
+        request_path="/projects/qblog",
+        essay_count=13,
+    )
+    assert "qblog — blog &amp; projects — Ollayor Maxammadnabiyev" in html
+    assert "This website — blog, projects, and notes in one place." in html
+    assert "13 essays published so far" in html
+
+    fallback = render_projects(
+        app,
+        [focus],
+        initial_slug="qblog",
+        focus_project=focus,
+        request_path="/projects/qblog",
+    )
+    assert "Essays published so far" in fallback
+
+
+def test_data_why_known_unknown_and_dialog_element(app):
+    known = make_project(title="aicom", image_url="/static/projects/aicom.webp")
+    unknown = make_project(title="Alpha Project")
+    html = render_projects(app, [known, unknown])
+    articles = ARTICLE_RE.findall(html)
+    known_article = next(a for a in articles if 'data-slug="aicom"' in a)
+    unknown_article = next(a for a in articles if 'data-slug="alpha-project"' in a)
+    assert (
+        'data-why="Losing flow to hand-written commit messages killed momentum'
+        in known_article
+    )
+    assert 'data-why=""' in unknown_article
+    assert 'id="project-dialog-why"' in html
+    assert "dialogWhy.textContent = data.why" in html
+
+
+def test_focus_og_versioned_and_preload_resolves_focus_xcall(app):
+    hero = make_project(
+        title="aicom",
+        image_url="/static/projects/aicom.webp",
+        is_featured=True,
+    )
+    focus = make_project(
+        title="xCall",
+        description="DB description.",
+        image_url="/static/projects/xcall.webp",
+        technologies=["WebRTC"],
+    )
+    html = render_projects(
+        app,
+        [hero, focus],
+        initial_slug="xcall",
+        focus_project=focus,
+        request_path="/projects/xcall",
+    )
+    og = re.search(r'<meta property="og:image" content="([^"]+)"', html)
+    assert og and "xcall.webp?v=" in og.group(1)
+    assert og.group(1).startswith("http://localhost/static/projects/xcall.webp")
+
+    head = html.split("<body", 1)[0]
+    preloads = re.findall(r'<link rel="preload" as="image"[^>]*>', head)
+    joined = " ".join(preloads)
+    assert "xcall-hero-md.webp?v=" in joined
+    assert "xcall-xs.webp?v=" in joined
+    assert "aicom" not in joined
+    assert any(
+        'media="(min-width: 768px)"' in tag and "xcall-hero-md" in tag
+        for tag in preloads
+    )
+
+
+def test_history_js_navigate_structure_light(app):
+    # Source-structure asserts only: browser history behavior itself needs a
+    # real browser, which this suite does not drive.
+    html = render_projects(app, [make_project(title="One"), make_project(title="Two")])
+    nav = re.search(
+        r"function navigateToProject\(index\) \{(.*?)function renderProject",
+        html,
+        re.S,
+    )
+    assert nav is not None
+    body = nav.group(1)
+    assert "var wasOpen = dialog.open;" in body
+    assert "if (wasOpen)" in body
+    assert body.count("history.pushState") == 1
+    assert body.count("history.replaceState") == 1
+    assert html.count("history.pushState") == 1
+    assert "history.back()" in html
+    pop = re.search(
+        r"addEventListener\('popstate'.*?(?=Open the project named)", html, re.S
+    )
+    assert pop is not None
+    assert "suppressClose = true;" in pop.group(0)
+
+
+def test_reveal_fallback_conditional_and_scrollbar_gutter(app):
+    html = render_projects(app, [make_project()])
+    assert "}, 2500);" not in html
+    assert (
+        "if (!('IntersectionObserver' in window)) "
+        "document.documentElement.classList.add('reveal-fallback');" in html
+    )
+    assert "catch (err)" in html
+    body = re.search(r"<body[^>]*class=\"([^\"]+)\"", html)
+    assert body and "[scrollbar-gutter:stable]" in body.group(1)
+
+
+def test_404_robots_meta_via_client(app, client, monkeypatch):
+    from projects import Project
+
+    monkeypatch.setattr(Project, "get_visible_projects", staticmethod(list))
+    response = client.get("/projects/nope")
+    assert response.status_code == 404
+    assert '<meta name="robots" content="noindex" />' in response.get_data(as_text=True)
