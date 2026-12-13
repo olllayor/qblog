@@ -2,6 +2,8 @@ from datetime import datetime
 
 from flask import url_for
 
+from books import BOOK_SECTIONS
+
 
 def generate_sitemap(app, articles=None, projects=None):
     """Generate sitemap XML content"""
@@ -29,6 +31,12 @@ def generate_sitemap(app, articles=None, projects=None):
             "lastmod": datetime.now().strftime("%Y-%m-%d"),
             "changefreq": "weekly",
             "priority": "0.8",
+        },
+        {
+            "url": url_for("books", _external=True),
+            "lastmod": datetime.now().strftime("%Y-%m-%d"),
+            "changefreq": "monthly",
+            "priority": "0.7",
         },
         {
             "url": url_for("talks", _external=True),
@@ -76,6 +84,17 @@ def generate_image_sitemap(app, articles=None):
     ]
 
     images.extend(static_images)
+
+    for section in BOOK_SECTIONS:
+        for book in section["books"]:
+            images.append(
+                {
+                    "loc": url_for("static", filename=book["cover"], _external=True),
+                    "title": f"{book['title']} by {book['author']}",
+                    "caption": f"Cover of {book['title']} by {book['author']}",
+                    "page_url": url_for("books", _external=True),
+                }
+            )
 
     if articles:
         for article in articles:

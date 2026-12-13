@@ -39,6 +39,7 @@ from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import check_password_hash
 
 from articles import Article
+from books import BOOK_SECTIONS
 from database import close_db, get_database_url, init_db
 from icons import render_icon
 from images import ImageStore
@@ -613,6 +614,15 @@ def projects():
     visible_projects = Project.get_visible_projects()
     return edge_cache(
         make_response(render_template("projects.html", projects=visible_projects)),
+        300,
+    )
+
+
+@app.route("/books")
+@safe_cached(timeout=180)
+def books():
+    return edge_cache(
+        make_response(render_template("books.html", book_sections=BOOK_SECTIONS)),
         300,
     )
 
