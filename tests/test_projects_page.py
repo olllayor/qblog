@@ -1061,7 +1061,7 @@ def test_focus_block_qblog_uses_essay_count(app):
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
     outcome_sentence = (
-        "One deploy, millisecond pages — the whole site stays light enough to forget."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
@@ -1588,7 +1588,7 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
     assert (
-        "One deploy, millisecond pages — the whole site stays light enough to forget."
+        "New essays go live with the next deploy — no settings pages to visit."
         in section
     )
     assert "13 essays published so far" not in section
@@ -2278,6 +2278,9 @@ def test_project_details_have_problem_process_outcome_run(app):
         if slug == "aicom":
             # aicom drops its Run it block; the real terminal figure remains.
             assert "run" not in detail, slug
+        elif slug == "aimerge":
+            # Round-31: batch line appended after the INFO line.
+            assert len(detail["run"]) == 4, slug
         else:
             assert 2 <= len(detail["run"]) <= 3, slug
     assert details["porla"]["why"] == (
@@ -2362,7 +2365,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "One deploy, millisecond pages — the whole site stays light enough to forget.",
+            "New essays go live with the next deploy — no settings pages to visit.",
         ),
         (
             "xCall",
@@ -2529,7 +2532,7 @@ def test_focus_problem_process_run_outcome_sections(app):
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
     assert (
-        "One deploy, millisecond pages — the whole site stays light enough to forget."
+        "New essays go live with the next deploy — no settings pages to visit."
         in fallback_section
     )
 
@@ -2555,6 +2558,7 @@ def test_focus_terminal_run_lines_per_slug(app):
             "$ git merge feature-branch",
             "$ aimerge",
             "INFO: Conflict processing completed.",
+            "# or batch: aimerge --auto",
         ],
     }
     for slug, lines in expected.items():
@@ -4070,7 +4074,7 @@ def test_structural_variants_bubbles_steps_quote(app):
     )
     for line in app_module.PROJECT_DETAILS["aicom"]["diff_lines"]:
         assert line in aicom, line
-    assert aicom.count("text-emerald-400") >= 3
+    assert aicom.count("text-emerald-400") >= 2
     assert "text-rose-400" in aicom
     assert 'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"' in aicom
     assert "before:content-" not in aicom
@@ -4129,14 +4133,13 @@ def test_highlight_variants_per_slug_markers(app):
         "<ul" in aicom[diff_at - 200 : diff_at]
         or "list-none" in aicom[diff_at - 300 : diff_at]
     )
-    assert rows.count("<li") == 4
-    assert rows.count("text-emerald-400") == 3
+    assert rows.count("<li") == 3
+    assert rows.count("text-emerald-400") == 2
     assert rows.count("text-rose-400") == 1
     for line in (
         "- hand-written messages at 6pm",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
-        "+ staged scope only: what you added, nothing else",
     ):
         assert line in rows, line
 
@@ -4310,7 +4313,6 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
         "- hand-written messages at 6pm",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
-        "+ staged scope only: what you added, nothing else",
     ]
     assert "run" not in detail["order"]
     _, section = _slug_focus_html(app, "aicom", "aicom")
@@ -4351,7 +4353,7 @@ def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["highlights_style"] == "rows"
     assert qblog["outcome"] == (
-        "One deploy, millisecond pages — the whole site stays light enough to forget."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
 
 
@@ -4362,8 +4364,9 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    # --auto verified against upstream README (olllayor/aimerge main):
-    # "aimerge --auto" batch mode. Keep the Batch highlight only for --auto.
+    # Skip semantics verified against upstream cli.py (olllayor/aimerge main):
+    # the "s" branch continues without replacing the conflict text, so the
+    # markers stay for manual fixing. --auto lives in the run lines instead.
     assert aimerge["highlights"] == [
         {
             "label": "@@ proposal 1/3 @@",
@@ -4375,7 +4378,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Batch mode available (--auto)",
+            "text": "Skipped proposals leave the conflict markers intact for manual fixing",
         },
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -4455,7 +4458,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "One deploy, millisecond pages — the whole site stays light enough to forget."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     assert "One deploy ships the whole site" not in qblog["outcome"]
     assert "Mentors check scores" not in porla_detail["outcome"]
@@ -4637,7 +4640,7 @@ def test_round25_motion_cues_css_and_classes(app):
     assert ".step-pulse { animation: pu-pulse 2.2s ease-in-out infinite; }" in html
 
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    assert aicom.count("diff-line") == 4
+    assert aicom.count("diff-line") == 3
     _, porla = _slug_focus_html(app, "porla", "porla")
     assert porla.count("bubble-in") == 3
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
@@ -4809,7 +4812,7 @@ def test_round26_qblog_outcome_disjoint_and_aimerge_no_stats(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "One deploy, millisecond pages — the whole site stays light enough to forget."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     outcome = norm(qblog["outcome"])
     assert "fast" not in outcome
@@ -4872,14 +4875,13 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
         "- hand-written messages at 6pm",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
-        "+ staged scope only: what you added, nothing else",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
-    assert "+ staged scope only: what you added, nothing else" in aicom_section
+    assert "+ staged scope only: what you added, nothing else" not in aicom_section
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "One deploy, millisecond pages — the whole site stays light enough to forget."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
 
 
@@ -5112,7 +5114,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "stayed maintainable while everything around it changed."
     )
     assert qblog["outcome"] == (
-        "One deploy, millisecond pages — the whole site stays light enough to forget."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     combined = " ".join(
         [
@@ -5123,11 +5125,8 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         ]
     )
     assert combined.count("fast") == 0
-    assert combined.count("light") == 1
-    assert "light" in qblog["outcome"]
-    assert "light" not in " ".join(
-        [qblog["constraints"], qblog["next"], qblog["learnings"]]
-    )
+    assert combined.count("light") == 0
+    assert "light" not in qblog["outcome"]
 
     xcall = details["xcall"]
     assert xcall["highlights"][2] == (
@@ -5140,12 +5139,12 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "- hand-written messages at 6pm",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
-        "+ staged scope only: what you added, nothing else",
     ]
     assert details["aimerge"]["run"] == [
         "$ git merge feature-branch",
         "$ aimerge",
         "INFO: Conflict processing completed.",
+        "# or batch: aimerge --auto",
     ]
 
 
@@ -5343,7 +5342,6 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         "- hand-written messages at 6pm",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
-        "+ staged scope only: what you added, nothing else",
     ]
     a_others = norm(
         " ".join([aicom["why"], aicom["problem"], aicom["process"], aicom["outcome"]])
@@ -5363,7 +5361,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Batch mode available (--auto)",
+            "text": "Skipped proposals leave the conflict markers intact for manual fixing",
         },
     ]
     am_others = norm(" ".join([aimerge["process"], aimerge["outcome"]]))
@@ -5419,10 +5417,7 @@ def test_round29_dialog_image_dims_json_and_js(app):
 
 def test_round29_constraints_ruled_break_comment(app):
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    comment = (
-        "{# Deliberate ruled break: this wrapper carries mt-10 pt-8 border-t "
-        "to separate the stack from the closing sections. #}"
-    )
+    comment = "{# Deliberate ruled break before the constraints block, wherever it sits in slug order. #}"
     assert comment in source
     wrapper = '<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">'
     assert source.index(comment) < source.index(wrapper)
@@ -5443,7 +5438,6 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
         "- hand-written messages at 6pm",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
-        "+ staged scope only: what you added, nothing else",
     ]
     combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
     combined_sentences = [
@@ -5465,11 +5459,14 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
             assert sentence not in stripped, (line, sentence)
 
 
-def test_round30_aimerge_batch_highlight_learnings_sole_approval():
+def test_round30_aimerge_skip_highlight_learnings_sole_approval():
     import app as app_module
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    assert aimerge["highlights"][2]["text"] == "Batch mode available (--auto)"
+    assert (
+        aimerge["highlights"][2]["text"]
+        == "Skipped proposals leave the conflict markers intact for manual fixing"
+    )
     assert aimerge["learnings"] == (
         "Most conflicts are one line long; the tool earns its keep "
         "on the three-line ones."
@@ -5552,3 +5549,218 @@ def test_round30_dialog_image_markup_dims(app):
     # JS still overwrites/removes those defaults per project from JSON.
     assert "dialogImage.width = data.image_width;" in html
     assert "dialogImage.removeAttribute('width');" in html
+
+
+def test_round31_xcall_graded_muted_distinct_tiles(app):
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    # Caption/alt disclosure unchanged by the harder grade.
+    assert xcall["real_caption"] == "xCall, real app (test feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two test-pattern feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    assert ">xCall, real app (test feeds)</figcaption>" in section
+    assert f'alt="{xcall["real_alt"]}"' in section
+
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/xcall-real.webp") == (1244, 716)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 387)
+        real = app.jinja_env.filters["real_image"]("xcall")
+        assert real["width"] == 1244 and real["height"] == 716
+        assert " 672w, " in real["srcset"]
+        assert real["srcset"].endswith(" 1244w")
+
+    # Pixel readback after the additional saturation x0.55 / brightness
+    # x0.85 grade (q85, sm regenerated from the graded std at 672w):
+    # tiles stay distinct test patterns, saturation drops well below the
+    # pre-grade mean of ~0.60.
+    import statistics
+
+    from PIL import Image
+
+    img = Image.open(
+        Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
+    ).convert("RGB")
+    assert img.size == (1244, 716)
+    left = img.crop((60, 80, 560, 560))
+    right = img.crop((680, 80, 1180, 560))
+    for tile in (left, right):
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 40
+    left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
+    right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
+    assert abs(left_mean - right_mean) > 0.05
+    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sats = [
+        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
+        for r, g, b in sampled
+    ]
+    assert statistics.mean(sats) < 0.48
+
+
+def test_round31_aimerge_skip_highlight_batch_run_disjoint(app):
+    import hashlib
+
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    # Skip semantics verified upstream (cli.py "s" branch continues
+    # without replacing the conflict text, markers intact).
+    new_text = "Skipped proposals leave the conflict markers intact for manual fixing"
+    assert aimerge["highlights"][2]["text"] == new_text
+    assert aimerge["highlights"][2]["label"] == "@@ proposal 3/3 @@"
+    assert all("Batch mode available" not in h["text"] for h in aimerge["highlights"])
+    # Disjoint from process/outcome/constraints in both directions.
+    hl = norm(new_text)
+    for source in (aimerge["process"], aimerge["outcome"], aimerge["constraints"]):
+        assert hl not in norm(source), source
+        assert norm(source) not in hl, source
+    combined = norm(
+        " ".join([aimerge["process"], aimerge["outcome"], aimerge["constraints"]])
+    )
+    assert hl not in combined
+    assert combined not in hl
+    # --auto fact moved into the run lines.
+    assert aimerge["run"] == [
+        "$ git merge feature-branch",
+        "$ aimerge",
+        "INFO: Conflict processing completed.",
+        "# or batch: aimerge --auto",
+    ]
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert new_text in section
+    assert "# or batch: aimerge --auto" in section
+    assert "Batch mode available (--auto)" not in section
+    # Redacted capture byte-identical (no rerun / no Gemini key used).
+    projects_dir = Path(app.root_path) / "static" / "projects"
+    std_hash = hashlib.md5(
+        (projects_dir / "aimerge-real.webp").read_bytes(), usedforsecurity=False
+    ).hexdigest()
+    sm_hash = hashlib.md5(
+        (projects_dir / "aimerge-real-sm.webp").read_bytes(), usedforsecurity=False
+    ).hexdigest()
+    assert std_hash == "4435e818c2060ee4c74d09c4cbb34699"
+    assert sm_hash == "b1585a6a4e061e8cc5b251edac82036c"
+    assert aimerge["real_caption"] == (
+        "Terminal: conflict proposed and resolved (local path redacted)"
+    )
+
+
+def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    # Free-model claim verified upstream (README master: free OpenRouter
+    # models fetched automatically, "Zero configuration needed (just API
+    # key)"). The staged-scope line is gone; the free-model line, already
+    # diff_lines[2], appears exactly once (no duplicate row).
+    assert aicom["diff_lines"] == [
+        "- hand-written messages at 6pm",
+        "+ no editor opens mid-flow",
+        "+ free model, zero config beyond the key",
+    ]
+    assert (
+        sum(
+            line == "+ free model, zero config beyond the key"
+            for line in aicom["diff_lines"]
+        )
+        == 1
+    )
+    assert all("staged scope" not in line for line in aicom["diff_lines"])
+    # Disjoint vs process+outcome+why+constraints, both directions.
+    sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
+    combined = norm(" ".join(sources))
+    sentences = [
+        norm(s) for s in re.split(r"(?<=[.!?])\s+", " ".join(sources)) if s.strip()
+    ]
+    for line in aicom["diff_lines"]:
+        stripped = norm(line[1:].strip()) if line[:1] in "+-" else norm(line)
+        assert stripped not in combined, line
+        assert combined not in stripped, line
+        for sentence in sentences:
+            assert sentence not in stripped, (line, sentence)
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    assert "+ free model, zero config beyond the key" in section
+    assert section.count("+ free model, zero config beyond the key") == 1
+    assert "staged scope only" not in section
+
+
+def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    new_outcome = (
+        "New essays go live with the next deploy — no settings pages to visit."
+    )
+    assert qblog["outcome"] == new_outcome
+    # Old outcome phrases gone from app.py entirely (no substitution path
+    # in the template reintroduces them; tile keeps the {essays} count).
+    app_source = (Path(app.root_path) / "app.py").read_text()
+    assert "millisecond" not in app_source
+    assert "light enough" not in app_source
+    assert "One deploy, millisecond pages" not in app_source
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "millisecond" not in template_source
+    assert "light enough" not in template_source
+    # Disjoint vs problem/process/chips/highlights/constraints/next/learnings.
+    outcome = norm(new_outcome)
+    sources = [
+        qblog["problem"],
+        qblog["process"],
+        *qblog["highlights"],
+        qblog["constraints"],
+        qblog["next"],
+        qblog["learnings"],
+        *TECH_CHIPS_BY_SLUG["qblog"],
+    ]
+    for source in sources:
+        assert outcome not in norm(source), source
+        assert norm(source) not in outcome, source
+    combined_sources = norm(" ".join(sources))
+    assert outcome not in combined_sources
+    assert combined_sources not in outcome
+    # "fast" purge across outcome+constraints+next+learnings+cta.
+    combined = " ".join(
+        [
+            qblog["outcome"],
+            qblog["constraints"],
+            qblog["next"],
+            qblog["learnings"],
+            qblog["cta"],
+        ]
+    )
+    assert combined.count("fast") == 0
+    # Rendered focus block shows the new outcome, stat tile still counts.
+    _, section = _slug_focus_html(app, "qblog", "qblog", essay_count=13)
+    assert new_outcome in section
+    assert ">13</p>" in section
+    assert "millisecond" not in section
+    assert "light enough" not in section
+
+
+def test_round31_constraints_comment_generalized(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    comment = (
+        "{# Deliberate ruled break before the constraints block, "
+        "wherever it sits in slug order. #}"
+    )
+    assert comment in source
+    assert "to separate the stack from the closing sections" not in source
+    wrapper = '<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">'
+    assert source.index(comment) < source.index(wrapper)
+    # Wrapper unchanged; comment never reaches rendered output.
+    _, section = _slug_focus_html(app, "qblog", "qblog")
+    assert wrapper in section
+    assert "Deliberate ruled break" not in section
