@@ -1050,10 +1050,7 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "This website — blog, projects, and notes in one place." in html
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
-    outcome_sentence = (
-        "Essays load fast and stay readable — no dashboards between "
-        "writing and reading."
-    )
+    outcome_sentence = "You get the essay, not the platform around it."
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
 
@@ -1578,10 +1575,7 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     )[0]
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
-    assert (
-        "Essays load fast and stay readable — no dashboards between "
-        "writing and reading." in section
-    )
+    assert "You get the essay, not the platform around it." in section
     assert "13 essays published so far" not in section
 
 
@@ -2234,11 +2228,23 @@ def test_focus_highlights_stack_next_and_full_chips(app):
             "next": "What's next",
             "learnings": "Learnings",
         }
+        order = app_module.PROJECT_DETAILS[slug]["order"]
         positions = [
             section.index(f">{heading_by_section[s]}</h2>")
-            for s in app_module.PROJECT_DETAILS[slug]["order"]
+            for s in order
+            if s != "real"
         ]
         assert positions == sorted(positions), title
+        # Real figure sits at the 'real' token position in the order.
+        real_at = section.index(f"/static/projects/{slug}-real.webp")
+        real_idx = order.index("real")
+        if real_idx > 0:
+            prev = order[real_idx - 1]
+            assert section.index(f">{heading_by_section[prev]}</h2>") < real_at, title
+        if real_idx < len(order) - 1:
+            nxt = order[real_idx + 1]
+            assert nxt != "real"
+            assert real_at < section.index(f">{heading_by_section[nxt]}</h2>"), title
 
     # Index page renders no focus detail sections.
     plain = render_projects(app, [make_project(title="aicom")])
@@ -2338,7 +2344,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "Essays load fast and stay readable — no dashboards between writing and reading.",
+            "You get the essay, not the platform around it.",
         ),
         (
             "xCall",
@@ -2387,7 +2393,7 @@ def test_focus_problem_process_run_outcome_sections(app):
         assert 'id="project-dialog-evidence"' in html
         # Per-slug order: Run it early for CLI slugs, Outcome first for
         # xcall, Highlights first for porla, Constraints early for qblog.
-        # The real figure stays immediately after Highlights.
+        # The real figure sits at its 'real' token in each order.
         pre = re.search(r"<pre[^>]*>(.*?)</pre>", section, re.S)
         assert pre is not None, title
         assert "font-mono" in pre.group(0)
@@ -2421,14 +2427,14 @@ def test_focus_problem_process_run_outcome_sections(app):
             ],
             "aimerge": [
                 "problem",
-                "process",
                 "run",
                 "pre",
-                "highlights",
                 "real",
+                "process",
+                "highlights",
                 "outcome",
-                "stack",
                 "constraints",
+                "stack",
                 "next",
                 "learnings",
             ],
@@ -2488,10 +2494,7 @@ def test_focus_problem_process_run_outcome_sections(app):
     )
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
-    assert (
-        "Essays load fast and stay readable — no dashboards between "
-        "writing and reading." in fallback_section
-    )
+    assert "You get the essay, not the platform around it." in fallback_section
 
 
 def test_focus_terminal_run_lines_per_slug(app):
@@ -2874,9 +2877,9 @@ def test_project_details_stats_and_constraints_shape():
         "Mentors check scores in the same thread — no exports, no screenshots."
     )
     assert details["aimerge"]["stats"] == [
-        {"value": "2 sides", "label": "read per conflict"},
-        {"value": "1 approval", "label": "before any write"},
-        {"value": "CLI", "label": "inside your terminal"},
+        {"value": "Hunk by hunk", "label": "conflict reviewed"},
+        {"value": "Approval", "label": "before any write"},
+        {"value": "Terminal-native", "label": "works where you commit"},
     ]
     assert details["aimerge"]["outcome"] == (
         "Review cycles shrink from marker-editing sessions to a single approval prompt."
@@ -2909,9 +2912,9 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
             "2025",
         ],
         "aimerge": [
-            "2 sides",
-            "1 approval",
-            "CLI",
+            "Hunk by hunk",
+            "Approval",
+            "Terminal-native",
         ],
     }
     import app as app_module
@@ -2940,7 +2943,7 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
         )
         assert ">Constraints</h2>" in section, slug
         # Full focus order: cover figure and links first, then the
-        # per-slug section order (real figure right after Highlights).
+        # per-slug section order (real figure at its order token).
         positions = {
             "cover": section.index("</figure>"),
             "links": section.index("https://github.com/example/tool"),
@@ -2973,11 +2976,11 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
                 "links",
                 "problem",
                 "run",
-                "highlights",
                 "real",
+                "highlights",
                 "outcome",
-                "stack",
                 "constraints",
+                "stack",
                 "next",
                 "learnings",
             ],
@@ -3158,12 +3161,16 @@ def test_outcome_tiles_not_duplicated_in_highlights():
         source_texts = [detail["problem"], detail["process"], *detail["highlights"]]
         combined_source = norm(" ".join(source_texts))
         assert outcome not in combined_source, (slug, outcome)
+        # Vice versa: no source sentence is inside the outcome either.
+        assert combined_source not in outcome, (slug, outcome)
         sentences = []
         for text in source_texts:
             sentences.extend(
                 norm(s) for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()
             )
         assert outcome not in sentences, (slug, outcome)
+        for sentence in sentences:
+            assert sentence not in outcome, (slug, sentence)
         stat_values = [norm(s["value"]) for s in detail["stats"]]
         assert outcome not in stat_values, (slug, outcome)
         for stat in detail["stats"]:
@@ -3182,7 +3189,9 @@ def test_outcome_tiles_not_duplicated_in_highlights():
             assert combined not in chips, (slug, stat)
             for chip in chips:
                 assert combined not in chip, (slug, stat, chip)
-            assert value not in outcome, (slug, stat, outcome)
+            # Combined value+label stays out of the outcome (a single
+            # word such as aimerge's "Approval" may recur there).
+            assert combined not in outcome, (slug, stat, outcome)
     # qblog outcome must stay disjoint from its evidence/tile text: the
     # count lives in the tile and dialog evidence, not the outcome.
     qblog = app_module.PROJECT_DETAILS["qblog"]
@@ -3194,6 +3203,8 @@ def test_outcome_tiles_not_duplicated_in_highlights():
     tile = qblog["stats"][0]
     tile_combined = norm(f"{tile['value']} {tile['label']}")
     assert tile_combined not in q_outcome
+    for phrase in ("load fast", "stay readable", "dashboards"):
+        assert phrase not in q_outcome, phrase
 
 
 def test_outcome_prefixes_not_evidence_style_for_new_slugs():
@@ -3458,6 +3469,7 @@ def test_focus_section_macros_and_order_loop(app):
         "sec_process",
         "sec_highlights",
         "sec_run",
+        "sec_real",
         "sec_outcome",
         "sec_stack",
         "sec_constraints",
@@ -3486,12 +3498,12 @@ def test_focus_section_heading_order_per_slug(app):
         ],
         "aimerge": [
             "The problem",
-            "How it works",
             "Run it",
+            "How it works",
             "Highlights",
             "Outcome",
-            "Stack",
             "Constraints",
+            "Stack",
             "What's next",
             "Learnings",
         ],
@@ -3536,15 +3548,114 @@ def test_focus_section_heading_order_per_slug(app):
             for h in re.findall(r"<h2[^>]*>(.*?)</h2>", section, re.S)
         ]
 
+    # PROJECT_DETAILS orders are the distinct per-slug token lists.
+    import app as app_module
+
+    assert {s: d["order"] for s, d in app_module.PROJECT_DETAILS.items()} == {
+        "aicom": [
+            "problem",
+            "process",
+            "run",
+            "highlights",
+            "real",
+            "outcome",
+            "stack",
+            "constraints",
+            "next",
+            "learnings",
+        ],
+        "aimerge": [
+            "problem",
+            "run",
+            "real",
+            "process",
+            "highlights",
+            "outcome",
+            "constraints",
+            "stack",
+            "next",
+            "learnings",
+        ],
+        "xcall": [
+            "outcome",
+            "problem",
+            "process",
+            "highlights",
+            "real",
+            "run",
+            "stack",
+            "constraints",
+            "next",
+            "learnings",
+        ],
+        "porla": [
+            "highlights",
+            "real",
+            "problem",
+            "process",
+            "run",
+            "outcome",
+            "stack",
+            "constraints",
+            "next",
+            "learnings",
+        ],
+        "qblog": [
+            "problem",
+            "process",
+            "constraints",
+            "highlights",
+            "real",
+            "run",
+            "outcome",
+            "stack",
+            "next",
+            "learnings",
+        ],
+    }
+    heading_by_section = {
+        "problem": "The problem",
+        "process": "How it works",
+        "highlights": "Highlights",
+        "run": "Run it",
+        "outcome": "Outcome",
+        "stack": "Stack",
+        "constraints": "Constraints",
+        "next": "What's next",
+        "learnings": "Learnings",
+    }
     orders = []
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
         headings = headings_of(section)
         assert headings == expected[slug], (slug, headings)
+        order = app_module.PROJECT_DETAILS[slug]["order"]
+        assert headings == [heading_by_section[s] for s in order if s != "real"], slug
+        # Real figure position follows its token between heading markers.
+        token_positions = []
+        for token in order:
+            if token == "real":
+                token_positions.append(
+                    section.index(f"/static/projects/{slug}-real.webp")
+                )
+            else:
+                token_positions.append(
+                    section.index(f">{heading_by_section[token]}</h2>")
+                )
+        assert token_positions == sorted(token_positions), slug
+        # Headline variety: highlights/run/next are text-xl, others text-2xl.
+        for small in ("Highlights", "Run it", "What's next"):
+            assert (
+                f'<h2 class="font-serif text-xl font-bold mt-8 mb-3">{small}</h2>'
+                in section
+            ), slug
+        assert (
+            '<h2 class="font-serif text-2xl font-bold mt-8 mb-3">'
+            "The problem</h2>" in section
+        ), slug
         orders.append(tuple(headings))
-    # aicom/aimerge share the default order; the other three differ.
-    assert len(set(orders)) == 4
-    assert orders[0] == orders[4]
+    # All five heading orders are distinct.
+    assert len(set(orders)) == 5
 
     # Unknown slugs use the default order with existing fallbacks: no
     # detail headings, but stack chips still render.
@@ -3563,6 +3674,7 @@ def test_focus_section_heading_order_per_slug(app):
     section = html.split('<section class="mb-10">', 1)[1].split("</section>", 1)[0]
     assert headings_of(section) == []
     assert "Python" in section
+    assert "-real.webp" not in section
 
 
 def test_cover_alt_card_focus_and_dialog(app):
@@ -3636,3 +3748,53 @@ def test_section_treatment_constraints_spacing_and_learnings_wrapper(app):
         wrapper_at = section.index(wrapper)
         text_at = section.index(app_module.PROJECT_DETAILS[slug]["learnings"])
         assert learnings_at < wrapper_at < text_at, slug
+
+
+def test_og_image_alt_is_cover_alt_for_focus_and_list(app):
+    import app as app_module
+
+    def og_alt(html):
+        match = re.search(r'property="og:image:alt"[^>]*content="([^"]+)"', html, re.S)
+        assert match is not None
+        return unescape(match.group(1))
+
+    def twitter_alt(html):
+        match = re.search(r'name="twitter:image:alt"[^>]*content="([^"]+)"', html, re.S)
+        assert match is not None
+        return unescape(match.group(1))
+
+    for title, slug in KNOWN_SLUGS:
+        html, _ = _slug_focus_html(app, title, slug)
+        expected = app_module.PROJECT_DETAILS[slug]["cover_alt"]
+        assert og_alt(html) == expected, slug
+        assert twitter_alt(html) == expected, slug
+
+    # List page: first project's cover_alt.
+    html = render_projects(app, _five_real_projects())
+    assert og_alt(html) == app_module.PROJECT_DETAILS["aicom"]["cover_alt"]
+    assert twitter_alt(html) == app_module.PROJECT_DETAILS["aicom"]["cover_alt"]
+
+    # Unknown slug falls back to "<title> project cover".
+    unknown = make_project(title="OgFallback", image_url="/static/projects/aicom.webp")
+    html = render_projects(
+        app,
+        [unknown],
+        focus_project=unknown,
+        request_path="/projects/ogfallback",
+    )
+    assert og_alt(html) == "OgFallback project cover"
+
+
+def test_real_figure_gate_is_real_image_presence(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    # Hard-coded slug allowlist is gone; presence of a real image gates it.
+    assert (
+        "_focus_slug in ['qblog', 'aimerge', 'porla', 'aicom', 'xcall']" not in source
+    )
+    assert "{% set _real = _focus_slug | real_image %}" in source
+    assert "macro sec_real" in source
+    assert "real and real.src" in source
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        assert f"/static/projects/{slug}-real.webp?v=" in section, slug
+        assert f"/static/projects/{slug}-real-sm.webp?v=" in section, slug

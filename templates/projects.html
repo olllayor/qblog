@@ -23,11 +23,12 @@
 {% set page_image_ns = namespace(url='', alt='') %}
 {% if focus_project and focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
 	{% set page_image_ns.url = site_url + (focus_project.image_url | cover_url) %}
-	{% set page_image_ns.alt = focus_project.title ~ ' project cover' %}
+	{% set _og_detail = project_details.get(focus_project.title | slugify) %}
+	{% set page_image_ns.alt = _og_detail.cover_alt if _og_detail and _og_detail.cover_alt else (focus_project.title ~ ' project cover') %}
 {% else %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
 	{% for _p in _og_candidates %}
-	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.url = site_url + (_p.image_url | cover_url) %}{% set page_image_ns.alt = _p.title ~ ' project cover' %}{% endif %}
+	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.url = site_url + (_p.image_url | cover_url) %}{% set _og_detail = project_details.get(_p.title | slugify) %}{% set page_image_ns.alt = _og_detail.cover_alt if _og_detail and _og_detail.cover_alt else (_p.title ~ ' project cover') %}{% endif %}
 {% endfor %}
 {% endif %}
 {% set page_image = page_image_ns.url %}
@@ -88,7 +89,7 @@
 
 {% macro sec_highlights(detail) %}
 	{% if detail and detail.highlights %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Highlights</h2>
+	<h2 class="font-serif text-xl font-bold mt-8 mb-3">Highlights</h2>
 	<ul class="list-disc pl-5 space-y-1 text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">
 	{% for _highlight in detail.highlights %}
 	<li>{{ _highlight }}</li>
@@ -99,8 +100,28 @@
 
 {% macro sec_run(detail) %}
 	{% if detail and detail.run %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">Run it</h2>
+	<h2 class="font-serif text-xl font-bold mt-8 mb-3">Run it</h2>
 	<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ detail.run | join('\n') }}</pre>
+	{% endif %}
+{% endmacro %}
+
+{% macro sec_real(detail, real, title) %}
+	{% if real and real.src %}
+	<figure class="{{ detail.figure_class if detail and detail.figure_class else 'mt-8 max-w-2xl' }}">
+		<img
+			src="{{ real.src }}"
+			srcset="{{ real.srcset }}"
+			sizes="{{ real.sizes }}"
+			alt="{{ detail.real_alt if detail and detail.real_alt else ('Real ' ~ title ~ ' screenshot') }}"
+			width="{{ real.width }}"
+			height="{{ real.height }}"
+			loading="lazy"
+			decoding="async"
+			class="w-full rounded-2xl"
+			onerror="this.remove()"
+		/>
+		<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if detail and detail.real_caption %}{{ detail.real_caption }}{% else %}{{ title }}, real app{% endif %}</figcaption>
+	</figure>
 	{% endif %}
 {% endmacro %}
 
@@ -146,7 +167,7 @@
 
 {% macro sec_next(detail) %}
 	{% if detail and detail.next %}
-	<h2 class="font-serif text-2xl font-bold mt-8 mb-3">What's next</h2>
+	<h2 class="font-serif text-xl font-bold mt-8 mb-3">What's next</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
 	{% endif %}
 {% endmacro %}
@@ -567,31 +588,13 @@
 						</figure>
 					{% endif %}
 					{{ project_links(focus_project.title, _focus_gh, _focus_dm, 'full', _focus_lbl) }}
-					{% set _focus_order = _focus_detail.order if _focus_detail and _focus_detail.order else ['problem', 'process', 'run', 'highlights', 'outcome', 'stack', 'constraints', 'next', 'learnings'] %}
+					{% set _focus_order = _focus_detail.order if _focus_detail and _focus_detail.order else ['problem', 'process', 'run', 'highlights', 'real', 'outcome', 'stack', 'constraints', 'next', 'learnings'] %}
+					{% set _real = _focus_slug | real_image %}
 					{% for _section in _focus_order %}
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
 						{% elif _section == 'highlights' %}{{ sec_highlights(_focus_detail) }}
-						{% if _focus_slug in ['qblog', 'aimerge', 'porla', 'aicom', 'xcall'] and _focus_is_local_cover %}
-						{% set r = _focus_slug | real_image %}
-						{% if r %}
-						<figure class="{{ _focus_detail.figure_class if _focus_detail and _focus_detail.figure_class else 'mt-8 max-w-2xl' }}">
-							<img
-								src="{{ r.src }}"
-								srcset="{{ r.srcset }}"
-								sizes="{{ r.sizes }}"
-								alt="{{ _focus_detail.real_alt if _focus_detail and _focus_detail.real_alt else ('Real ' ~ focus_project.title ~ ' screenshot') }}"
-								width="{{ r.width }}"
-								height="{{ r.height }}"
-								loading="lazy"
-								decoding="async"
-								class="w-full rounded-2xl"
-								onerror="this.remove()"
-							/>
-							<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if _focus_detail and _focus_detail.real_caption %}{{ _focus_detail.real_caption }}{% else %}{{ focus_project.title }}, real app{% endif %}</figcaption>
-						</figure>
-						{% endif %}
-						{% endif %}
+						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count) }}
 						{% elif _section == 'stack' %}{{ sec_stack(_focus_detail, _focus_techs, focus_project) }}

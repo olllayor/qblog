@@ -174,6 +174,7 @@ PROJECT_DETAILS = {
             "process",
             "run",
             "highlights",
+            "real",
             "outcome",
             "stack",
             "constraints",
@@ -207,10 +208,7 @@ PROJECT_DETAILS = {
         "next": "Publish consistently and keep the page fast.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": (
-            "Essays load fast and stay readable — no dashboards between "
-            "writing and reading."
-        ),
+        "outcome": "You get the essay, not the platform around it.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
             {"value": "5", "label": "projects documented here"},
@@ -228,6 +226,7 @@ PROJECT_DETAILS = {
             "process",
             "constraints",
             "highlights",
+            "real",
             "run",
             "outcome",
             "stack",
@@ -279,6 +278,7 @@ PROJECT_DETAILS = {
             "problem",
             "process",
             "highlights",
+            "real",
             "run",
             "stack",
             "constraints",
@@ -329,6 +329,7 @@ PROJECT_DETAILS = {
         "real_sizes": "(max-width: 767px) 100vw, 576px",
         "order": [
             "highlights",
+            "real",
             "problem",
             "process",
             "run",
@@ -367,9 +368,9 @@ PROJECT_DETAILS = {
             "approval prompt."
         ),
         "stats": [
-            {"value": "2 sides", "label": "read per conflict"},
-            {"value": "1 approval", "label": "before any write"},
-            {"value": "CLI", "label": "inside your terminal"},
+            {"value": "Hunk by hunk", "label": "conflict reviewed"},
+            {"value": "Approval", "label": "before any write"},
+            {"value": "Terminal-native", "label": "works where you commit"},
         ],
         "accent": "#a78bfa",
         "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
@@ -378,12 +379,13 @@ PROJECT_DETAILS = {
         "real_sizes": "(max-width: 767px) 100vw, 896px",
         "order": [
             "problem",
-            "process",
             "run",
+            "real",
+            "process",
             "highlights",
             "outcome",
-            "stack",
             "constraints",
+            "stack",
             "next",
             "learnings",
         ],
