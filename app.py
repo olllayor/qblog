@@ -146,7 +146,7 @@ COVER_DISPLAY_PX = 672
 # evidence line needs the live essay count, so this holds the fallback
 # text; templates/projects.html swaps in the count-aware line when
 # essay_count is available.
-# Layout axes are independent by design: breakout/framed select figure presentation, real_width is the single display-width source for style+sizes.
+# Layout axes are independent by design: figure_variant selects figure presentation, real_width is the single display-width source for style+sizes.
 PROJECT_DETAILS = {
     "aicom": {
         "tagline": "aicom — automated commit messages",
@@ -164,13 +164,13 @@ PROJECT_DETAILS = {
         "diff_lines": [
             "- wip: stuff",
             "+ fix(api): guard empty diff before prompting",
-            "+ free model, zero config beyond the key",
+            "+ fix(auth): reject empty token on refresh",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
         "outcome_style": "band",
         "accent": "#34d399",
-        "breakout": False,
+        "figure_variant": "standard",
         "closing": "Ship the message, keep the flow.",
         "cta": "Ship your next commit without the stall.",
         "cta_style": "terminal",
@@ -214,7 +214,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "One git push publishes an essay — no settings pages to visit.",
+        "outcome": "From draft to published in one push, with nothing else to babysit.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -222,7 +222,7 @@ PROJECT_DETAILS = {
         "highlights_style": "rows",
         "outcome_style": "band",
         "accent": "#f59e0b",
-        "breakout": False,
+        "figure_variant": "standard",
         "closing": "New essays land here first.",
         "cta": "Essays first, platform second.",
         "cta_style": "quote",
@@ -246,10 +246,7 @@ PROJECT_DETAILS = {
             "next",
             "learnings",
         ],
-        "constraints": (
-            "No CMS and no comments by design — publishing is a git "
-            "operation, and the surface stays small."
-        ),
+        "constraints": "No comments or accounts by design — the surface stays small.",
         "learnings": "The boring stack wins: fewer moving parts meant everything stayed maintainable while everything around it changed.",
         "run": [
             "$ git clone https://github.com/olllayor/qblog",
@@ -280,7 +277,7 @@ PROJECT_DETAILS = {
         ],
         "accent": "#2dd4bf",
         "outcome_style": "quote",
-        "breakout": True,
+        "figure_variant": "breakout",
         "closing": "Your next stranger is one click away.",
         "cta": "Bring strangers face to face in your product.",
         "cta_style": "band",
@@ -346,12 +343,11 @@ PROJECT_DETAILS = {
         "highlights_style": "bubbles",
         "outcome_style": "bubble",
         "accent": "#38bdf8",
-        "framed": True,
-        "breakout": False,
+        "figure_variant": "framed",
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "Courses that live in the chat your students already open every morning.",
+        "cta_body": "Quizzes graded the moment students tap an answer.",
         "cta_button": {
             "label": "Open the bot",
             "href": "https://t.me/porlabot",
@@ -404,7 +400,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Key lives in GEMINI_API_KEY, not in your repo",
+                "text": "A whole branch's conflicts resolved before the coffee cools",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
@@ -416,7 +412,7 @@ PROJECT_DETAILS = {
         "highlights_style": "hunks",
         "outcome_style": "terminal",
         "accent": "#a78bfa",
-        "breakout": True,
+        "figure_variant": "breakout",
         "closing": "Conflicts proposed, not fought.",
         "cta": "Let the tool propose, you dispose.",
         "cta_style": "plain",
@@ -713,7 +709,8 @@ def real_image(slug):
             continue
         by_width[dims[0]] = f"{static_versioned(f'projects/{url_name}')} {dims[0]}w"
     candidates = [by_width[w] for w in sorted(by_width)]
-    real_width = (PROJECT_DETAILS.get(slug) or {}).get("real_width", COVER_DISPLAY_PX)
+    detail = PROJECT_DETAILS.get(slug) or {}
+    real_width = detail.get("real_width", COVER_DISPLAY_PX)
     sizes = f"(max-width: 767px) 100vw, {real_width}px"
     return {
         "src": static_versioned(f"projects/{slug}-real.webp"),
@@ -721,6 +718,7 @@ def real_image(slug):
         "sizes": sizes,
         "width": std_dims[0],
         "height": std_dims[1],
+        "figure_variant": detail.get("figure_variant", "standard"),
     }
 
 
