@@ -2,8 +2,8 @@
 {% set page_title = page_title or "Ollayor Maxammadnabiyev - Software Engineer & Python Developer" %} {% set
 page_description = page_description or "Ollayor Maxammadnabiyev is a Software Engineer from Uzbekistan specializing in
 Python, JS/TS, NestJs,(Node.js) Flask, FastAPI, web development, ai integrations, telegram bots and building innovative
-solutions. Available for freelance projects." %} {% set page_url = page_url or request.base_url %} {% set page_image =
-page_image or url_for('static', filename='myself-social-optimized.jpg', _external=True) %} {% set site_name = "Ollayor Maxammadnabiyev" %}
+solutions. Available for freelance projects." %} {% set page_url = page_url or (site_url + request.path) %} {% set page_image =
+page_image or (site_url + url_for('static', filename='myself-social-optimized.jpg')) %} {% set site_name = "Ollayor Maxammadnabiyev" %}
 
 <!-- Basic Meta Tags -->
 <title>{{ page_title }}</title>
