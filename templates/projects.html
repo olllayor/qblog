@@ -212,7 +212,7 @@
 {% macro sec_stack(detail, techs, focus_project) %}
 	<div class="mt-10">
 	{% if detail %}
-	<h2 class="font-serif text-2xl font-bold mb-3">Stack</h2>
+	<h2 class="font-serif text-xl font-bold mb-3">Stack</h2>
 	{% endif %}
 	{{ tech_chips(techs, 'full') }}
 	{% if detail and detail.merge_constraints and detail.constraints %}
@@ -229,7 +229,7 @@
 	{% if detail and detail.constraints %}
 	{# Deliberate ruled break: this wrapper carries mt-10 pt-8 border-t to separate the stack from the closing sections. #}
 	<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">
-	<h2 class="font-serif text-2xl font-bold mb-3">Constraints</h2>
+	<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.constraints }}</p>
 	</div>
 	{% endif %}
@@ -238,7 +238,7 @@
 {% macro sec_next(detail) %}
 	{% if detail and detail.next %}
 	<div class="mt-10">
-	<h2 class="font-serif text-2xl font-bold mb-3">What's next</h2>
+	<h2 class="font-serif text-xl font-bold mb-3">What's next</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
 	{% if detail.merge_learnings and detail.learnings %}
 	<h3 class="text-sm font-semibold mt-4">Learnings</h3>
@@ -251,7 +251,7 @@
 {% macro sec_learnings(detail) %}
 	{% if detail and detail.learnings %}
 	<div class="mt-12">
-	<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>
+	<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>
 	{% if detail.learnings_style == 'quote' %}
 	<blockquote><p class="font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto mt-6 before:content-['“'] before:block before:font-serif before:text-5xl before:leading-none before:text-gray-400 dark:before:text-gray-600">{{ detail.learnings }}</p></blockquote>
 	{% else %}
@@ -511,6 +511,7 @@
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}
+	{% if not focus_project %}
 	body:has(#project-dialog[open]) {
 		overflow: hidden;
 	}
@@ -554,6 +555,7 @@
 			transform: none;
 		}
 	}
+	{% endif %}
 	@media (prefers-reduced-motion: no-preference) {
 		@keyframes pu-fade-up {
 			from { opacity: 0; transform: translateY(6px); }
@@ -578,11 +580,16 @@
 			opacity: 1;
 			transform: none;
 		}
-		.projects-js .reveal.is-inview,
+		.projects-js .reveal.is-inview {
+			animation: none;
+			transition: none;
+		}
+		{% if not focus_project %}
 		#project-dialog[open] {
 			animation: none;
 			transition: none;
 		}
+		{% endif %}
 		.project-media {
 			transition: none !important;
 		}
@@ -768,7 +775,7 @@
 					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
 				<p class="text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed">
-					I take on freelance builds — web apps, bots, and developer tools.
+					{% if focus_project and _focus_detail and _focus_detail.cta_body %}{{ _focus_detail.cta_body }}{% else %}I take on freelance builds — web apps, bots, and developer tools.{% endif %}
 				</p>
 				<a
 					href="mailto:contact@ollayor.uz"
@@ -807,6 +814,8 @@
 					<img
 						id="project-dialog-image"
 						alt="Project cover"
+						width="1024"
+						height="640"
 						decoding="async"
 						class="h-full w-full object-cover"
 					/>
@@ -901,6 +910,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% if not focus_project %}
 		<script>
 			(function () {
 				var cards = Array.prototype.slice.call(document.querySelectorAll('.project-card'));
@@ -1076,20 +1086,6 @@
 					navigateToProject(cards.indexOf(card), 'closed');
 				});
 
-				document.querySelectorAll('.tech-more-btn').forEach(function (btn) {
-					btn.addEventListener('click', function () {
-						var card = btn.closest('.project-card');
-						if (!card) return;
-						var expanded = btn.getAttribute('aria-expanded') === 'true';
-						var nowExpanded = !expanded;
-						card.querySelectorAll('.tech-extra').forEach(function (chip) {
-							chip.hidden = !nowExpanded;
-						});
-						btn.setAttribute('aria-expanded', nowExpanded ? 'true' : 'false');
-						btn.textContent = nowExpanded ? 'Show less' : '+' + btn.dataset.moreCount + ' more';
-					});
-				});
-
 				var dialogCloseBtn = document.getElementById('project-dialog-close');
 				var dialogPrevBtn = document.getElementById('project-dialog-prev');
 				var dialogNextBtn = document.getElementById('project-dialog-next');
@@ -1170,6 +1166,25 @@
 					}
 					sessionDepth = 0;
 				});
+			})();
+		</script>
+{% endif %}
+		<script>
+			(function () {
+				document.querySelectorAll('.tech-more-btn').forEach(function (btn) {
+					btn.addEventListener('click', function () {
+						var card = btn.closest('.project-card');
+						if (!card) return;
+						var expanded = btn.getAttribute('aria-expanded') === 'true';
+						var nowExpanded = !expanded;
+						card.querySelectorAll('.tech-extra').forEach(function (chip) {
+							chip.hidden = !nowExpanded;
+						});
+						btn.setAttribute('aria-expanded', nowExpanded ? 'true' : 'false');
+						btn.textContent = nowExpanded ? 'Show less' : '+' + btn.dataset.moreCount + ' more';
+					});
+				});
+
 				/* Scroll reveal */
 				var revealEls = document.querySelectorAll('.reveal');
 				try {
