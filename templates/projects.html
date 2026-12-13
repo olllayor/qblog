@@ -1,16 +1,9 @@
 {% extends 'base.html' %}
 
 {% set _qblog_evidence = (essay_count | string ~ ' essay' ~ ('s' if essay_count != 1 else '') ~ ' published so far') if essay_count is defined and essay_count else '' %}
-{% set PROJECT_DETAILS = {
-	"aicom": {"tagline": "aicom — automated commit messages", "claim": "Commit messages without thinking about them.", "why": "Losing flow to hand-written commit messages killed momentum, so aicom reads the staged diff and writes a conventional message instead — then pushes it.", "evidence": "1,000+ downloads on npm"},
-	"qblog": {"tagline": "qblog — blog & projects", "claim": "This website — blog, projects, and notes in one place.", "why": "One fast place to publish writing and ship projects without CMS overhead.", "evidence": _qblog_evidence or "Essays published so far"},
-	"xcall": {"tagline": "xCall — instant random video chat", "claim": "A random stranger, an instant video call.", "why": "WebRTC demos are usually two tabs of yourself; xCall pairs strangers with almost zero setup.", "evidence": "Live at xcall.ollayor.uz"},
-	"porla": {"tagline": "porla — classroom bot for Telegram", "claim": "A classroom that runs inside Telegram.", "why": "Students already live in Telegram, so porla turns the chat into courses, quizzes, and progress instead of another app to open.", "evidence": "Live bot on Telegram"},
-	"aimerge": {"tagline": "aimerge — AI merge-conflict fixes", "claim": "Merge conflicts, resolved by proposal.", "why": "Conflict markers are context switches; aimerge reads both sides and proposes the merged line for your approval.", "evidence": "Open source on GitHub"},
-} %}
 
 {% set _focus_slug = (focus_project.title | slugify) if focus_project else '' %}
-{% set _focus_detail = PROJECT_DETAILS.get(_focus_slug) if _focus_slug else none %}
+{% set _focus_detail = project_details.get(_focus_slug) if _focus_slug else none %}
 {% if focus_project and _focus_detail %}
 	{% set page_title = _focus_detail.tagline ~ ' · Ollayor' %}
 	{% set page_description = (_focus_detail.claim ~ ' ' ~ _focus_detail.why) | truncate(160) %}
@@ -25,7 +18,7 @@
 {% endif %}
 {% set _focus_claim_text = _focus_detail.claim if _focus_detail else ((focus_project.description or '') if focus_project else '') %}
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
-{% set _focus_evidence_text = _focus_detail.evidence if _focus_detail else '' %}
+{% set _focus_evidence_text = ((_qblog_evidence if _focus_slug == 'qblog' and _qblog_evidence else _focus_detail.evidence) if _focus_detail else '') %}
 {% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
 {% if focus_project and focus_project.image_url and focus_project.image_url.startswith('/static/') %}
@@ -45,10 +38,11 @@
 				{% for tech in project.technologies or [] %}
 					{% if tech | trim %}{% set _ = trimmed_techs.append(tech | trim) %}{% endif %}
 				{% endfor %}
-				{% set details = PROJECT_DETAILS.get(project.title | slugify) or {} %}
+				{% set details = project_details.get(project.title | slugify) or {} %}
 				{% set claim_text = details.claim if details and not (project.description or '').startswith(details.claim) else '' %}
-				{% set _evidence_core = details.get('evidence', '').replace('+', '').split(' on ')[0].strip().lower() %}
-				{% set evidence_text = '' if _evidence_core and _evidence_core in (project.description or '').lower() else details.get('evidence', '') %}
+				{% set _raw_evidence = _qblog_evidence if (project.title | slugify) == 'qblog' and _qblog_evidence else details.get('evidence', '') %}
+				{% set _evidence_core = _raw_evidence.replace('+', '').split(' on ')[0].strip().lower() %}
+				{% set evidence_text = '' if _evidence_core and _evidence_core in (project.description or '').lower() else _raw_evidence %}
 				{% set is_eager_image = (project == first_image_project) and not focus_project %}
 				{% set gh = project.github_link or '' %}
 				{% set dm = project.live_demo_link or '' %}
@@ -83,7 +77,7 @@
 					data-demo-label="{{ demo_label }}"
 					data-technologies="{{ trimmed_techs | join(',') }}"
 					data-featured="{{ 'true' if project.is_featured else '' }}"
-					data-date="{{ project.date_added.strftime('%b %d, %Y') if project.date_added and project.date_added.strftime else '' }}"
+					data-date="{{ project.date_added.strftime('%b %Y') if project.date_added and project.date_added.strftime else '' }}"
 				>
 					<div class="relative">
 					<div
@@ -179,6 +173,7 @@
 					</div>
 					<button
 						type="button"
+						tabindex="-1"
 						class="project-open absolute inset-0 z-0 cursor-pointer rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 dark:focus-visible:ring-white"
 						aria-label="View details for {{ project.title }}"
 						aria-haspopup="dialog"
@@ -256,7 +251,7 @@
 {% block background %}{% endblock %}
 
 {% block head_extra %}
-<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ static_versioned('fonts/newsreader-700.woff2') }}" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/newsreader-700.woff2') }}" />
 {% if focus_project %}
 {% if focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
 {% set _focus_preload_rel = focus_project.image_url[8:] %}
@@ -312,6 +307,7 @@
 			transform 550ms cubic-bezier(0.23, 1, 0.32, 1);
 		transition-delay: calc(var(--i, 0) * 55ms);
 	}
+	@media print { .projects-js .reveal { opacity: 1; transform: none; } }
 	/* Two-line description clamp, only when JS can open the full detail view. */
 	.projects-js .project-desc {
 		display: -webkit-box;
@@ -373,7 +369,7 @@
 {% endblock %}
 
 {% block content %}
-{% set ns = namespace(techs=[], featured=0, year_min=0, year_max=0, idx=0) %}
+{% set ns = namespace(techs=[], featured=0, year_min=0, year_max=0, idx=0, excluded=[]) %}
 {% for project in projects %}
 	{% if project.is_featured %}{% set ns.featured = ns.featured + 1 %}{% endif %}
 	{% if project.technologies %}
@@ -396,9 +392,11 @@
 {% if hero_ns.index == -1 and projects %}{% set hero_ns.index = 0 %}{% endif %}
 	{# Focus project renders in the detail block above, never as a grid card. #}
 	{% if _focus_slug and hero_ns.index >= 0 and (projects[hero_ns.index].title | slugify) == _focus_slug %}{% set hero_ns.index = -1 %}{% endif %}
+{% if hero_ns.index >= 0 %}{% set _ = ns.excluded.append(hero_ns.index) %}{% endif %}
+{% for project in projects %}{% if _focus_slug and (project.title | slugify) == _focus_slug %}{% set _ = ns.excluded.append(loop.index0) %}{% endif %}{% endfor %}
 {% set group_ns = namespace(years=[]) %}
 {% for project in projects %}
-	{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug and project.date_added and project.date_added.strftime %}
+	{% if loop.index0 not in ns.excluded and project.date_added and project.date_added.strftime %}
 		{% if project.date_added.year not in group_ns.years %}{% set _ = group_ns.years.append(project.date_added.year) %}{% endif %}
 	{% endif %}
 {% endfor %}
@@ -433,6 +431,9 @@
 					{% endif %}
 					{% if _focus_why_text %}
 						<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ _focus_why_text }}</p>
+					{% endif %}
+					{% if focus_project.description %}
+						<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ focus_project.description }}</p>
 					{% endif %}
 					{% if _focus_is_local_cover %}
 						<figure class="mt-6 aspect-[16/10] w-full max-w-2xl overflow-hidden rounded-2xl">
@@ -492,7 +493,7 @@
 			{% endif %}
 			{% set undated_ns = namespace(count=0) %}
 			{% set grid_ns = namespace(count=0) %}
-			{% for project in projects %}{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug %}{% set grid_ns.count = grid_ns.count + 1 %}{% if not (project.date_added and project.date_added.strftime) %}{% set undated_ns.count = undated_ns.count + 1 %}{% endif %}{% endif %}{% endfor %}
+			{% for project in projects %}{% if loop.index0 not in ns.excluded %}{% set grid_ns.count = grid_ns.count + 1 %}{% if not (project.date_added and project.date_added.strftime) %}{% set undated_ns.count = undated_ns.count + 1 %}{% endif %}{% endif %}{% endfor %}
 			{% if group_ns.years | length == 1 %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">Recent work</h2>
@@ -500,7 +501,7 @@
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
-				{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug %}
+				{% if loop.index0 not in ns.excluded %}
 				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project) }}
 				{% endif %}
 				{% endfor %}
@@ -508,14 +509,14 @@
 			{% elif group_ns.years | length >= 2 %}
 			{% for year in group_ns.years | sort(reverse=true) %}
 			{% set yc = namespace(n=0) %}
-			{% for project in projects %}{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug and project.date_added and project.date_added.strftime and project.date_added.year == year %}{% set yc.n = yc.n + 1 %}{% endif %}{% endfor %}
+			{% for project in projects %}{% if loop.index0 not in ns.excluded and project.date_added and project.date_added.strftime and project.date_added.year == year %}{% set yc.n = yc.n + 1 %}{% endif %}{% endfor %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">{{ year }}</h2>
 				<span class="text-sm text-gray-500 dark:text-gray-400">{{ yc.n }} project{% if yc.n != 1 %}s{% endif %}</span>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
-				{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug and project.date_added and project.date_added.strftime and project.date_added.year == year %}
+				{% if loop.index0 not in ns.excluded and project.date_added and project.date_added.strftime and project.date_added.year == year %}
 				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project) }}
 				{% endif %}
 				{% endfor %}
@@ -524,7 +525,7 @@
 			{% if undated_ns.count %}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12 mt-14">
 				{% for project in projects %}
-				{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug and not (project.date_added and project.date_added.strftime) %}
+				{% if loop.index0 not in ns.excluded and not (project.date_added and project.date_added.strftime) %}
 				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project) }}
 				{% endif %}
 				{% endfor %}
@@ -533,7 +534,7 @@
 			{% elif undated_ns.count %}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12 mt-14">
 				{% for project in projects %}
-				{% if loop.index0 != hero_ns.index and (project.title | slugify) != _focus_slug %}
+				{% if loop.index0 not in ns.excluded %}
 				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project) }}
 				{% endif %}
 				{% endfor %}
@@ -568,6 +569,7 @@
 		<dialog
 			id="project-dialog"
 			aria-labelledby="project-dialog-title"
+			aria-keyshortcuts="ArrowLeft ArrowRight"
 			class="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 shadow-2xl p-0 m-auto w-[min(92vw,620px)] max-h-[calc(100dvh-1.5rem)] overflow-y-auto"
 		>
 			<div class="relative">
@@ -762,7 +764,7 @@
 						dialogImage.removeAttribute('src');
 					}
 					dialogTitle.textContent = data.title || '';
-					dialogClaim.textContent = data.claim || data.description || '';
+					dialogClaim.textContent = data.claim || '';
 					dialogClaim.style.display = dialogClaim.textContent ? '' : 'none';
 					dialogWhy.textContent = data.why || '';
 					dialogWhy.style.display = data.why ? '' : 'none';
@@ -853,7 +855,7 @@
 					if (event.target === dialog) dialog.close();
 				});
 				dialog.addEventListener('keydown', function (event) {
-					if (event.target.closest && event.target.closest('a, button, input, textarea, select')) return;
+					if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable]')) return;
 					if (event.key === 'ArrowRight') {
 						event.preventDefault();
 						navigateToProject(current + 1, 'nav');

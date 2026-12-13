@@ -13,7 +13,7 @@
 		<!-- Preconnect to external domains -->
 		<link rel="preconnect" href="https://cloud.umami.is" crossorigin />
 
-		<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ static_versioned('fonts/jetbrains-mono-400.woff2') }}" />
+		<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/jetbrains-mono-400.woff2') }}" />
 		<link rel="icon" type="image/png" sizes="32x32" href="{{ static_versioned('favicon-32x32.png') }}" />
 		<link rel="icon" type="image/x-icon" href="{{ static_versioned('favicon-optimized.ico') }}" />
 		<link rel="stylesheet" href="{{ static_versioned('tailwind.css') }}" />

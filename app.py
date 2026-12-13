@@ -138,6 +138,43 @@ def versioned_static(filename: str) -> str:
 
 static_versioned = versioned_static
 
+# Per-slug detail copy for /projects cards and the dialog. The qblog
+# evidence line needs the live essay count, so this holds the fallback
+# text; templates/projects.html swaps in the count-aware line when
+# essay_count is available.
+PROJECT_DETAILS = {
+    "aicom": {
+        "tagline": "aicom — automated commit messages",
+        "claim": "Commit messages without thinking about them.",
+        "why": "Losing flow to hand-written commit messages killed momentum, so aicom reads the staged diff and writes a conventional message instead — then pushes it.",
+        "evidence": "1,000+ downloads on npm",
+    },
+    "qblog": {
+        "tagline": "qblog — blog & projects",
+        "claim": "This website — blog, projects, and notes in one place.",
+        "why": "One fast place to publish writing and ship projects without CMS overhead.",
+        "evidence": "Essays published so far",
+    },
+    "xcall": {
+        "tagline": "xCall — instant random video chat",
+        "claim": "A random stranger, an instant video call.",
+        "why": "WebRTC demos are usually two tabs of yourself; xCall pairs strangers with almost zero setup.",
+        "evidence": "Live at xcall.ollayor.uz",
+    },
+    "porla": {
+        "tagline": "porla — classroom bot for Telegram",
+        "claim": "A classroom that runs inside Telegram.",
+        "why": "Students already live in Telegram, so porla turns the chat into courses, quizzes, and progress instead of another app to open.",
+        "evidence": "Live bot on Telegram",
+    },
+    "aimerge": {
+        "tagline": "aimerge — AI merge-conflict fixes",
+        "claim": "Merge conflicts, resolved by proposal.",
+        "why": "Conflict markers are context switches; aimerge reads both sides and proposes the merged line for your approval.",
+        "evidence": "Open source on GitHub",
+    },
+}
+
 
 @app.context_processor
 def inject_globals():
@@ -148,6 +185,7 @@ def inject_globals():
         "static_versioned": static_versioned,
         "icon": render_icon,
         "render_icon": render_icon,
+        "project_details": PROJECT_DETAILS,
     }
 
 
@@ -675,7 +713,6 @@ def project_detail(slug):
             render_template(
                 "projects.html",
                 projects=visible_projects,
-                initial_slug=slug,
                 focus_project=focus_project,
                 essay_count=essay_count,
             )

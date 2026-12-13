@@ -30,7 +30,6 @@ def make_project(**overrides):
 def render_projects(
     app,
     projects,
-    initial_slug=None,
     focus_project=None,
     request_path="/projects",
     essay_count=None,
@@ -39,7 +38,6 @@ def render_projects(
         return render_template(
             "projects.html",
             projects=projects,
-            initial_slug=initial_slug,
             focus_project=focus_project,
             essay_count=essay_count,
         )
@@ -728,7 +726,7 @@ def test_data_slug_attributes_no_auto_open_hook(app):
     assert 'data-slug="alpha-project"' in html
     assert "data-initial-slug" not in html
 
-    html_detail = render_projects(app, projects, initial_slug="alpha-project")
+    html_detail = render_projects(app, projects)
     assert "data-initial-slug" not in html_detail
 
 
@@ -768,7 +766,6 @@ def test_focus_project_identity_meta_and_graph_ld(app):
     html = render_projects(
         app,
         [other, focus],
-        initial_slug="alpha-project",
         focus_project=focus,
         request_path="/projects/alpha-project",
     )
@@ -790,7 +787,7 @@ def test_focus_project_identity_meta_and_graph_ld(app):
     assert '<meta property="og:image:width" content="1600" />' in html
 
     # Slug routes emit one @graph script and no CollectionPage node. Alpha is
-    # not in PROJECT_DETAILS, so title/description keep the fallback logic.
+    # not in project_details, so title/description keep the fallback logic.
     scripts = re.findall(
         r'<script type="application/ld\+json">(.*?)</script>', html, re.S
     )
@@ -948,7 +945,6 @@ def test_focus_detail_merged_into_hero_known_slug(app):
     html = render_projects(
         app,
         [focus, other],
-        initial_slug="aicom",
         focus_project=focus,
         request_path="/projects/aicom",
     )
@@ -1017,7 +1013,6 @@ def test_focus_block_qblog_uses_essay_count(app):
     html = render_projects(
         app,
         [focus],
-        initial_slug="qblog",
         focus_project=focus,
         request_path="/projects/qblog",
         essay_count=13,
@@ -1029,7 +1024,6 @@ def test_focus_block_qblog_uses_essay_count(app):
     fallback = render_projects(
         app,
         [focus],
-        initial_slug="qblog",
         focus_project=focus,
         request_path="/projects/qblog",
     )
@@ -1067,7 +1061,6 @@ def test_focus_og_versioned_and_preload_media_pair(app):
     html = render_projects(
         app,
         [hero, focus],
-        initial_slug="xcall",
         focus_project=focus,
         request_path="/projects/xcall",
     )
@@ -1179,12 +1172,16 @@ def test_history_js_navigate_structure_light(app):
     assert "sessionDepth = d;" in pop.group(0)
     assert "sessionDepth = 0;" in pop.group(0)
     assert "suppressClose = true;" in pop.group(0)
-    # Arrow-key navigation skips interactive targets inside the dialog.
+    # Arrow-key navigation skips only text-entry targets inside the dialog;
+    # buttons and links no longer block it.
     assert (
         "if (event.target.closest && "
-        "event.target.closest('a, button, input, textarea, select')) return;" in html
+        "event.target.closest('input, textarea, select, [contenteditable]')) return;"
+        in html
     )
-    arrow_guard_at = html.index("event.target.closest('a, button")
+    assert "a, button, input, textarea, select" not in html
+    assert 'aria-keyshortcuts="ArrowLeft ArrowRight"' in html
+    arrow_guard_at = html.index("event.target.closest('input, textarea")
     assert arrow_guard_at < html.index("if (event.key === 'ArrowRight')")
     # Title links are intercepted and navigated as closed-source opens,
     # except modified/non-primary clicks and keyboard Enter (detail 0),
@@ -1257,7 +1254,6 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     html = render_projects(
         app,
         [hero, focus],
-        initial_slug="xcall",
         focus_project=focus,
         request_path="/projects/xcall",
     )
@@ -1309,7 +1305,6 @@ def test_focus_titles_single_em_dash_and_at_most_55_chars(app):
         html = render_projects(
             app,
             [focus],
-            initial_slug=slug,
             focus_project=focus,
             request_path=f"/projects/{slug}",
             essay_count=3,
@@ -1386,7 +1381,10 @@ def test_dialog_claim_evidence_data_attrs_and_elements(app):
     assert dialog.index("project-dialog-description") < dialog.index(
         "project-dialog-evidence"
     )
-    assert "dialogClaim.textContent = data.claim || data.description" in html
+    assert "data.claim || data.description" not in html
+    assert "dialogClaim.textContent = data.claim || '';" in html
+    assert "dialogClaim.style.display = dialogClaim.textContent ? '' : 'none'" in html
+    assert "dialogDescription.textContent = data.description || '';" in html
     assert "dialogEvidence.textContent = data.evidence || ''" in html
     assert "dialogEvidence.style.display = data.evidence ? '' : 'none'" in html
     # Dialog image carries no src until JS sets one.
@@ -1443,7 +1441,6 @@ def test_focus_excluded_from_all_grid_loops_both_cases(app):
     html = render_projects(
         app,
         projects,
-        initial_slug="xcall",
         focus_project=focus,
         request_path="/projects/xcall",
     )
@@ -1468,7 +1465,6 @@ def test_focus_excluded_from_all_grid_loops_both_cases(app):
     html = render_projects(
         app,
         projects,
-        initial_slug="aicom",
         focus_project=focus,
         request_path="/projects/aicom",
     )
@@ -1514,7 +1510,6 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     focus_html = render_projects(
         app,
         [hero, qblog],
-        initial_slug="qblog",
         focus_project=qblog,
         request_path="/projects/qblog",
         essay_count=13,
@@ -1562,7 +1557,6 @@ def test_fallback_title_em_dash_cut_suffix_and_55_cap(app):
     html = render_projects(
         app,
         [focus],
-        initial_slug="zeta-tool",
         focus_project=focus,
         request_path="/projects/zeta-tool",
     )
@@ -1584,7 +1578,6 @@ def test_fallback_title_em_dash_cut_suffix_and_55_cap(app):
     long_html = render_projects(
         app,
         [long_focus],
-        initial_slug="very-long-unknown-tool-name",
         focus_project=long_focus,
         request_path="/projects/very-long-unknown-tool-name",
     )
@@ -1658,7 +1651,6 @@ def test_focus_slug_page_has_exactly_one_eager_lcp_image(app):
     html = render_projects(
         app,
         [hero, focus],
-        initial_slug="xcall",
         focus_project=focus,
         request_path="/projects/xcall",
     )
@@ -1696,8 +1688,8 @@ def test_dialog_copy_dedupe_claim_and_evidence(app):
     xcall_article = next(a for a in articles if 'data-slug="xcall"' in a)
     aicom_article = next(a for a in articles if 'data-slug="aicom"' in a)
     porla_article = next(a for a in articles if 'data-slug="porla"' in a)
-    # Description starts with the claim: claim cleared (dialog falls back
-    # to the description text, so nothing repeats).
+    # Description starts with the claim: claim cleared (dialog hides the
+    # empty claim element and renders the description paragraph once).
     assert 'data-claim=""' in xcall_article
     assert 'data-evidence="Live at xcall.ollayor.uz"' in xcall_article
     # Evidence core ("1,000 downloads") already in the description.
@@ -1719,7 +1711,6 @@ def test_dialog_and_focus_links_have_min_height(app):
     html = render_projects(
         app,
         [focus],
-        initial_slug="xcall",
         focus_project=focus,
         request_path="/projects/xcall",
     )
@@ -1748,3 +1739,143 @@ def test_footer_nav_wraps_on_narrow_viewports(app):
     # class attribute precedes aria-label in _footer.html; assert on the nav tag itself.
     tag = re.search(r"<nav[^>]*aria-label=\"Footer\"[^>]*>", html, re.S)
     assert tag is not None and "flex-wrap" in tag.group(0)
+
+
+def test_dialog_fields_pairwise_distinct_for_known_slugs(app):
+    fixtures = [
+        ("aicom", "AI commits for teams; already 1,000 downloads and counting."),
+        ("qblog", "Personal site and blog built with Flask."),
+        ("xCall", "A random stranger, an instant video call. Talk instantly."),
+        ("porla", "Telegram bot that turns chats into courses and quizzes."),
+        ("aimerge", "AI that resolves Git merge conflicts for you."),
+    ]
+    projects = [
+        make_project(
+            title=title,
+            description=description,
+            image_url=f"/static/projects/{title.lower()}.webp",
+        )
+        for title, description in fixtures
+    ]
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 5
+    slug_by_title = {t.lower(): t.lower() for t, _ in fixtures}
+    for article in articles:
+        slug_match = re.search(r'data-slug="([^"]+)"', article)
+        assert slug_match is not None
+        slug = slug_match.group(1)
+        assert slug in slug_by_title
+        values = []
+        for attr in ("data-claim", "data-why", "data-description", "data-evidence"):
+            match = re.search(rf'{attr}="([^"]*)"', article)
+            assert match is not None, (slug, attr)
+            values.append(unescape(match.group(1)))
+        # Empty values are allowed (dedupe cleared them); every non-empty
+        # dialog field on a card must differ from the others.
+        nonempty = [v for v in values if v]
+        assert len(nonempty) == len(set(nonempty)), (slug, values)
+    # xCall description starts with its claim, so the claim dedupes to empty.
+    xcall_article = next(a for a in articles if 'data-slug="xcall"' in a)
+    assert 'data-claim=""' in xcall_article
+
+
+def test_project_open_overlay_not_a_tab_stop(app):
+    projects = [
+        make_project(title="One", image_url="/static/projects/aicom.webp"),
+        make_project(title="Two", image_url=None),
+    ]
+    html = render_projects(app, projects)
+    articles = ARTICLE_RE.findall(html)
+    buttons = re.findall(r"<button\b[^>]*project-open[^>]*>", html, re.S)
+    assert len(buttons) == len(articles) == 2
+    for button in buttons:
+        assert 'tabindex="-1"' in button
+        assert 'aria-haspopup="dialog"' in button
+        assert "aria-label=" in button
+
+
+def test_font_preloads_match_font_face_urls_unversioned(app):
+    html = render_projects(app, [make_project()])
+    head = html.split("<body", 1)[0]
+    font_hrefs = re.findall(r'<link rel="preload" as="font"[^>]*href="([^"]+)"', head)
+    assert "/static/fonts/jetbrains-mono-400.woff2" in font_hrefs
+    assert "/static/fonts/newsreader-700.woff2" in font_hrefs
+    for href in font_hrefs:
+        assert "?v=" not in href
+    static_dir = Path(app.root_path) / "static"
+    tailwind_css = (static_dir / "tailwind.css").read_text()
+    blog_styles_css = (static_dir / "blog-styles.css").read_text()
+    assert "/static/fonts/jetbrains-mono-400.woff2" in tailwind_css
+    assert "/static/fonts/jetbrains-mono-400.woff2" in blog_styles_css
+    assert "/static/fonts/newsreader-700.woff2" in tailwind_css
+
+    with app.test_request_context("/books"):
+        books_html = render_template("books.html", book_sections=[])
+    books_head = books_html.split("<body", 1)[0]
+    books_font_hrefs = re.findall(
+        r'<link rel="preload" as="font"[^>]*href="([^"]+)"', books_head
+    )
+    assert "/static/fonts/newsreader-700.woff2" in books_font_hrefs
+    for href in books_font_hrefs:
+        assert "?v=" not in href
+
+
+def test_focus_section_renders_full_description_before_grid(app):
+    focus = make_project(
+        title="xCall",
+        description="Unique focus description sentence for xcall.",
+        image_url="/static/projects/xcall.webp",
+        technologies=["WebRTC"],
+    )
+    other = make_project(title="Alpha Project")
+    html = render_projects(
+        app,
+        [other, focus],
+        focus_project=focus,
+        request_path="/projects/xcall",
+    )
+    main = html.split('id="main-content"', 1)[1]
+    focus_section = main.split('<div class="grid grid-cols-1', 1)[0]
+    assert "Unique focus description sentence for xcall." in focus_section
+    assert focus_section.index(
+        "Unique focus description sentence for xcall."
+    ) < focus_section.index("<figure")
+    # The focus project itself stays out of the grid.
+    assert 'data-slug="xcall"' not in html
+
+
+def test_data_date_month_year_precision(app):
+    html = render_projects(
+        app,
+        [make_project(title="Dated", date_added=datetime(2025, 10, 15))],
+    )
+    article = ARTICLE_RE.findall(html)[0]
+    assert 'data-date="Oct 2025"' in article
+    assert "Oct 15, 2025" not in article
+    assert "Shipped Oct 2025" in article
+
+
+def test_print_reveal_project_details_and_excluded_source(app):
+    html = render_projects(app, [make_project()])
+    assert (
+        "@media print { .projects-js .reveal { opacity: 1; transform: none; } }" in html
+    )
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "PROJECT_DETAILS" not in template_source
+    assert "project_details.get" in template_source
+    assert "loop.index0 != hero_ns.index" not in template_source
+    assert template_source.count("loop.index0 not in ns.excluded") == 7
+
+    import app as app_module
+
+    assert set(app_module.PROJECT_DETAILS) == {
+        "aicom",
+        "qblog",
+        "xcall",
+        "porla",
+        "aimerge",
+    }
+    with app.test_request_context("/projects"):
+        context_details = app_module.inject_globals()["project_details"]
+    assert context_details is app_module.PROJECT_DETAILS
