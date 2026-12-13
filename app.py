@@ -164,7 +164,6 @@ PROJECT_DETAILS = {
             "- hand-written messages at 6pm",
             "+ no editor opens mid-flow",
             "+ free model, zero config beyond the key",
-            "+ staged scope only: what you added, nothing else",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
@@ -209,7 +208,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "One deploy, millisecond pages — the whole site stays light enough to forget.",
+        "outcome": "New essays go live with the next deploy — no settings pages to visit.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -385,7 +384,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Batch mode available (--auto)",
+                "text": "Skipped proposals leave the conflict markers intact for manual fixing",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
@@ -425,6 +424,7 @@ PROJECT_DETAILS = {
             "$ git merge feature-branch",
             "$ aimerge",
             "INFO: Conflict processing completed.",
+            "# or batch: aimerge --auto",
         ],
         "evidence": "Open source on GitHub",
     },
