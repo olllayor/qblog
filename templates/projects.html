@@ -20,6 +20,7 @@
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
 {% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}
 {% set _display_w = _focus_detail.real_width if _focus_detail and _focus_detail.real_width else cover_display_px %}
+{% set _dlg_dims = ((((projects or [])[0].image_url) if projects else none) | cover_url("-md")) | image_dims %}
 {% set page_url = site_url + request.path %}
 {% set page_image_ns = namespace(url='', alt='') %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
@@ -789,10 +790,20 @@
 				class="reveal mt-20 border-t border-gray-200 dark:border-white/10 pt-12"
 				style="--i: 0"
 			>
-				<h2 class="font-serif text-3xl md:text-4xl font-bold tracking-tight">
+				{% set _cta_style = _focus_detail.cta_style if _focus_detail and _focus_detail.cta_style else 'plain' %}
+				{% if _cta_style == 'terminal' %}
+				<div class="bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left">
+				{% elif _cta_style == 'quote' %}
+				<div class="text-center">
+				{% elif _cta_style == 'band' %}
+				<div class="p-6 rounded-2xl" style="border-top: 3px solid {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }} 8%, transparent)">
+				{% elif _cta_style == 'bubble' %}
+				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
+				{% endif %}
+				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}{% endif %}">
 					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
-				<p class="text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed">
+				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
 					{% if focus_project and _focus_detail and _focus_detail.cta_body %}{{ _focus_detail.cta_body }}{% else %}I take on freelance builds — web apps, bots, and developer tools.{% endif %}
 				</p>
 				{% set _cta_button = _focus_detail.cta_button if _focus_detail and _focus_detail.cta_button else none %}
@@ -803,6 +814,9 @@
 				>
 					{% if _cta_button %}{{ _cta_button.label }}{% else %}Let's talk{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
 				</a>
+				{% if _cta_style in ['terminal', 'quote', 'band', 'bubble'] %}
+				</div>
+				{% endif %}
 			</section>
 			{% else %}
 			<div class="py-12 text-center">
@@ -838,6 +852,7 @@
 						src="{{ _dialog_src }}"
 						loading="lazy"
 						alt="Project cover"
+						{% if _dlg_dims[0] > 0 %}width="{{ _dlg_dims[0] }}" height="{{ _dlg_dims[1] }}"{% endif %}
 						decoding="async"
 						class="h-full w-full object-cover"
 					/>
