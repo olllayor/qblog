@@ -192,7 +192,7 @@
 			<button id="real-lightbox-close" type="button" aria-label="Close image" class="absolute top-3 right-3 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">
 				{{ icon('times', 'w-5 h-5') }}
 			</button>
-			<img id="real-lightbox-image" src="" alt="" class="max-h-[calc(100dvh-1.5rem)] w-full object-contain" />
+			<img id="real-lightbox-image" alt="{{ (detail.real_alt if detail else none) or 'Screenshot' }}" {% if real.width %}width="{{ real.width }}"{% endif %}{% if real.height %}height="{{ real.height }}"{% endif %} class="max-h-[calc(100dvh-1.5rem)] w-full object-contain" />
 		</div>
 	</dialog>
 	{% if detail and detail.transcript %}
@@ -433,6 +433,9 @@
 							class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent"
 							aria-hidden="true"
 						></span>
+						{% if project.image_url %}
+						<span class="absolute bottom-2 left-2 rounded-full bg-black/60 text-white text-[10px] leading-none px-2 py-1">Illustration</span>
+						{% endif %}
 					</div>
 					<div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-4">
 						{% set title_tag = 'h2' if wide else 'h3' %}
@@ -716,20 +719,22 @@
 						<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ _focus_why_text }}</p>
 					{% endif %}
 					{% if _focus_is_local_cover %}
-						<figure class="mt-6 aspect-[16/10] w-full max-w-2xl overflow-hidden rounded-2xl">
-							<img
-								src="{{ _focus_std_url }}"
-								srcset="{{ focus_project.image_url | cover_srcset }}"
-								sizes="(max-width: 767px) 100vw, {{ cover_display_px }}px"
-								alt="{{ _focus_detail.cover_alt if _focus_detail and _focus_detail.cover_alt else (focus_project.title ~ ' project cover') }}"
-								{% if _focus_dims[0] %}width="{{ _focus_dims[0] }}"{% endif %}
-								{% if _focus_dims[1] %}height="{{ _focus_dims[1] }}"{% endif %}
-								loading="eager"
-								fetchpriority="high"
-								decoding="async"
-								class="h-full w-full object-cover"
-								onerror="this.remove()"
-							/>
+						<figure class="mt-6 max-w-2xl">
+							<div class="aspect-[16/10] w-full overflow-hidden rounded-2xl">
+								<img
+									src="{{ _focus_std_url }}"
+									srcset="{{ focus_project.image_url | cover_srcset }}"
+									sizes="(max-width: 767px) 100vw, {{ cover_display_px }}px"
+									alt="{{ _focus_detail.cover_alt if _focus_detail and _focus_detail.cover_alt else (focus_project.title ~ ' project cover') }}"
+									{% if _focus_dims[0] %}width="{{ _focus_dims[0] }}"{% endif %}
+									{% if _focus_dims[1] %}height="{{ _focus_dims[1] }}"{% endif %}
+									loading="eager"
+									fetchpriority="high"
+									decoding="async"
+									class="h-full w-full object-cover"
+									onerror="this.remove()"
+								/>
+							</div>
 							<figcaption class="text-xs text-gray-600 dark:text-gray-400 mt-2">Illustration</figcaption>
 						</figure>
 					{% endif %}
@@ -839,7 +844,7 @@
 				{% elif _cta_style == 'bubble' %}
 				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
 				{% endif %}
-				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl md:text-4xl font-bold tracking-tight{% elif _cta_style == 'terminal' %}font-serif text-2xl font-bold text-neutral-100{% elif _cta_style == 'band' %}font-serif text-2xl font-bold{% elif _cta_style == 'bubble' %}font-serif text-2xl font-bold{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% endif %}">
+				<h2 class="{% if _cta_style == 'quote' %}font-serif italic text-3xl md:text-4xl font-bold tracking-tight{% elif _cta_style == 'terminal' %}font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100{% elif _cta_style == 'band' %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% elif _cta_style == 'bubble' %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% else %}font-serif text-3xl md:text-4xl font-bold tracking-tight{% endif %}">
 					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
 				</h2>
 				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
