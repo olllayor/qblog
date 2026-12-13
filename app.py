@@ -169,7 +169,10 @@ PROJECT_DETAILS = {
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "diff",
         "accent": "#34d399",
-        "figure_class": "mt-8 max-w-2xl",
+        "figure_class": "mt-8",
+        "breakout": False,
+        "merge_constraints": True,
+        "closing": "Ship the message, keep the flow.",
         "real_caption": "aicom, real terminal run",
         "real_alt": "aicom terminal committing feat(greet): add greet function",
         "cover_alt": "Diagram of a staged diff becoming a conventional commit message",
@@ -180,7 +183,6 @@ PROJECT_DETAILS = {
             "real",
             "outcome",
             "stack",
-            "constraints",
             "next",
             "learnings",
         ],
@@ -206,14 +208,16 @@ PROJECT_DETAILS = {
         "next": "Publish consistently and keep the page fast.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "Reading stays quiet — no popups or feeds between you and the essay.",
+        "outcome": "One deploy, millisecond pages — the whole site stays light enough to forget.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "rows",
         "accent": "#f59e0b",
-        "figure_class": "mt-8 max-w-2xl sm:translate-x-6",
+        "figure_class": "mt-8 sm:translate-x-6",
+        "breakout": False,
+        "closing": "Thanks for reading.",
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
         "real_alt": "ollayor.uz blog index with numbered essay list",
@@ -266,10 +270,13 @@ PROJECT_DETAILS = {
             "Press Start to pair with a stranger",
         ],
         "accent": "#2dd4bf",
-        "figure_class": "mt-8 max-w-xl mx-auto",
-        "real_caption": "Illustration of an xCall connected call (test feeds)",
+        "figure_class": "mt-8 relative left-1/2 -translate-x-1/2",
+        "breakout": True,
+        "merge_learnings": True,
+        "closing": "Your next stranger is one click away.",
+        "real_caption": "xCall, real app (blurred test feeds)",
         "real_alt": (
-            "Illustrated xCall call screen with two participant tiles (test feeds), "
+            "xCall connected call with two blurred test-camera feeds, "
             "You and Friend labels, Next and Stop controls"
         ),
         "cover_alt": "Call screen with two participant tiles and call controls",
@@ -283,7 +290,6 @@ PROJECT_DETAILS = {
             "stack",
             "constraints",
             "next",
-            "learnings",
         ],
         "constraints": (
             "Browsers require HTTPS and media permissions before any call. "
@@ -326,9 +332,11 @@ PROJECT_DETAILS = {
         "highlights_style": "bubbles",
         "accent": "#38bdf8",
         "figure_class": (
-            "mt-8 max-w-xl mx-auto bg-white dark:bg-neutral-900 rounded-2xl p-2 "
+            "mt-8 mx-auto bg-white dark:bg-neutral-900 rounded-2xl p-2 "
             "ring-1 ring-gray-200 dark:ring-white/10"
         ),
+        "breakout": False,
+        "closing": "Class is in session — in chat.",
         "real_caption": (
             "Porla bot welcome message (Uzbek): 'Welcome to Porla "
             "freelancing courses — press Start to begin.'"
@@ -384,15 +392,12 @@ PROJECT_DETAILS = {
             "Review cycles shrink from marker-editing sessions to a single "
             "approval prompt."
         ),
-        "stats": [
-            {"value": "Interactive", "label": "default mode"},
-            {"value": "GEMINI_API_KEY", "label": "set in your environment"},
-            {"value": "CLI", "label": "runs in your terminal"},
-        ],
         "real_width": HERO_SLOT_PX,
         "highlights_style": "hunks",
         "accent": "#a78bfa",
-        "figure_class": "mt-8 relative left-1/2 w-[min(56rem,calc(100vw-3rem))] -translate-x-1/2",
+        "figure_class": "mt-8 relative left-1/2 -translate-x-1/2",
+        "breakout": True,
+        "closing": "Conflicts proposed, not fought.",
         "real_caption": "Terminal: conflict proposed and resolved",
         "real_alt": "Terminal showing a merge conflict and AI proposal",
         "cover_alt": "Split diff view merging two branches with a proposed resolution",
