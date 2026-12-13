@@ -171,6 +171,7 @@
 		style="max-width:{{ _display_w }}px"
 		{% endif %}
 	>
+		<a href="{{ real.src }}" target="_blank" rel="noopener noreferrer" aria-label="View {{ title }} screenshot full size" class="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">
 		<img
 			src="{{ real.src }}"
 			srcset="{{ real.srcset }}"
@@ -183,6 +184,7 @@
 			class="w-full rounded-2xl"
 			onerror="this.closest('figure').remove()"
 		/>
+		</a>
 		<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if detail and detail.real_caption %}{{ detail.real_caption }}{% else %}{{ title }}, real app{% endif %}</figcaption>
 	</figure>
 	{% if detail and detail.transcript %}
@@ -206,7 +208,7 @@
 	{% else %}
 	<div class="mt-12 max-w-2xl rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
 	{% endif %}
-	<h2 class="font-serif text-2xl font-bold mb-3">Outcome</h2>
+	<h2 class="font-serif text-3xl font-bold mb-3">Outcome</h2>
 	{% if detail and detail.stats %}
 	{% if detail.stats | length == 1 %}
 	{% set _stat = detail.stats[0] %}
@@ -725,7 +727,7 @@
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count) }}
 						{% elif _section == 'stack' %}{{ sec_stack(_focus_detail, _focus_techs, focus_project) }}
-						{% elif _section == 'constraints' %}{{ sec_constraints(_focus_detail, _focus_slug != 'aicom') }}
+						{% elif _section == 'constraints' %}{{ sec_constraints(_focus_detail) }}
 						{% elif _section == 'next' %}{{ sec_next(_focus_detail) }}
 						{% elif _section == 'learnings' %}{{ sec_learnings(_focus_detail) }}
 						{% endif %}

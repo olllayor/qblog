@@ -203,7 +203,7 @@ PROJECT_DETAILS = {
     "qblog": {
         "tagline": "qblog — blog & projects",
         "claim": "This website — blog, projects, and notes in one place.",
-        "why": "For readers who want short technical notes without a CMS or tracking-heavy platform.",
+        "why": "For readers who want short technical notes that load quietly and read cleanly.",
         "problem": "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
         "process": "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
         "highlights": [
@@ -230,10 +230,8 @@ PROJECT_DETAILS = {
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
-        "real_alt": "ollayor.uz blog index with numbered essay list",
-        "cover_alt": (
-            "Browser window showing the ollayor.uz homepage headline and essay list"
-        ),
+        "real_alt": "ollayor.uz blog index: 01 aicom (i hate writing commit messages, so i automated them), 02 Payment Systems: the simple map and the messy details, with dates",
+        "cover_alt": "Illustration of the ollayor.uz blog homepage with essay list",
         "order": [
             "problem",
             "process",
@@ -267,7 +265,6 @@ PROJECT_DETAILS = {
             "Mic and camera toggles stay visible during the call",
         ],
         "highlights_style": "checks",
-        "real_width": 448,
         "next": "Turn controls and simple moderation.",
         "outcome": "Two people, one tab each, talking.",
         "process_steps": [
@@ -277,7 +274,6 @@ PROJECT_DETAILS = {
         ],
         "accent": "#2dd4bf",
         "outcome_style": "quote",
-        "figure_variant": "breakout",
         "closing": "Your next stranger is one click away.",
         "cta": "Bring strangers face to face in your product.",
         "cta_style": "band",
@@ -287,7 +283,7 @@ PROJECT_DETAILS = {
             "href": "https://xcall.ollayor.uz",
             "external": True,
         },
-        "cover_alt": "Call screen with two participant tiles and call controls",
+        "cover_alt": "Illustration of an xCall call screen with two participant tiles and call controls",
         "order": [
             "outcome",
             "problem",
@@ -345,7 +341,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "Homework questions answered inside the thread, grades visible instantly.",
+        "cta_body": "Chat-native learning, shipped as a Telegram bot you can launch this week.",
         "cta_button": {
             "label": "Open the bot",
             "href": "https://t.me/porlabot",
@@ -355,8 +351,8 @@ PROJECT_DETAILS = {
             "Porla bot welcome message (Uzbek): 'Welcome to Porla "
             "freelancing courses — press Start to begin.'"
         ),
-        "real_alt": "Porla bot welcome message in Uzbek with Start button",
-        "cover_alt": "Phone showing a Telegram classroom chat with a Start button",
+        "real_alt": "Porla bot welcome message in Uzbek (freelancing courses welcome, press Start to begin) with green Start button",
+        "cover_alt": "Illustration of a phone showing a Telegram classroom chat with a Start button",
         "order": [
             "highlights",
             "real",
@@ -420,9 +416,9 @@ PROJECT_DETAILS = {
             "href": "https://github.com/olllayor/aimerge",
             "external": True,
         },
-        "real_caption": "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)",
-        "real_alt": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; retry omitted, full transcript below",
-        "cover_alt": "Split diff view merging two branches with a proposed resolution",
+        "real_caption": "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)",
+        "real_alt": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; error line omitted, full transcript below",
+        "cover_alt": "Illustration of a split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",
             "run",

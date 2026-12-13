@@ -421,7 +421,7 @@ def cover_qblog(w, h, detail="full"):
             anchor="lm",
         )
     rows = [
-        ("aicom (i hate writing commit messages)", "Oct 2025"),
+        ("aicom (i hate writing commit messages, so i automated them)", "Oct 2025"),
         ("Payment Systems: the simple map, the messy details", "Sep 2024"),
     ]
     row_h = 84 if hero else 96

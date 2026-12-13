@@ -1138,7 +1138,7 @@ def test_focus_og_versioned_and_preload_media_pair(app):
     # by the focus figure srcset instead of a card data-image.
     assert 'data-slug="xcall"' not in html
     figure_img = re.search(
-        r'<img[^>]*alt="Call screen with two participant tiles and call controls"[^>]*>',
+        r'<img[^>]*alt="Illustration of an xCall call screen with two participant tiles and call controls"[^>]*>',
         html,
         re.S,
     )
@@ -1334,7 +1334,7 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert "A random stranger, an instant video call." in main
     assert "Two people, one tab each, talking." in main
     figure_img = re.search(
-        r'<img[^>]*alt="Call screen with two participant tiles and call controls"[^>]*>',
+        r'<img[^>]*alt="Illustration of an xCall call screen with two participant tiles and call controls"[^>]*>',
         main,
         re.S,
     )
@@ -1735,7 +1735,7 @@ def test_focus_slug_page_has_exactly_one_eager_lcp_image(app):
     eager_imgs = re.findall(r'<img\b[^>]*fetchpriority="high"[^>]*>', html)
     assert len(eager_imgs) == 1
     assert (
-        'alt="Call screen with two participant tiles and call controls"'
+        'alt="Illustration of an xCall call screen with two participant tiles and call controls"'
         in eager_imgs[0]
     )
     assert 'loading="eager"' in eager_imgs[0]
@@ -2811,7 +2811,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "aimerge": ">Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)</figcaption>",
+            "aimerge": ">Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)</figcaption>",
         }
         if slug == "porla":
             # real_caption renders through {{ }} (autoescaped quotes).
@@ -2850,7 +2850,10 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     _, xsection = _slug_focus_html(app, "xCall", "xcall")
     assert "/static/projects/xcall-real.webp" not in xsection
     assert xsection.count("<figure") == 1
-    assert 'alt="Call screen with two participant tiles and call controls"' in xsection
+    assert (
+        'alt="Illustration of an xCall call screen with two participant tiles and call controls"'
+        in xsection
+    )
 
 
 def test_og_image_cover_url_and_no_slice_path(app):
@@ -3371,18 +3374,16 @@ def test_accent_and_real_alt_per_slug():
     }
     expected_alts = {
         "aicom": "aicom terminal committing feat(greet): add greet function",
-        "qblog": "ollayor.uz blog index with numbered essay list",
-        "porla": "Porla bot welcome message in Uzbek with Start button",
-        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; retry omitted, full transcript below",
+        "qblog": "ollayor.uz blog index: 01 aicom (i hate writing commit messages, so i automated them), 02 Payment Systems: the simple map and the messy details, with dates",
+        "porla": "Porla bot welcome message in Uzbek (freelancing courses welcome, press Start to begin) with green Start button",
+        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; error line omitted, full transcript below",
     }
     expected_cover_alts = {
         "aicom": "Diagram of a staged diff becoming a conventional commit message",
-        "qblog": (
-            "Browser window showing the ollayor.uz homepage headline and essay list"
-        ),
-        "xcall": "Call screen with two participant tiles and call controls",
-        "porla": "Phone showing a Telegram classroom chat with a Start button",
-        "aimerge": "Split diff view merging two branches with a proposed resolution",
+        "qblog": ("Illustration of the ollayor.uz blog homepage with essay list"),
+        "xcall": "Illustration of an xCall call screen with two participant tiles and call controls",
+        "porla": "Illustration of a phone showing a Telegram classroom chat with a Start button",
+        "aimerge": "Illustration of a split diff view merging two branches with a proposed resolution",
     }
     for slug, detail in app_module.PROJECT_DETAILS.items():
         assert detail["accent"] == expected_accents[slug], slug
@@ -3555,11 +3556,14 @@ def test_real_wrapper_classes_per_slug_and_run_it_order_variant(app):
     # Width/layout truth lives in the template now; porla alone
     # carries framed=True.
     for slug, detail in app_module.PROJECT_DETAILS.items():
-        assert detail.get("figure_variant") == (
-            "framed"
-            if slug == "porla"
-            else ("breakout" if slug in {"xcall", "aimerge"} else "standard")
-        ), slug
+        if slug == "xcall":
+            assert "figure_variant" not in detail, slug
+        else:
+            assert detail.get("figure_variant") == (
+                "framed"
+                if slug == "porla"
+                else ("breakout" if slug == "aimerge" else "standard")
+            ), slug
     expected = {
         "aicom": "mt-8",
         "qblog": "mt-8",
@@ -3572,7 +3576,9 @@ def test_real_wrapper_classes_per_slug_and_run_it_order_variant(app):
     }
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
-        figure = re.search(r'<figure class="([^"]+)"[^>]*>\s*<img', section, re.S)
+        figure = re.search(
+            r'<figure class="([^"]+)"[^>]*>\s*(?:<a[^>]*>\s*)?<img', section, re.S
+        )
         # Breakout positioning comes from the breakout flag in the
         # template, wrapper classes computed there from mt-8 + flags.
         if slug == "xcall":
@@ -3805,9 +3811,10 @@ def test_focus_section_heading_order_per_slug(app):
                     section.index(f">{heading_by_section[token]}</h2>")
                 )
         assert token_positions == sorted(token_positions), slug
-        # Heading scale by kind: problem/process/run/outcome stay
-        # text-2xl; highlights/stack/constraints/next/learnings are
-        # text-xl, except round41-promoted porla/aicom highlights.
+        # Heading scale by kind: problem/process/run stay text-2xl,
+        # outcome is text-3xl (round44); highlights/stack/constraints/
+        # next/learnings are text-xl, except round41-promoted
+        # porla/aicom highlights.
         assert (
             '<h2 class="font-serif text-2xl font-bold mb-3">The problem</h2>' in section
         ), slug
@@ -3816,7 +3823,7 @@ def test_focus_section_heading_order_per_slug(app):
             "How it works": "text-2xl",
             "Highlights": "text-xl",
             "Run it": "text-2xl",
-            "Outcome": "text-2xl",
+            "Outcome": "text-3xl",
             "Stack": "text-xl",
             "Constraints": "text-xl",
             "What's next": "text-xl",
@@ -3897,7 +3904,6 @@ def test_real_width_per_slug_drives_sizes(app):
     expected_widths = {
         "aicom": 672,
         "qblog": 672,
-        "xcall": 448,
         "porla": 448,
         "aimerge": 464,
     }
@@ -3907,12 +3913,12 @@ def test_real_width_per_slug_drives_sizes(app):
             detail = app_module.PROJECT_DETAILS[slug]
             assert "real_sizes" not in detail, slug
             assert detail["real_width"] == width, slug
-            if slug == "xcall":
-                assert real_image(slug) == {}, slug
-            else:
-                assert real_image(slug)["sizes"] == (
-                    f"(max-width: 767px) 100vw, {width}px"
-                ), slug
+            assert real_image(slug)["sizes"] == (
+                f"(max-width: 767px) 100vw, {width}px"
+            ), slug
+        # Round44: xcall carries no real-figure config; filter stays {}.
+        assert "real_width" not in app_module.PROJECT_DETAILS["xcall"]
+        assert real_image("xcall") == {}
     source = (Path(app.root_path) / "app.py").read_text()
     assert '"real_sizes"' not in source
     assert '"real_width"' in source
@@ -4256,7 +4262,7 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "aimerge": "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)",
+        "aimerge": "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)",
     }
     for slug, caption in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["real_caption"] == caption, slug
@@ -4715,20 +4721,23 @@ def test_round26_width_single_source_breakout_styles_and_closings(app):
         # real_width is the single width source; layout/framing classes
         # are computed in the template.
         assert "real_sizes" not in detail, slug
-        assert detail.get("figure_variant") == (
-            "framed"
-            if slug == "porla"
-            else ("breakout" if slug in {"xcall", "aimerge"} else "standard")
-        ), slug
+        if slug == "xcall":
+            assert "figure_variant" not in detail, slug
+        else:
+            assert detail.get("figure_variant") == (
+                "framed"
+                if slug == "porla"
+                else ("breakout" if slug == "aimerge" else "standard")
+            ), slug
         if detail.get("figure_variant") == "breakout":
             breakout_slugs.add(slug)
         assert detail["closing"] == expected_closings[slug], slug
-    assert breakout_slugs == {"xcall", "aimerge"}
+    assert breakout_slugs == {"aimerge"}
 
     for title, slug in KNOWN_SLUGS:
         detail = app_module.PROJECT_DETAILS[slug]
         html, section = _slug_focus_html(app, title, slug)
-        width = detail["real_width"]
+        width = detail.get("real_width")
         if slug == "xcall":
             assert section.count("<figure") == 1, slug
             assert "width:min(" not in section, slug
@@ -4898,17 +4907,19 @@ def test_round27_width_truth_breakout_flag_and_template_literals(app):
     details = app_module.PROJECT_DETAILS
     assert details["porla"]["real_width"] == 448
     assert details["aimerge"]["real_width"] == 464
-    assert details["xcall"]["real_width"] == 448
+    assert "real_width" not in details["xcall"]
     assert details["aicom"]["real_width"] == 672
     assert details["qblog"]["real_width"] == 672
     for slug, detail in details.items():
-        assert detail.get("figure_variant") == (
-            "framed"
-            if slug == "porla"
-            else ("breakout" if slug in {"xcall", "aimerge"} else "standard")
-        ), slug
+        if slug == "xcall":
+            assert "figure_variant" not in detail, slug
+        else:
+            assert detail.get("figure_variant") == (
+                "framed"
+                if slug == "porla"
+                else ("breakout" if slug == "aimerge" else "standard")
+            ), slug
     assert {s for s, d in details.items() if d.get("figure_variant") == "breakout"} == {
-        "xcall",
         "aimerge",
     }
 
@@ -4987,7 +4998,7 @@ def test_round27_section_wrapper_gaps_by_kind(app):
     # h2 margins uniform.
     for tag in re.findall(r"<h2[^>]*>", section):
         assert "mb-3" in tag, tag
-    assert '<h2 class="font-serif text-2xl font-bold mb-3">Outcome</h2>' in section
+    assert '<h2 class="font-serif text-3xl font-bold mb-3">Outcome</h2>' in section
 
 
 def test_round27_dialog_off_slug_pages(app):
@@ -5046,11 +5057,11 @@ def test_round33_aimerge_transcript_dims_and_caption(app):
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
-        == "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
+        == "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)</figcaption>"
+        ">Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)</figcaption>"
         in section
     )
 
@@ -5087,12 +5098,13 @@ def test_round33_aimerge_transcript_alt_and_applied_line_ink(app):
         assert real["srcset"].endswith(f" {std_dims[0]}w")
     assert app_module.PROJECT_DETAILS["aimerge"]["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; retry omitted, full transcript below"
+        "and resolved prompt; error line omitted, full transcript below"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
         'alt="Terminal transcript showing a merge conflict, AI proposal '
-        'applied, and resolved prompt; retry omitted, full transcript below"' in section
+        'applied, and resolved prompt; error line omitted, full transcript below"'
+        in section
     )
     assert "redacted" not in section
     # Pixel readback (round-40 composite crop): INFO: AI suggestion
@@ -5238,11 +5250,14 @@ def test_round28_width_truth_final(app):
     }
     for slug, detail in app_module.PROJECT_DETAILS.items():
         assert "figure_class" not in detail, slug
-        assert detail.get("figure_variant") == (
-            "framed"
-            if slug == "porla"
-            else ("breakout" if slug in {"xcall", "aimerge"} else "standard")
-        ), slug
+        if slug == "xcall":
+            assert "figure_variant" not in detail, slug
+        else:
+            assert detail.get("figure_variant") == (
+                "framed"
+                if slug == "porla"
+                else ("breakout" if slug == "aimerge" else "standard")
+            ), slug
     for title, slug in KNOWN_SLUGS:
         detail = app_module.PROJECT_DETAILS[slug]
         _, section = _slug_focus_html(app, title, slug)
@@ -5250,7 +5265,7 @@ def test_round28_width_truth_final(app):
             assert section.count("<figure") == 1, slug
             continue
         assert f'class="{expected_wrappers[slug]}"' in section, slug
-        width = detail["real_width"]
+        width = detail.get("real_width")
         if detail.get("figure_variant") == "breakout":
             assert f'style="width:min({width}px, calc(100vw - 3rem))"' in section, slug
         else:
@@ -5262,15 +5277,15 @@ def test_round33_aimerge_transcript_disclosure(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; retry omitted, full transcript below"
+        "and resolved prompt; error line omitted, full transcript below"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)</figcaption>"
+        ">Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)</figcaption>"
         in section
     )
     assert f'alt="{aimerge["real_alt"]}"' in section
@@ -5459,7 +5474,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "I build real-time web apps that connect people in the browser.",
-        "porla": "Homework questions answered inside the thread, grades visible instantly.",
+        "porla": "Chat-native learning, shipped as a Telegram bot you can launch this week.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5499,9 +5514,12 @@ def test_round30_heading_scale_per_kind_qblog_render(app):
         heading.strip(): tag
         for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
     }
-    for heading in ("The problem", "How it works", "Run it", "Outcome"):
+    for heading in ("The problem", "How it works", "Run it"):
         assert "text-2xl" in tags[heading], heading
         assert "text-xl" not in tags[heading], heading
+    # Round44: Outcome scales up to text-3xl on every slug.
+    assert "text-3xl" in tags["Outcome"], "Outcome"
+    assert "text-2xl" not in tags["Outcome"], "Outcome"
     for heading in ("Highlights", "Stack", "Constraints", "What's next", "Learnings"):
         assert "text-xl" in tags[heading], heading
         assert "text-2xl" not in tags[heading], heading
@@ -5565,7 +5583,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         assert std_dims[0] == 1200, std_dims
         assert image_dims("/static/projects/aimerge-real-sm.webp")[0] == 672
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
     )
 
 
@@ -5684,11 +5702,11 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; retry omitted, full transcript below"
+        "and resolved prompt; error line omitted, full transcript below"
     )
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
@@ -5881,7 +5899,7 @@ def test_round33_cta_button_per_slug_and_index_generic(app):
     assert "target=" not in attrs
 
 
-def test_round33_highlights_heading_text_xl_problem_and_outcome_text_2xl(app):
+def test_round33_highlights_heading_text_xl_problem_and_outcome_text_3xl(app):
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
         tags = {
@@ -5895,8 +5913,8 @@ def test_round33_highlights_heading_text_xl_problem_and_outcome_text_2xl(app):
         assert _hl_other not in tags["Highlights"], (slug, tags["Highlights"])
         assert "text-2xl" in tags["The problem"], (slug, tags["The problem"])
         assert "text-xl" not in tags["The problem"], (slug, tags["The problem"])
-        assert "text-2xl" in tags["Outcome"], (slug, tags["Outcome"])
-        assert "text-xl" not in tags["Outcome"], (slug, tags["Outcome"])
+        assert "text-3xl" in tags["Outcome"], (slug, tags["Outcome"])
+        assert "text-2xl" not in tags["Outcome"], (slug, tags["Outcome"])
 
 
 def test_round33_dialog_static_alt_is_first_project_cover_alt(app):
@@ -6069,7 +6087,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "Homework questions answered inside the thread, grades visible instantly.",
+            "Chat-native learning, shipped as a Telegram bot you can launch this week.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6102,13 +6120,12 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         assert old_ctas[slug] not in html, slug
 
 
-def test_round35_real_width_xcall_448_aimerge_464_sizes(app):
+def test_round35_real_width_aimerge_464_sizes(app):
     import app as app_module
 
     expected_widths = {
         "aicom": 672,
         "qblog": 672,
-        "xcall": 448,
         "porla": 448,
         "aimerge": 464,
     }
@@ -6116,12 +6133,11 @@ def test_round35_real_width_xcall_448_aimerge_464_sizes(app):
         real_image = app.jinja_env.filters["real_image"]
         for slug, width in expected_widths.items():
             assert app_module.PROJECT_DETAILS[slug]["real_width"] == width, slug
-            if slug == "xcall":
-                assert real_image(slug) == {}, slug
-            else:
-                assert real_image(slug)["sizes"] == (
-                    f"(max-width: 767px) 100vw, {width}px"
-                ), slug
+            assert real_image(slug)["sizes"] == (
+                f"(max-width: 767px) 100vw, {width}px"
+            ), slug
+        assert "real_width" not in app_module.PROJECT_DETAILS["xcall"]
+        assert real_image("xcall") == {}
     for title, slug in KNOWN_SLUGS:
         detail = app_module.PROJECT_DETAILS[slug]
         _, section = _slug_focus_html(app, title, slug)
@@ -6177,7 +6193,7 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
         "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "I build real-time web apps that connect people in the browser.",
-        "porla": "Homework questions answered inside the thread, grades visible instantly.",
+        "porla": "Chat-native learning, shipped as a Telegram bot you can launch this week.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6305,11 +6321,11 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
+        "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal applied, "
-        "and resolved prompt; retry omitted, full transcript below"
+        "and resolved prompt; error line omitted, full transcript below"
     )
     # Full transcript text in the details block is unchanged.
     assert aimerge["transcript"][10] == ">>> Processing example.txt"
@@ -6364,7 +6380,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Homework questions answered inside the thread, grades visible instantly."
+        "Chat-native learning, shipped as a Telegram bot you can launch this week."
     )
     assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
 
@@ -6831,11 +6847,11 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["real_caption"]
-        == "Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)"
+        == "Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal "
-        "applied, and resolved prompt; retry omitted, full transcript below"
+        "applied, and resolved prompt; error line omitted, full transcript below"
     )
 
     with app.test_request_context("/projects"):
@@ -6863,7 +6879,7 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     _, asection = _slug_focus_html(app, "aimerge", "aimerge")
     assert "\n".join(aimerge["transcript"]) in unescape(asection)
     assert (
-        ">Terminal transcript: conflict proposed and resolved (retry omitted; full transcript below)</figcaption>"
+        ">Terminal transcript: conflict proposed and resolved (error line omitted; full transcript below)</figcaption>"
         in asection
     )
     assert f'alt="{aimerge["real_alt"]}"' in asection
@@ -6963,16 +6979,16 @@ def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
         "Terminal transcript: conflict proposed and resolved "
-        "(retry omitted; full transcript below)"
+        "(error line omitted; full transcript below)"
     )
     assert aimerge["real_alt"] == (
         "Terminal transcript showing a merge conflict, AI proposal "
-        "applied, and resolved prompt; retry omitted, full transcript below"
+        "applied, and resolved prompt; error line omitted, full transcript below"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
         ">Terminal transcript: conflict proposed and resolved "
-        "(retry omitted; full transcript below)</figcaption>" in section
+        "(error line omitted; full transcript below)</figcaption>" in section
     )
     assert f'alt="{aimerge["real_alt"]}"' in section
     # Full transcript below still renders verbatim, retry line included.
@@ -6997,7 +7013,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Homework questions answered inside the thread, grades visible instantly."
+        "Chat-native learning, shipped as a Telegram bot you can launch this week."
     )
 
     def assert_disjoint(text, sources):
@@ -7224,7 +7240,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     porla = details["porla"]
     assert (
         porla["cta_body"]
-        == "Homework questions answered inside the thread, grades visible instantly."
+        == "Chat-native learning, shipped as a Telegram bot you can launch this week."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7268,10 +7284,7 @@ def test_round42_hierarchy_constraints_sublabel_and_cta_terminal_order(app):
     )
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
-        if slug == "aicom":
-            assert sublabel not in section, slug
-        else:
-            assert sublabel in section, slug
+        assert sublabel in section, slug
         # Highlights rule: porla lead text-3xl, aicom primary text-2xl.
         tags = {
             heading.strip(): tag
@@ -7293,10 +7306,12 @@ def test_round42_figure_variant_enum_and_wrapper_classes(app):
     expected = {
         "aicom": "standard",
         "qblog": "standard",
-        "xcall": "breakout",
         "porla": "framed",
         "aimerge": "breakout",
     }
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert "figure_variant" not in xcall
+    assert "real_width" not in xcall
     for slug, variant in expected.items():
         detail = app_module.PROJECT_DETAILS[slug]
         assert "breakout" not in detail, slug
@@ -7373,7 +7388,8 @@ def test_round43_xcall_real_dropped_others_present(app):
     assert "real_caption" not in xcall
     assert "real_alt" not in xcall
     assert (
-        xcall["cover_alt"] == "Call screen with two participant tiles and call controls"
+        xcall["cover_alt"]
+        == "Illustration of an xCall call screen with two participant tiles and call controls"
     )
     _, xsection = _slug_focus_html(app, "xCall", "xcall")
     assert "/static/projects/xcall-real" not in xsection
@@ -7434,7 +7450,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "Homework questions answered inside the thread, grades visible instantly."
+        "Chat-native learning, shipped as a Telegram bot you can launch this week."
     )
     assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
     porla_html, _ = _slug_focus_html(app, "porla", "porla")
@@ -7579,3 +7595,140 @@ def test_round43_qblog_recrop_two_complete_rows(app):
     assert dark_in(scaled(792), scaled(921)) > 800
     # Nothing truncated at the bottom edge: no text ink in the last rows.
     assert dark_in(img.height - 30, img.height) == 0
+
+
+def test_round44_cover_and_real_alt_labels():
+    import app as app_module
+
+    details = app_module.PROJECT_DETAILS
+    assert details["xcall"]["cover_alt"] == (
+        "Illustration of an xCall call screen with two participant tiles "
+        "and call controls"
+    )
+    assert details["porla"]["cover_alt"] == (
+        "Illustration of a phone showing a Telegram classroom chat with a Start button"
+    )
+    assert details["aimerge"]["cover_alt"] == (
+        "Illustration of a split diff view merging two branches "
+        "with a proposed resolution"
+    )
+    assert details["qblog"]["cover_alt"] == (
+        "Illustration of the ollayor.uz blog homepage with essay list"
+    )
+    assert details["aicom"]["cover_alt"] == (
+        "Diagram of a staged diff becoming a conventional commit message"
+    )
+    assert details["porla"]["real_alt"] == (
+        "Porla bot welcome message in Uzbek (freelancing courses welcome, "
+        "press Start to begin) with green Start button"
+    )
+    assert details["qblog"]["real_alt"] == (
+        "ollayor.uz blog index: 01 aicom (i hate writing commit messages, "
+        "so i automated them), 02 Payment Systems: the simple map and "
+        "the messy details, with dates"
+    )
+
+
+def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
+    import app as app_module
+
+    details = app_module.PROJECT_DETAILS
+    qblog = details["qblog"]
+    assert qblog["why"] == (
+        "For readers who want short technical notes that load quietly and read cleanly."
+    )
+    combined = " ".join(
+        qblog[field]
+        for field in (
+            "problem",
+            "process",
+            "why",
+            "constraints",
+            "outcome",
+            "cta",
+            "cta_body",
+        )
+    )
+    assert combined.count("CMS") == 1
+    assert details["porla"]["cta_body"] == (
+        "Chat-native learning, shipped as a Telegram bot you can launch this week."
+    )
+    aimerge = details["aimerge"]
+    assert aimerge["real_caption"] == (
+        "Terminal transcript: conflict proposed and resolved "
+        "(error line omitted; full transcript below)"
+    )
+    assert aimerge["real_alt"] == (
+        "Terminal transcript showing a merge conflict, AI proposal applied, "
+        "and resolved prompt; error line omitted, full transcript below"
+    )
+
+
+def test_round44_qblog_cover_rows_and_std_dims(app):
+    source = (
+        Path(app.root_path) / "scripts" / "generate_project_covers.py"
+    ).read_text()
+    region = source.split("def cover_qblog", 1)[1].split("def cover_xcall", 1)[0]
+    assert (
+        '("aicom (i hate writing commit messages, '
+        'so i automated them)", "Oct 2025")' in region
+    )
+    assert (
+        '("Payment Systems: the simple map, the messy details", "Sep 2024")' in region
+    )
+    assert '"aicom (i hate writing commit messages)"' not in region
+    with app.test_request_context("/projects"):
+        dims = app.jinja_env.filters["image_dims"]
+        assert dims("/static/projects/qblog.webp") == (1600, 1000)
+        assert dims("/static/projects/qblog-hero.webp") == (1600, 686)
+        assert dims("/static/projects/qblog-xs.webp") == (448, 280)
+
+
+def test_round44_constraints_sublabel_and_outcome_scale_all_slugs(app):
+    sublabel = (
+        '<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">'
+        "The tradeoffs, stated plainly.</p>"
+    )
+    outcome_h2 = '<h2 class="font-serif text-3xl font-bold mb-3">Outcome</h2>'
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        assert sublabel in section, slug
+        assert outcome_h2 in section, slug
+
+
+def test_round44_real_figure_zoom_link(app):
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        if slug == "xcall":
+            assert "screenshot full size" not in section, slug
+            assert "-real.webp" not in section, slug
+            continue
+        assert re.search(
+            rf'<a href="/static/projects/{slug}-real\.webp\?v=[^"]+" '
+            rf'target="_blank" rel="noopener noreferrer" '
+            rf'aria-label="View {re.escape(title)} screenshot full size"'
+            rf'(?: class="[^"]*")?>'
+            rf"\s*<img",
+            section,
+        ), slug
+        assert "</a>" in section and section.index("</a>") < section.index(
+            "<figcaption"
+        ), slug
+
+
+def test_round44_xcall_dead_config_and_filter_others(app):
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert "real_width" not in xcall
+    assert "figure_variant" not in xcall
+    with app.test_request_context("/projects"):
+        real_image = app.jinja_env.filters["real_image"]
+        assert real_image("xcall") == {}
+        for slug in ("aicom", "qblog", "porla", "aimerge"):
+            real = real_image(slug)
+            assert real, slug
+            assert f"/static/projects/{slug}-real.webp?v=" in real["src"], slug
+    _, xsection = _slug_focus_html(app, "xCall", "xcall")
+    assert "/static/projects/xcall-real" not in xsection
+    assert xsection.count("<figure") == 1
