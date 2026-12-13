@@ -188,8 +188,8 @@ PROJECT_DETAILS = {
         ],
         "constraints": (
             "Only the staged diff is sent to the model, and commit quality "
-            "drops when a diff grows too large for one prompt. A free-tier API "
-            "key is enough to start, but model choice caps message quality."
+            "drops when a diff grows too large for one prompt. Model choice "
+            "caps message quality, and huge diffs dilute it further."
         ),
         "learnings": "Message quality lives or dies on diff size — huge diffs need scoping before they need a better prompt.",
         "evidence": "2,300+ downloads on npm",
@@ -218,7 +218,7 @@ PROJECT_DETAILS = {
         "breakout": False,
         "closing": "New essays land here first.",
         "cta": "Want the same quiet corner for your writing?",
-        "cta_body": "I build fast, readable publishing sites — no CMS, no clutter.",
+        "cta_body": "I build publishing sites that stay out of your way — writing first, everything else second.",
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
         "real_alt": "ollayor.uz blog index with numbered essay list",
@@ -275,9 +275,9 @@ PROJECT_DETAILS = {
         "closing": "Your next stranger is one click away.",
         "cta": "Want real-time magic in your product?",
         "cta_body": "I build real-time web apps that connect people in the browser.",
-        "real_caption": "xCall, real app (test feeds)",
+        "real_caption": "xCall, real app (abstract test feeds)",
         "real_alt": (
-            "xCall connected call with two test-pattern feeds, "
+            "xCall connected call with two abstract test feeds, "
             "You and Friend labels, Next and Stop controls"
         ),
         "cover_alt": "Call screen with two participant tiles and call controls",

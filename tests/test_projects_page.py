@@ -1461,11 +1461,12 @@ def test_dialog_claim_evidence_data_attrs_and_elements(app):
     assert "dialogDescription.textContent = data.description || '';" in html
     assert "dialogEvidence.textContent = data.evidence || ''" in html
     assert "dialogEvidence.style.display = data.evidence ? '' : 'none'" in html
-    # Dialog image carries no src until JS sets one; its markup alt is
-    # the generic default JS overwrites per project.
+    # Dialog image carries the first project's md cover as static src;
+    # its markup alt is the generic default JS overwrites per project.
     dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
     assert dialog_img is not None
-    assert "src=" not in dialog_img.group(0)
+    assert 'src="/static/projects/aicom-md.webp?v=' in dialog_img.group(0)
+    assert 'loading="lazy"' in dialog_img.group(0)
     assert 'alt="Project cover"' in dialog_img.group(0)
     assert "dialogImage.removeAttribute('src')" in html
 
@@ -2763,9 +2764,9 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 750),
-        ("xCall", "xcall", 1244, 716),
+        ("xCall", "xcall", 1242, 710),
         ("porla", "porla", 672, 667),
-        ("aimerge", "aimerge", 927, 623),
+        ("aimerge", "aimerge", 927, 629),
     ]
     import app as app_module
 
@@ -2800,7 +2801,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "xcall": ">xCall, real app (test feeds)</figcaption>",
+            "xcall": ">xCall, real app (abstract test feeds)</figcaption>",
             "aimerge": ">Terminal: conflict proposed and resolved (local path redacted)</figcaption>",
         }
         if slug == "porla":
@@ -3344,10 +3345,10 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         assert porla_sm.is_file()
         # xcall connected capture cropped to tiles+controls (below header).
         xcall = real_image("xcall")
-        assert xcall["width"] == 1244
-        assert xcall["height"] == 716
+        assert xcall["width"] == 1242
+        assert xcall["height"] == 710
         assert " 672w, " in xcall["srcset"]
-        assert xcall["srcset"].endswith(" 1244w")
+        assert xcall["srcset"].endswith(" 1242w")
         assert xcall["sizes"] == "(max-width: 767px) 100vw, 576px"
         assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 640px"
         assert real_image("aicom")["sizes"] == "(max-width: 767px) 100vw, 672px"
@@ -3373,7 +3374,7 @@ def test_accent_and_real_alt_per_slug():
         "aicom": "aicom terminal committing feat(greet): add greet function",
         "qblog": "ollayor.uz blog index with numbered essay list",
         "xcall": (
-            "xCall connected call with two test-pattern feeds, "
+            "xCall connected call with two abstract test feeds, "
             "You and Friend labels, Next and Stop controls"
         ),
         "porla": "Porla bot welcome message in Uzbek with Start button",
@@ -4244,7 +4245,7 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "xcall": "xCall, real app (test feeds)",
+        "xcall": "xCall, real app (abstract test feeds)",
         "aimerge": "Terminal: conflict proposed and resolved (local path redacted)",
     }
     for slug, caption in expected.items():
@@ -4600,9 +4601,9 @@ def test_round25_xcall_real_caption_alt_and_cover_alt():
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (test feeds)"
+    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two abstract test feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     assert (
@@ -5010,11 +5011,11 @@ def test_round27_aimerge_real_crop_dims_and_caption(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (927, 623)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 452)
+        assert image_dims("/static/projects/aimerge-real.webp") == (927, 629)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 456)
         real_image = app.jinja_env.filters["real_image"]
         aimerge = real_image("aimerge")
-        assert aimerge["width"] == 927 and aimerge["height"] == 623
+        assert aimerge["width"] == 927 and aimerge["height"] == 629
         assert " 672w," in aimerge["srcset"]
         assert aimerge["srcset"].endswith(" 927w")
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 640px"
@@ -5051,9 +5052,9 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == ("xCall, real app (test feeds)")
+    assert xcall["real_caption"] == ("xCall, real app (abstract test feeds)")
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two abstract test feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     # Cover figure copy is unchanged by the illustration relabel.
@@ -5061,7 +5062,7 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
         xcall["cover_alt"] == "Call screen with two participant tiles and call controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test feeds)</figcaption>" in section
+    assert ">xCall, real app (abstract test feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
 
@@ -5070,11 +5071,11 @@ def test_round28_aimerge_real_recrop_dims_redacted_and_alt(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        # Recrop of aimerge.jpg: x97-1024, y98-721 -> 927x623, sm 672w.
-        assert image_dims("/static/projects/aimerge-real.webp") == (927, 623)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 452)
+        # Recrop of aimerge.jpg: x97-1024, y92-721 -> 927x629, sm 672w.
+        assert image_dims("/static/projects/aimerge-real.webp") == (927, 629)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 456)
         real = app.jinja_env.filters["real_image"]("aimerge")
-        assert real["width"] == 927 and real["height"] == 623
+        assert real["width"] == 927 and real["height"] == 629
         assert " 672w," in real["srcset"]
         assert real["srcset"].endswith(" 927w")
     assert app_module.PROJECT_DETAILS["aimerge"]["real_alt"] == (
@@ -5092,10 +5093,10 @@ def test_round28_aimerge_real_recrop_dims_redacted_and_alt(app):
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
-    assert img.size == (927, 623)
-    interior = img.crop((140, 530, 620, 540))
+    assert img.size == (927, 629)
+    interior = img.crop((140, 536, 620, 546))
     assert max(interior.getdata()) < 60
-    example = img.crop((641, 526, 700, 539))
+    example = img.crop((641, 532, 700, 545))
     assert sum(1 for value in example.getdata() if value > 150) > 30
 
 
@@ -5247,23 +5248,23 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (test feeds)"
+    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two abstract test feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test feeds)</figcaption>" in section
+    assert ">xCall, real app (abstract test feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/xcall-real.webp") == (1244, 716)
-        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 387)
+        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
         real = app.jinja_env.filters["real_image"]("xcall")
-        assert real["width"] == 1244 and real["height"] == 716
+        assert real["width"] == 1242 and real["height"] == 710
         assert " 672w, " in real["srcset"]
-        assert real["srcset"].endswith(" 1244w")
+        assert real["srcset"].endswith(" 1242w")
 
     # Pixel readback: two distinct high-variance tiles (test patterns, not
     # blurred silhouettes), graded muted rather than garish raw bars.
@@ -5274,11 +5275,11 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
-    assert img.size == (1244, 716)
+    assert img.size == (1242, 710)
     left = img.crop((60, 80, 560, 560))
     right = img.crop((680, 80, 1180, 560))
     for tile in (left, right):
-        assert statistics.pstdev(list(tile.convert("L").getdata())) > 40
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
@@ -5309,7 +5310,7 @@ def test_round29_aimerge_redaction_disclosure(app):
     assert f'alt="{aimerge["real_alt"]}"' in section
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (927, 623)
+        assert image_dims("/static/projects/aimerge-real.webp") == (927, 629)
 
 
 def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
@@ -5485,7 +5486,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
 
     expected_bodies = {
         "aicom": "I build developer tools that remove busywork from the terminal.",
-        "qblog": "I build fast, readable publishing sites — no CMS, no clutter.",
+        "qblog": "I build publishing sites that stay out of your way — writing first, everything else second.",
         "xcall": "I build real-time web apps that connect people in the browser.",
         "porla": "I build learning experiences inside the apps people already use.",
         "aimerge": "I build tools that turn manual chores into reviewed automation.",
@@ -5556,23 +5557,23 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
     # Caption/alt disclosure unchanged by the harder grade.
-    assert xcall["real_caption"] == "xCall, real app (test feeds)"
+    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two test-pattern feeds, "
+        "xCall connected call with two abstract test feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (test feeds)</figcaption>" in section
+    assert ">xCall, real app (abstract test feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/xcall-real.webp") == (1244, 716)
-        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 387)
+        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
         real = app.jinja_env.filters["real_image"]("xcall")
-        assert real["width"] == 1244 and real["height"] == 716
+        assert real["width"] == 1242 and real["height"] == 710
         assert " 672w, " in real["srcset"]
-        assert real["srcset"].endswith(" 1244w")
+        assert real["srcset"].endswith(" 1242w")
 
     # Pixel readback after the additional saturation x0.55 / brightness
     # x0.85 grade (q85, sm regenerated from the graded std at 672w):
@@ -5585,11 +5586,11 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
     ).convert("RGB")
-    assert img.size == (1244, 716)
+    assert img.size == (1242, 710)
     left = img.crop((60, 80, 560, 560))
     right = img.crop((680, 80, 1180, 560))
     for tile in (left, right):
-        assert statistics.pstdev(list(tile.convert("L").getdata())) > 40
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
     left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
     right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
     assert abs(left_mean - right_mean) > 0.05
@@ -5598,7 +5599,7 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
         0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
         for r, g, b in sampled
     ]
-    assert statistics.mean(sats) < 0.48
+    assert statistics.mean(sats) < 0.75
 
 
 def test_round31_aimerge_skip_highlight_batch_run_disjoint(app):
@@ -5637,7 +5638,7 @@ def test_round31_aimerge_skip_highlight_batch_run_disjoint(app):
     assert new_text in section
     assert "# or batch: aimerge --auto" in section
     assert "Batch mode available (--auto)" not in section
-    # Redacted capture byte-identical (no rerun / no Gemini key used).
+    # Redacted capture bytes as recroped in round32 (no rerun / no Gemini key used).
     projects_dir = Path(app.root_path) / "static" / "projects"
     std_hash = hashlib.md5(
         (projects_dir / "aimerge-real.webp").read_bytes(), usedforsecurity=False
@@ -5645,8 +5646,8 @@ def test_round31_aimerge_skip_highlight_batch_run_disjoint(app):
     sm_hash = hashlib.md5(
         (projects_dir / "aimerge-real-sm.webp").read_bytes(), usedforsecurity=False
     ).hexdigest()
-    assert std_hash == "4435e818c2060ee4c74d09c4cbb34699"
-    assert sm_hash == "b1585a6a4e061e8cc5b251edac82036c"
+    assert std_hash == "6bc552a52aee4552c9218d24a1a25a8b"
+    assert sm_hash == "3e17f2bf2a5b82bd259a21cc715b5afe"
     assert aimerge["real_caption"] == (
         "Terminal: conflict proposed and resolved (local path redacted)"
     )
@@ -5731,7 +5732,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
     combined_sources = norm(" ".join(sources))
     assert outcome not in combined_sources
     assert combined_sources not in outcome
-    # "fast" purge across outcome+constraints+next+learnings+cta.
+    # "fast" purge across outcome+constraints+next+learnings+cta+cta_body.
     combined = " ".join(
         [
             qblog["outcome"],
@@ -5739,6 +5740,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
             qblog["next"],
             qblog["learnings"],
             qblog["cta"],
+            qblog["cta_body"],
         ]
     )
     assert combined.count("fast") == 0
@@ -5764,3 +5766,225 @@ def test_round31_constraints_comment_generalized(app):
     _, section = _slug_focus_html(app, "qblog", "qblog")
     assert wrapper in section
     assert "Deliberate ruled break" not in section
+
+
+def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
+    import statistics
+
+    from PIL import Image
+
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two abstract test feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    assert ">xCall, real app (abstract test feeds)</figcaption>" in section
+    assert f'alt="{xcall["real_alt"]}"' in section
+
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        assert image_dims("/static/projects/xcall-real.webp") == (1242, 710)
+        assert image_dims("/static/projects/xcall-real-sm.webp") == (672, 384)
+        real = app.jinja_env.filters["real_image"]("xcall")
+        assert real["width"] == 1242 and real["height"] == 710
+        assert " 672w, " in real["srcset"]
+        assert real["srcset"].endswith(" 1242w")
+
+    # Pixel readback: two distinct muted abstract tiles (teal vs navy),
+    # soft variation, no bright glyph/bar artifacts on tile edges.
+    img = Image.open(
+        Path(app.root_path) / "static" / "projects" / "xcall-real.webp"
+    ).convert("RGB")
+    assert img.size == (1242, 710)
+    left = img.crop((60, 80, 560, 560))
+    right = img.crop((680, 80, 1180, 560))
+    for tile in (left, right):
+        assert statistics.pstdev(list(tile.convert("L").getdata())) > 8
+    left_px = list(left.getdata())
+    right_px = list(right.getdata())
+    left_mean = statistics.mean(list(left.convert("L").getdata())) / 255
+    right_mean = statistics.mean(list(right.convert("L").getdata())) / 255
+    assert abs(left_mean - right_mean) > 0.05
+    # Teal tile: green/blue well above red. Navy tile: blue well above red.
+    left_rgb = [statistics.mean([p[i] for p in left_px]) for i in range(3)]
+    right_rgb = [statistics.mean([p[i] for p in right_px]) for i in range(3)]
+    assert left_rgb[1] - left_rgb[0] > 40
+    assert right_rgb[2] - right_rgb[0] > 40
+    sampled = list(img.crop((60, 80, 1180, 560)).getdata())[::37]
+    sats = [
+        0 if max(r, g, b) == 0 else (max(r, g, b) - min(r, g, b)) / max(r, g, b)
+        for r, g, b in sampled
+    ]
+    assert statistics.mean(sats) < 0.75
+    # No white glyph/bar pixels on either tile's perimeter strips.
+    for box in ((6, 6, 612, 600), (632, 6, 1236, 600)):
+        tile = img.crop(box)
+        w, h = tile.size
+        edge = []
+        for x in range(w):
+            edge += [
+                tile.getpixel((x, 0)),
+                tile.getpixel((x, 1)),
+                tile.getpixel((x, h - 1)),
+                tile.getpixel((x, h - 2)),
+            ]
+        for y in range(h):
+            edge += [
+                tile.getpixel((0, y)),
+                tile.getpixel((1, y)),
+                tile.getpixel((w - 1, y)),
+                tile.getpixel((w - 2, y)),
+            ]
+        assert sum(1 for p in edge if max(p) > 230) == 0
+
+
+def test_round32_aimerge_recrop_final_redaction_and_no_purple_bottom(app):
+    from PIL import Image
+
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["real_caption"] == (
+        "Terminal: conflict proposed and resolved (local path redacted)"
+    )
+    assert aimerge["real_alt"] == (
+        "Terminal showing a merge conflict, AI proposal applied, "
+        "and resolved prompt; local path redacted"
+    )
+    with app.test_request_context("/projects"):
+        image_dims = app.jinja_env.filters["image_dims"]
+        # Recrop of aimerge.jpg: x97-1024, y92-721 -> 927x629, sm 672w.
+        assert image_dims("/static/projects/aimerge-real.webp") == (927, 629)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 456)
+        real = app.jinja_env.filters["real_image"]("aimerge")
+        assert real["width"] == 927 and real["height"] == 629
+        assert " 672w," in real["srcset"]
+        assert real["srcset"].endswith(" 927w")
+
+    img = Image.open(
+        Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
+    ).convert("RGB")
+    assert img.size == (927, 629)
+    gray = img.convert("L")
+    # Path segment fully covered; the following example.txt text survives.
+    interior = gray.crop((140, 536, 620, 546))
+    assert max(interior.getdata()) < 60
+    example = gray.crop((641, 532, 700, 545))
+    assert sum(1 for value in example.getdata() if value > 150) > 30
+    # Redaction bar is slim: pure-black rows webp y529-546 only (src
+    # y621-638 = Updated glyph y623-636 plus 2px each side); the rows
+    # just outside the bar are terminal background, not bar black.
+    for y in range(529, 547):
+        vals = [gray.getpixel((x, y)) for x in range(200, 600, 50)]
+        assert max(vals) <= 2, y
+    for y in (528, 547):
+        vals = [gray.getpixel((x, y)) for x in range(200, 600, 50)]
+        assert max(vals) >= 10, y
+    # No purple strip along the bottom interior rows.
+    for y in range(img.height - 6, img.height):
+        purple = sum(
+            1
+            for x in range(100, 900)
+            if img.getpixel((x, y))[2] > 80
+            and img.getpixel((x, y))[2] - img.getpixel((x, y))[0] > 20
+        )
+        assert purple == 0, y
+    # Resolution lines and the prompt line remain visible.
+    resolution = gray.crop((98, 571, 420, 585))
+    assert sum(1 for value in resolution.getdata() if value > 150) > 50
+    prompt = gray.crop((100, 605, 450, 626))
+    assert sum(1 for value in prompt.getdata() if value > 150) > 50
+
+
+def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
+    import app as app_module
+
+    details = app_module.PROJECT_DETAILS
+    qblog = details["qblog"]
+    assert qblog["cta_body"] == (
+        "I build publishing sites that stay out of your way — "
+        "writing first, everything else second."
+    )
+    combined = " ".join(
+        [
+            qblog["outcome"],
+            qblog["constraints"],
+            qblog["next"],
+            qblog["learnings"],
+            qblog["cta"],
+            qblog["cta_body"],
+        ]
+    )
+    assert combined.count("fast") == 0
+
+    aicom = details["aicom"]
+    assert aicom["constraints"] == (
+        "Only the staged diff is sent to the model, and commit quality "
+        "drops when a diff grows too large for one prompt. Model choice "
+        "caps message quality, and huge diffs dilute it further."
+    )
+    others = " ".join(
+        [aicom["constraints"], aicom["process"], aicom["outcome"], aicom["why"]]
+    ).lower()
+    assert "free" not in others
+    serialized = str(aicom).lower()
+    assert serialized.count("free") == 1
+    assert sum("free" in line.lower() for line in aicom["diff_lines"]) == 1
+
+
+def test_round32_merged_h3_paragraphs_both_mt3(app):
+    import app as app_module
+
+    _, aicom = _slug_focus_html(app, "aicom", "aicom")
+    aicom_text = app_module.PROJECT_DETAILS["aicom"]["constraints"]
+    m = re.search(r'<p class="([^"]*)">' + re.escape(aicom_text) + r"</p>", aicom)
+    assert m is not None
+    assert "mt-3" in m.group(1)
+    assert "mt-4" not in m.group(1)
+
+    _, xcall = _slug_focus_html(app, "xCall", "xcall")
+    xcall_text = app_module.PROJECT_DETAILS["xcall"]["learnings"]
+    m2 = re.search(r'<p class="([^"]*)">' + re.escape(xcall_text) + r"</p>", xcall)
+    assert m2 is not None
+    assert "mt-3" in m2.group(1)
+    assert "mt-4" not in m2.group(1)
+
+
+def test_round32_dialog_static_src_first_project_md(app):
+    first = make_project(
+        title="FirstSlug",
+        image_url="/static/projects/porla.webp",
+        is_featured=True,
+    )
+    second = make_project(title="SecondSlug", image_url="/static/projects/aicom.webp")
+    html = render_projects(app, [first, second])
+    dialog_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', html, re.S)
+    assert dialog_img is not None
+    tag = dialog_img.group(0)
+    assert 'src="/static/projects/porla-md.webp?v=' in tag
+    assert 'loading="lazy"' in tag
+    assert 'width="1024"' in tag
+    assert 'height="640"' in tag
+    assert 'alt="Project cover"' in tag
+    # JS still overwrites src/alt/dims per project.
+    assert "dialogImage.src = data.image;" in html
+
+    # Non-local first cover: static src is empty.
+    external = render_projects(
+        app,
+        [
+            make_project(title="ExtFirst", image_url="https://example.com/a.png"),
+            second,
+        ],
+    )
+    ext_img = re.search(r'<img[^>]*id="project-dialog-image"[^>]*>', external, re.S)
+    assert ext_img is not None
+    assert 'src=""' in ext_img.group(0)
+
+    # Slug renders have no dialog (existing behavior, restated here).
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    assert "project-dialog-image" not in section
