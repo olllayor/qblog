@@ -2811,7 +2811,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         assert f" {width}w" in tag, slug
         expected_sizes = {
             "xcall": "(max-width: 767px) 100vw, 448px",
-            "aimerge": "(max-width: 767px) 100vw, 512px",
+            "aimerge": "(max-width: 767px) 100vw, 464px",
             "porla": "(max-width: 767px) 100vw, 448px",
         }.get(slug, "(max-width: 767px) 100vw, 672px")
         assert f'sizes="{expected_sizes}"' in tag, slug
@@ -2821,7 +2821,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "xcall": ">xCall, real app (abstract test feeds)</figcaption>",
+            "xcall": ">xCall, real app (test-pattern feeds)</figcaption>",
             "aimerge": ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>",
         }
         if slug == "porla":
@@ -2837,7 +2837,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
             ), slug
         if slug == "aimerge":
             assert "mt-8 relative left-1/2 -translate-x-1/2" in section, slug
-            assert 'style="width:min(512px, calc(100vw - 3rem))"' in section, slug
+            assert 'style="width:min(464px, calc(100vw - 3rem))"' in section, slug
             assert "w-[min(56rem,calc(100vw-3rem))]" not in section, slug
         if slug == "porla":
             assert (
@@ -3357,7 +3357,7 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         porla = real_image("porla")
         assert porla["width"] == 672 and porla["height"] == 667
         assert porla["src"].startswith("/static/projects/porla-real.webp?v=")
-        assert len([c for c in porla["srcset"].split(", ") if c]) == 2
+        assert len([c for c in porla["srcset"].split(", ") if c]) == 3
         assert " 448w, " in porla["srcset"]
         assert porla["srcset"].endswith(" 672w")
         assert porla["sizes"] == "(max-width: 767px) 100vw, 448px"
@@ -3370,7 +3370,7 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         assert " 672w, " in xcall["srcset"]
         assert xcall["srcset"].endswith(" 1242w")
         assert xcall["sizes"] == "(max-width: 767px) 100vw, 448px"
-        assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 512px"
+        assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 464px"
         assert real_image("aicom")["sizes"] == "(max-width: 767px) 100vw, 672px"
         assert real_image("qblog")["sizes"] == "(max-width: 767px) 100vw, 672px"
         assert real_image("no-such-slug") == {}
@@ -3394,7 +3394,7 @@ def test_accent_and_real_alt_per_slug():
         "aicom": "aicom terminal committing feat(greet): add greet function",
         "qblog": "ollayor.uz blog index with numbered essay list",
         "xcall": (
-            "xCall connected call with two abstract test feeds, "
+            "xCall connected call with two test-pattern feeds, "
             "You and Friend labels, Next and Stop controls"
         ),
         "porla": "Porla bot welcome message in Uzbek with Start button",
@@ -3904,7 +3904,7 @@ def test_real_width_per_slug_drives_sizes(app):
         "qblog": 672,
         "xcall": 448,
         "porla": 448,
-        "aimerge": 512,
+        "aimerge": 464,
     }
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
@@ -4156,7 +4156,7 @@ def test_highlight_variants_per_slug_markers(app):
     assert rows.count("text-emerald-400") == 2
     assert rows.count("text-rose-400") == 1
     for line in (
-        "- hand-written messages at 6pm",
+        "- wip: stuff",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
     ):
@@ -4263,7 +4263,7 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "xcall": "xCall, real app (abstract test feeds)",
+        "xcall": "xCall, real app (test-pattern feeds)",
         "aimerge": "Terminal transcript: conflict proposed and resolved (path shortened)",
     }
     for slug, caption in expected.items():
@@ -4329,7 +4329,7 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
 
     detail = app_module.PROJECT_DETAILS["aicom"]
     assert detail["diff_lines"] == [
-        "- hand-written messages at 6pm",
+        "- wip: stuff",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
     ]
@@ -4383,7 +4383,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    # Proposal 3/3 covers where the GEMINI_API_KEY lives; --auto lives
+    # Proposal 3/3 covers the interactive default; --auto lives
     # in the run lines instead.
     assert aimerge["highlights"] == [
         {
@@ -4396,7 +4396,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Key lives in GEMINI_API_KEY, not in your repo",
+            "text": "Interactive by default — one conflict at a time",
         },
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -4618,9 +4618,9 @@ def test_round25_xcall_real_caption_alt_and_cover_alt():
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two abstract test feeds, "
+        "xCall connected call with two test-pattern feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     assert (
@@ -4888,7 +4888,7 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["diff_lines"] == [
-        "- hand-written messages at 6pm",
+        "- wip: stuff",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
     ]
@@ -4906,7 +4906,7 @@ def test_round27_width_truth_breakout_flag_and_template_literals(app):
 
     details = app_module.PROJECT_DETAILS
     assert details["porla"]["real_width"] == 448
-    assert details["aimerge"]["real_width"] == 512
+    assert details["aimerge"]["real_width"] == 464
     assert details["xcall"]["real_width"] == 448
     assert details["aicom"]["real_width"] == 672
     assert details["qblog"]["real_width"] == 672
@@ -5040,7 +5040,7 @@ def test_round33_aimerge_transcript_dims_and_caption(app):
         assert (aimerge["width"], aimerge["height"]) == std_dims
         assert " 672w," in aimerge["srcset"]
         assert aimerge["srcset"].endswith(f" {std_dims[0]}w")
-        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 512px"
+        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
         == "Terminal transcript: conflict proposed and resolved (path shortened)"
@@ -5074,9 +5074,9 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == ("xCall, real app (abstract test feeds)")
+    assert xcall["real_caption"] == ("xCall, real app (test-pattern feeds)")
     assert xcall["real_alt"] == (
-        "xCall connected call with two abstract test feeds, "
+        "xCall connected call with two test-pattern feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     # Cover figure copy is unchanged by the illustration relabel.
@@ -5084,7 +5084,7 @@ def test_round28_xcall_illustration_label_and_cover_unchanged(app):
         xcall["cover_alt"] == "Call screen with two participant tiles and call controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (abstract test feeds)</figcaption>" in section
+    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
 
@@ -5165,7 +5165,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
 
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["diff_lines"] == [
-        "- hand-written messages at 6pm",
+        "- wip: stuff",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
     ]
@@ -5181,7 +5181,7 @@ def test_round28_merged_h3_labels(app):
     import app as app_module
 
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    h3_constraints = '<h3 class="text-sm font-semibold mt-4">Constraints</h3>'
+    h3_constraints = '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>'
     assert h3_constraints in aicom
     assert (
         aicom.index(">Stack</h2>")
@@ -5190,7 +5190,7 @@ def test_round28_merged_h3_labels(app):
     )
 
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    h3_learnings = '<h3 class="text-sm font-semibold mt-4">Learnings</h3>'
+    h3_learnings = '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>'
     assert h3_learnings in xcall
     assert (
         xcall.index(">What's next</h2>")
@@ -5276,13 +5276,13 @@ def test_round29_xcall_real_capture_caption_alt_and_pixels(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two abstract test feeds, "
+        "xCall connected call with two test-pattern feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (abstract test feeds)</figcaption>" in section
+    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     with app.test_request_context("/projects"):
@@ -5372,7 +5372,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         "conventional message ready to commit on Enter."
     )
     assert aicom["diff_lines"] == [
-        "- hand-written messages at 6pm",
+        "- wip: stuff",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
     ]
@@ -5394,7 +5394,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Key lives in GEMINI_API_KEY, not in your repo",
+            "text": "Interactive by default — one conflict at a time",
         },
     ]
     am_others = norm(" ".join([aimerge["process"], aimerge["outcome"]]))
@@ -5411,10 +5411,10 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
 
 def test_round29_merged_h3_both_mt4(app):
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    assert '<h3 class="text-sm font-semibold mt-4">Constraints</h3>' in aicom
+    assert '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>' in aicom
     assert '<h3 class="text-sm font-semibold mt-3">Constraints</h3>' not in aicom
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h3 class="text-sm font-semibold mt-4">Learnings</h3>' in xcall
+    assert '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>' in xcall
     assert '<h3 class="text-sm font-semibold mt-3">Learnings</h3>' not in xcall
 
 
@@ -5468,7 +5468,7 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["diff_lines"] == [
-        "- hand-written messages at 6pm",
+        "- wip: stuff",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
     ]
@@ -5492,13 +5492,13 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
             assert sentence not in stripped, (line, sentence)
 
 
-def test_round30_aimerge_key_highlight_learnings_sole_approval():
+def test_round30_aimerge_interactive_highlight_learnings_sole_approval():
     import app as app_module
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["highlights"][2]["text"]
-        == "Key lives in GEMINI_API_KEY, not in your repo"
+        == "Interactive by default — one conflict at a time"
     )
     assert aimerge["learnings"] == (
         "Most conflicts are one line long; the tool earns its keep "
@@ -5517,10 +5517,10 @@ def test_round30_cta_body_per_slug_and_index_default(app):
     import app as app_module
 
     expected_bodies = {
-        "aicom": "I build developer tools that remove busywork from the terminal.",
-        "qblog": "I build publishing sites that put the writing first — everything else second.",
-        "xcall": "I build real-time web apps that connect people in the browser.",
-        "porla": "I build learning experiences inside the apps people already use.",
+        "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
+        "qblog": "One repo, one deploy, zero admin panels to babysit.",
+        "xcall": "Open a tab, press Start — talk to a stranger.",
+        "porla": "Learning experiences inside the apps students already use every day.",
         "aimerge": "I build tools that turn manual chores into reviewed automation.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5566,11 +5566,11 @@ def test_round30_heading_scale_per_kind_qblog_render(app):
     for heading in ("Highlights", "Stack", "Constraints", "What's next", "Learnings"):
         assert "text-xl" in tags[heading], heading
         assert "text-2xl" not in tags[heading], heading
-    # Merged h3s keep their small scale (aicom constraints, xcall learnings).
+    # Merged h3s are promoted to the secondary-h2 tier (round 36).
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    assert '<h3 class="text-sm font-semibold mt-4">Constraints</h3>' in aicom
+    assert '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>' in aicom
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h3 class="text-sm font-semibold mt-4">Learnings</h3>' in xcall
+    assert '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>' in xcall
 
 
 def test_round30_dialog_image_markup_dims(app):
@@ -5589,13 +5589,13 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
     # Caption/alt disclosure unchanged by the harder grade.
-    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two abstract test feeds, "
+        "xCall connected call with two test-pattern feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (abstract test feeds)</figcaption>" in section
+    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     with app.test_request_context("/projects"):
@@ -5633,14 +5633,14 @@ def test_round31_xcall_graded_muted_distinct_tiles(app):
     assert statistics.mean(sats) < 0.85
 
 
-def test_round31_aimerge_key_highlight_batch_run_disjoint(app):
+def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
     import app as app_module
 
     def norm(text):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    new_text = "Key lives in GEMINI_API_KEY, not in your repo"
+    new_text = "Interactive by default — one conflict at a time"
     assert aimerge["highlights"][2]["text"] == new_text
     assert aimerge["highlights"][2]["label"] == "@@ proposal 3/3 @@"
     assert all("Batch mode available" not in h["text"] for h in aimerge["highlights"])
@@ -5689,7 +5689,7 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     # key)"). The staged-scope line is gone; the free-model line, already
     # diff_lines[2], appears exactly once (no duplicate row).
     assert aicom["diff_lines"] == [
-        "- hand-written messages at 6pm",
+        "- wip: stuff",
         "+ no editor opens mid-flow",
         "+ free model, zero config beyond the key",
     ]
@@ -5800,13 +5800,13 @@ def test_round32_xcall_abstract_feeds_caption_alt_dims_pixels(app):
     import app as app_module
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
-    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two abstract test feeds, "
+        "xCall connected call with two test-pattern feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     _, section = _slug_focus_html(app, "xCall", "xcall")
-    assert ">xCall, real app (abstract test feeds)</figcaption>" in section
+    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
     assert f'alt="{xcall["real_alt"]}"' in section
 
     with app.test_request_context("/projects"):
@@ -5919,9 +5919,7 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
 
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
-    assert qblog["cta_body"] == (
-        "I build publishing sites that put the writing first — everything else second."
-    )
+    assert qblog["cta_body"] == ("One repo, one deploy, zero admin panels to babysit.")
     combined = " ".join(
         [
             qblog["outcome"],
@@ -6171,17 +6169,17 @@ def test_round34_aimerge_transcript_details_render(app):
         assert "Read transcript" not in other, slug
 
 
-def test_round34_copy_aimerge_key_aicom_constraints_and_cta(app):
+def test_round34_copy_aimerge_interactive_aicom_constraints_and_cta(app):
     import app as app_module
 
     def norm(text):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    key_text = "Key lives in GEMINI_API_KEY, not in your repo"
-    assert aimerge["highlights"][2]["text"] == key_text
+    hl3_text = "Interactive by default — one conflict at a time"
+    assert aimerge["highlights"][2]["text"] == hl3_text
     # Disjoint from process/outcome and highlights[0..1], both ways.
-    hl = norm(key_text)
+    hl = norm(hl3_text)
     sources = [
         aimerge["process"],
         aimerge["outcome"],
@@ -6195,7 +6193,7 @@ def test_round34_copy_aimerge_key_aicom_constraints_and_cta(app):
     assert hl not in combined
     assert combined not in hl
     _, aimerge_section = _slug_focus_html(app, "aimerge", "aimerge")
-    assert key_text in aimerge_section
+    assert hl3_text in aimerge_section
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["constraints"] == (
@@ -6225,9 +6223,9 @@ def test_round34_xcall_recaptured_patterns_no_digits(app):
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
     # Caption/alt disclosure unchanged by the recapture.
-    assert xcall["real_caption"] == "xCall, real app (abstract test feeds)"
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
     assert xcall["real_alt"] == (
-        "xCall connected call with two abstract test feeds, "
+        "xCall connected call with two test-pattern feeds, "
         "You and Friend labels, Next and Stop controls"
     )
     with app.test_request_context("/projects"):
@@ -6268,23 +6266,22 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
     expected = {
         "aicom": (
             "Ship your next commit without the stall.",
-            "I build developer tools that remove busywork from the terminal.",
+            "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
             "Ship the message, keep the flow.",
         ),
         "qblog": (
             "Essays first, platform second.",
-            "I build publishing sites that put the writing first — "
-            "everything else second.",
+            "One repo, one deploy, zero admin panels to babysit.",
             "New essays land here first.",
         ),
         "xcall": (
             "Strangers, one tab apart.",
-            "I build real-time web apps that connect people in the browser.",
+            "Open a tab, press Start — talk to a stranger.",
             "Your next stranger is one click away.",
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "I build learning experiences inside the apps people already use.",
+            "Learning experiences inside the apps students already use every day.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6317,7 +6314,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         assert old_ctas[slug] not in html, slug
 
 
-def test_round35_real_width_xcall_448_aimerge_512_sizes(app):
+def test_round35_real_width_xcall_448_aimerge_464_sizes(app):
     import app as app_module
 
     expected_widths = {
@@ -6325,7 +6322,7 @@ def test_round35_real_width_xcall_448_aimerge_512_sizes(app):
         "qblog": 672,
         "xcall": 448,
         "porla": 448,
-        "aimerge": 512,
+        "aimerge": 464,
     }
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
@@ -6374,3 +6371,156 @@ def test_round35_dialog_static_alt_literal_and_js_overwrite(app):
         _entry(html, "aicom")["cover_alt"]
         == (app_module.PROJECT_DETAILS["aicom"]["cover_alt"])
     )
+
+
+def test_round36_cta_bodies_off_frame(app):
+    import app as app_module
+
+    expected = {
+        "aicom": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
+        "qblog": "One repo, one deploy, zero admin panels to babysit.",
+        "xcall": "Open a tab, press Start — talk to a stranger.",
+        "porla": "Learning experiences inside the apps students already use every day.",
+        "aimerge": "I build tools that turn manual chores into reviewed automation.",
+    }
+    bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
+    for slug, body in expected.items():
+        assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
+    prefixes = [" ".join(body.lower().split()[:3]) for body in bodies]
+    assert len(set(prefixes)) == len(prefixes) == 5
+    assert sum(not b.startswith("I build") for b in bodies) >= 4
+    for title, slug in KNOWN_SLUGS:
+        html, _ = _slug_focus_html(app, title, slug)
+        assert expected[slug] in html, slug
+
+
+def test_round36_aicom_diff_line1_wip_disjoint():
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    assert aicom["diff_lines"] == [
+        "- wip: stuff",
+        "+ no editor opens mid-flow",
+        "+ free model, zero config beyond the key",
+    ]
+    sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
+    combined = norm(" ".join(sources))
+    sentences = [
+        norm(s) for s in re.split(r"(?<=[.!?])\s+", " ".join(sources)) if s.strip()
+    ]
+    for line in aicom["diff_lines"]:
+        stripped = norm(line[1:].strip()) if line[:1] in "+-" else norm(line)
+        assert stripped not in combined, line
+        assert combined not in stripped, line
+        for sentence in sentences:
+            assert sentence not in stripped, (line, sentence)
+
+
+def test_round36_aimerge_highlight3_interactive_disjoint(app):
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    hl3 = "Interactive by default — one conflict at a time"
+    assert aimerge["highlights"][2]["text"] == hl3
+    sources = [
+        aimerge["process"],
+        aimerge["outcome"],
+        aimerge["constraints"],
+        aimerge["highlights"][0]["text"],
+        aimerge["highlights"][1]["text"],
+    ]
+    hl = norm(hl3)
+    for source in sources:
+        assert hl not in norm(source), source
+        assert norm(source) not in hl, source
+    combined = norm(" ".join(sources))
+    assert hl not in combined
+    assert combined not in hl
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert hl3 in section
+
+
+def test_round36_merged_h3_promoted_classes(app):
+    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>' in (
+        template_source
+    )
+    assert '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>' in (
+        template_source
+    )
+    assert '<h3 class="text-sm font-semibold mt-4">Constraints</h3>' not in (
+        template_source
+    )
+    assert '<h3 class="text-sm font-semibold mt-4">Learnings</h3>' not in (
+        template_source
+    )
+    _, aicom = _slug_focus_html(app, "aicom", "aicom")
+    assert '<h3 class="text-xl font-serif font-bold mt-4">Constraints</h3>' in aicom
+    _, xcall = _slug_focus_html(app, "xCall", "xcall")
+    assert '<h3 class="text-xl font-serif font-bold mt-4">Learnings</h3>' in xcall
+
+
+def test_round36_real_candidates_and_aimerge_464(app):
+    import app as app_module
+
+    assert app_module.PROJECT_DETAILS["aimerge"]["real_width"] == 464
+    with app.test_request_context("/projects"):
+        real_image = app.jinja_env.filters["real_image"]
+        image_dims = app.jinja_env.filters["image_dims"]
+        xcall = real_image("xcall")
+        assert "/static/projects/xcall-real-md.webp?v=" in xcall["srcset"]
+        assert " 896w" in xcall["srcset"]
+        assert image_dims("/static/projects/xcall-real-md.webp") == (896, 512)
+        porla = real_image("porla")
+        assert "/static/projects/porla-real-xs.webp?v=" in porla["srcset"]
+        assert " 360w" in porla["srcset"]
+        assert image_dims("/static/projects/porla-real-xs.webp") == (360, 357)
+        aimerge = real_image("aimerge")
+        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
+        for slug in ("xcall", "porla", "aicom", "qblog", "aimerge"):
+            widths = [
+                int(m.group(1))
+                for m in (
+                    re.search(r"\s(\d+)w$", c.strip())
+                    for c in real_image(slug)["srcset"].split(", ")
+                )
+                if m
+            ]
+            assert widths == sorted(widths), (slug, widths)
+            assert len(widths) == len(set(widths)), (slug, widths)
+
+
+def test_round36_webp_dims_lru_cache_resolved(app):
+    import app as app_module
+
+    source = (Path(app.root_path) / "app.py").read_text()
+    assert "@lru_cache" in source
+    assert "_webp_dims_cached" in source
+    assert "str(Path(path).resolve())" in source
+    target = Path(app.root_path) / "static" / "projects" / "xcall-real-md.webp"
+    before = app_module._webp_dims_cached.cache_info().hits
+    assert app_module._webp_dims(target) == (896, 512)
+    assert app_module._webp_dims(str(target)) == (896, 512)
+    assert app_module._webp_dims_cached.cache_info().hits > before
+
+
+def test_round36_xcall_caption_alt_align(app):
+    import app as app_module
+
+    xcall = app_module.PROJECT_DETAILS["xcall"]
+    assert xcall["real_caption"] == "xCall, real app (test-pattern feeds)"
+    assert xcall["real_alt"] == (
+        "xCall connected call with two test-pattern feeds, "
+        "You and Friend labels, Next and Stop controls"
+    )
+    _, section = _slug_focus_html(app, "xCall", "xcall")
+    assert ">xCall, real app (test-pattern feeds)</figcaption>" in section
+    assert f'alt="{xcall["real_alt"]}"' in section
+    assert "abstract" not in xcall["real_caption"]
+    assert "abstract" not in xcall["real_alt"]
