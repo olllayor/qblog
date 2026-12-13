@@ -147,6 +147,14 @@ PROJECT_DETAILS = {
         "tagline": "aicom — automated commit messages",
         "claim": "Commit messages without thinking about them.",
         "why": "aicom reads the staged diff, writes a conventional message, and pushes it.",
+        "problem": "Hand-writing commit messages breaks flow right before you ship.",
+        "process": "aicom reads the staged diff, asks a model for a conventional message, and pushes — one command, no copy-paste.",
+        "outcome": "1,000+ downloads on npm",
+        "run": [
+            "$ git add src/auth.ts",
+            "$ aicom",
+            "feat: add JWT authentication to user service",
+        ],
         "evidence": "1,000+ downloads on npm",
         "highlights": [
             "Reads the staged diff and writes a conventional commit message",
@@ -160,6 +168,16 @@ PROJECT_DETAILS = {
         "tagline": "qblog — blog & projects",
         "claim": "This website — blog, projects, and notes in one place.",
         "why": "One fast place to publish writing and ship projects without CMS overhead.",
+        "problem": "Publishing needed a CMS I did not want to maintain.",
+        "process": "Flask and PostgreSQL with full-text search and Redis caching, deployed at the edge.",
+        # Fallback only: templates/projects.html substitutes the live
+        # essay count (_qblog_evidence) on the focus page and in the dialog.
+        "outcome": "Essays published so far",
+        "run": [
+            "$ git clone https://github.com/olllayor/qblog",
+            "$ uv run python app.py",
+            "→ running on http://localhost:4200",
+        ],
         "evidence": "Essays published so far",
         "highlights": [
             "Custom Flask + PostgreSQL publishing engine",
@@ -173,6 +191,13 @@ PROJECT_DETAILS = {
         "tagline": "xCall — instant random video chat",
         "claim": "A random stranger, an instant video call.",
         "why": "WebRTC demos are usually two tabs of yourself; xCall pairs strangers with almost zero setup.",
+        "problem": "WebRTC demos usually mean testing yourself in two tabs.",
+        "process": "Random pairing with peer-to-peer media; signaling runs on Cloudflare Workers.",
+        "outcome": "Live at xcall.ollayor.uz",
+        "run": [
+            "$ open https://xcall.ollayor.uz",
+            "→ camera on, stranger connected",
+        ],
         "evidence": "Live at xcall.ollayor.uz",
         "highlights": [
             "Random pairing over WebRTC",
@@ -185,7 +210,15 @@ PROJECT_DETAILS = {
     "porla": {
         "tagline": "porla — classroom bot for Telegram",
         "claim": "A classroom that runs inside Telegram.",
-        "why": "Students already live in Telegram, so porla turns the chat into courses, quizzes, and progress instead of another app to open.",
+        "why": "Courses and quizzes run inside the chat — no extra app to install.",
+        "problem": "Students should not have to install another app just to learn.",
+        "process": "Courses, quizzes, and progress live inside Telegram chat, with mentor tools in the same flow.",
+        "outcome": "Live bot on Telegram",
+        "run": [
+            "$ open https://t.me/porlabot",
+            "> /start",
+            "Welcome! Your classroom in Telegram.",
+        ],
         "evidence": "Live bot on Telegram",
         "highlights": [
             "Courses and quizzes inside Telegram",
@@ -199,6 +232,14 @@ PROJECT_DETAILS = {
         "tagline": "aimerge — AI merge-conflict fixes",
         "claim": "Merge conflicts, resolved by proposal.",
         "why": "Conflict markers are context switches; aimerge reads both sides and proposes the merged line for your approval.",
+        "problem": "Conflict markers force a context switch in the middle of a merge.",
+        "process": "Gemini reads both sides, proposes the merged line, and writes it only after you approve.",
+        "outcome": "Open source on GitHub",
+        "run": [
+            "$ git merge feature-branch",
+            "$ aimerge",
+            "✅ Resolved 1/1 conflicts",
+        ],
         "evidence": "Open source on GitHub",
         "highlights": [
             "Gemini proposes the merged line for your approval",
@@ -306,6 +347,24 @@ def sentence_truncate(text, limit=160):
     if "." in cut:
         return cut[: cut.rfind(".") + 1].strip()
     return cut.rsplit(" ", 1)[0].strip() if " " in cut else cut.strip()
+
+
+@app.template_filter("cover_url")
+def cover_url(image_url, suffix=""):
+    """Versioned URL for a local project cover, with an optional variant suffix.
+
+    ``/static/projects/<name>.webp`` becomes
+    ``static_versioned("projects/<name><suffix>.webp")``; every other value
+    (external URLs, missing covers, non-webp paths) passes through unchanged.
+    """
+    if (
+        image_url
+        and str(image_url).startswith("/static/projects/")
+        and str(image_url).endswith(".webp")
+    ):
+        name = Path(str(image_url)).name[: -len(".webp")]
+        return static_versioned(f"projects/{name}{suffix}.webp")
+    return image_url
 
 
 @app.template_filter("has_hero_variant")

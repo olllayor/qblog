@@ -43,6 +43,18 @@ def render_projects(
         )
 
 
+def _project_data(html):
+    match = re.search(
+        r'<script type="application/json" id="project-data">(.*?)</script>', html, re.S
+    )
+    assert match is not None
+    return json.loads(match.group(1))
+
+
+def _entry(html, slug):
+    return next(e for e in _project_data(html) if e["slug"] == slug)
+
+
 def test_projects_hero_and_stats_render(app):
     projects = [
         make_project(
@@ -90,7 +102,8 @@ def test_featured_badge_only_on_featured_card(app):
     featured_article = next(a for a in articles if "Featured One" in a)
     plain_article = next(a for a in articles if "Plain One" in a)
     assert "Featured" in featured_article
-    assert 'data-featured="true"' in featured_article
+    assert _entry(html, "featured-one")["featured"] is True
+    assert _entry(html, "plain-one")["featured"] is False
     assert "Featured" not in plain_article
 
 
@@ -108,14 +121,14 @@ def test_first_featured_renders_as_wide_hero_card(app):
     assert "md:aspect-[21/9]" in hero
     assert "text-3xl md:text-4xl" in hero
     assert "project-desc-wide" in hero
-    assert 'data-index="0"' in hero
+    assert "data-index" not in hero
     # Hero renders first in DOM order (titles also appear in head meta).
     assert "Hero Featured" in articles[0]
     assert "Plain First" in articles[1]
     # Later featured projects stay normal width.
     second = next(a for a in articles if "Second Featured" in a)
     assert "md:col-span-2" not in second
-    assert 'data-index="' in second
+    assert "data-index" not in second
 
 
 def test_more_techs_expand_button_and_hidden_extras(app):
@@ -143,7 +156,7 @@ def test_demo_labels_by_host(app):
     )
     html = render_projects(app, [npm])
     assert "npm package" in html
-    assert 'data-demo-label="npm package"' in html
+    assert _entry(html, "npmtool")["demo_label"] == "npm package"
 
     tg = make_project(
         title="TgBot",
@@ -151,19 +164,19 @@ def test_demo_labels_by_host(app):
     )
     html_tg = render_projects(app, [tg])
     assert "Open in Telegram" in html_tg
-    assert 'data-demo-label="Open in Telegram"' in html_tg
+    assert _entry(html_tg, "tgbot")["demo_label"] == "Open in Telegram"
 
 
 def test_github_link_labels(app):
     gh = make_project(title="GhProj", github_link="https://github.com/example/gh")
     html = render_projects(app, [gh])
     assert 'aria-label="GitHub repository for GhProj"' in html
-    assert 'data-github-label="GitHub"' in html
+    assert _entry(html, "ghproj")["github_label"] == "GitHub"
 
     other = make_project(title="OtherProj", github_link="https://gitlab.com/example/x")
     html_other = render_projects(app, [other])
     assert 'aria-label="Repository for OtherProj"' in html_other
-    assert 'data-github-label="Repository"' in html_other
+    assert _entry(html_other, "otherproj")["github_label"] == "Repository"
 
 
 def test_single_project_open_trigger_per_card(app):
@@ -334,7 +347,7 @@ def test_all_undated_one_grid_no_heading(app):
     assert html.index("UndatedHero") < html.index("UndatedSecond")
 
 
-def test_data_attributes_map_fixture_project(app):
+def test_project_data_json_maps_fixture_project(app):
     project = make_project(
         title="Mapped",
         description="Mapped description.",
@@ -343,12 +356,13 @@ def test_data_attributes_map_fixture_project(app):
         live_demo_link="https://www.npmjs.com/package/mapped",
     )
     html = render_projects(app, [project])
-    assert 'data-title="Mapped"' in html
-    assert 'data-description="Mapped description."' in html
-    assert 'data-technologies="Python,Flask"' in html
-    assert 'data-demo="https://www.npmjs.com/package/mapped"' in html
-    assert 'data-demo-label="npm package"' in html
-    assert 'data-github="https://github.com/example/mapped"' in html
+    entry = _entry(html, "mapped")
+    assert entry["title"] == "Mapped"
+    assert entry["description"] == "Mapped description."
+    assert entry["techs"] == ["Python", "Flask"]
+    assert entry["demo"] == "https://www.npmjs.com/package/mapped"
+    assert entry["demo_label"] == "npm package"
+    assert entry["github"] == "https://github.com/example/mapped"
 
 
 def test_project_from_row_aliases_technologies():
@@ -430,7 +444,7 @@ def test_og_image_and_hero_variant_for_local_cover(app):
     articles = ARTICLE_RE.findall(html)
     hero = next(a for a in articles if "CoverHero" in a)
     assert "/static/projects/aicom-hero.webp" in hero
-    assert 'data-image="/static/projects/aicom-md.webp?v=' in hero
+    assert "/static/projects/aicom-md.webp?v=" in _entry(html, "coverhero")["image"]
 
 
 def test_hero_local_cover_uses_picture_source_media(app):
@@ -651,7 +665,10 @@ def test_hero_variant_guard_missing_local_file(app):
     assert "<source" not in hero
     assert "-hero.webp" not in hero
     # static_versioned adds no ?v= for files that do not exist.
-    assert 'data-image="/static/projects/does-not-exist-md.webp"' in hero
+    assert (
+        _entry(html, "missinghero")["image"]
+        == "/static/projects/does-not-exist-md.webp"
+    )
     assert "does-not-exist.webp?v=" not in hero
     assert "/static/projects/does-not-exist-xs.webp " in hero
     assert "/static/projects/does-not-exist-sm.webp " in hero
@@ -853,7 +870,7 @@ def test_local_cover_urls_are_cache_busted(app):
     assert "aicom-hero.webp?v=" in source.group(0)
     for candidate in ("aicom-xs", "aicom-sm", "aicom-md"):
         assert f"{candidate}.webp?v=" in hero
-    assert re.search(r'data-image="[^"]*aicom-md\.webp\?v=', hero)
+    assert re.search(r"aicom-md\.webp\?v=", _entry(html, "coverhero")["image"])
     # Hero cover preloads (desktop hero ladder + mobile std ladder).
     head = html.split("<body", 1)[0]
     assert 'rel="preload" as="image"' in head
@@ -868,7 +885,7 @@ def test_local_cover_urls_are_cache_busted(app):
     )
     article = ARTICLE_RE.findall(external)[0]
     assert 'src="https://example.com/a.png"' in article
-    assert 'data-image="https://example.com/a.png"' in article
+    assert _entry(external, "ext")["image"] == "https://example.com/a.png"
 
 
 def test_hero_title_is_h2_normal_title_is_h3(app):
@@ -902,7 +919,7 @@ def test_npm_pill_falls_through_to_open_source(app):
     assert "bg-emerald-500" not in article
     assert "Open source" in article
     # The demo link label itself stays "npm package".
-    assert 'data-demo-label="npm package"' in article
+    assert _entry(with_github, "npmtool")["demo_label"] == "npm package"
 
     without_github = render_projects(
         app,
@@ -1034,18 +1051,14 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "Essays published so far" in fallback
 
 
-def test_data_why_known_unknown_and_dialog_element(app):
+def test_project_data_why_known_unknown_and_dialog_element(app):
     known = make_project(title="aicom", image_url="/static/projects/aicom.webp")
     unknown = make_project(title="Alpha Project")
     html = render_projects(app, [known, unknown])
-    articles = ARTICLE_RE.findall(html)
-    known_article = next(a for a in articles if 'data-slug="aicom"' in a)
-    unknown_article = next(a for a in articles if 'data-slug="alpha-project"' in a)
-    assert (
-        'data-why="aicom reads the staged diff, writes a conventional message, '
-        'and pushes it."' in known_article
+    assert _entry(html, "aicom")["why"] == (
+        "aicom reads the staged diff, writes a conventional message, and pushes it."
     )
-    assert 'data-why=""' in unknown_article
+    assert _entry(html, "alpha-project")["why"] == ""
     assert 'id="project-dialog-why"' in html
     assert "dialogWhy.textContent = data.why" in html
 
@@ -1219,7 +1232,7 @@ def test_history_js_navigate_structure_light(app):
         r"if \(event\.detail === 0\) \{([^}]*)\}", click_handler.group(0), re.S
     )
     assert detail_branch is not None
-    assert "navigateToProject(parseInt(card.dataset.index, 10), 'closed');" in (
+    assert "navigateToProject(cards.indexOf(card), 'closed');" in (
         detail_branch.group(1)
     )
     assert "event.preventDefault();" in click_handler.group(0)
@@ -1232,7 +1245,7 @@ def test_history_js_navigate_structure_light(app):
     assert space_handler is not None
     assert "event.target.closest('.project-title-link')" in space_handler.group(0)
     assert "event.preventDefault();" in space_handler.group(0)
-    assert "navigateToProject(parseInt(card.dataset.index, 10), 'closed');" in (
+    assert "navigateToProject(cards.indexOf(card), 'closed');" in (
         space_handler.group(0)
     )
     # Closed-source opens: overlay button, title click (mouse + detail-0
@@ -1388,13 +1401,12 @@ def test_dialog_claim_evidence_data_attrs_and_elements(app):
     known = make_project(title="aicom", image_url="/static/projects/aicom.webp")
     unknown = make_project(title="Alpha Project")
     html = render_projects(app, [known, unknown])
-    articles = ARTICLE_RE.findall(html)
-    known_article = next(a for a in articles if 'data-slug="aicom"' in a)
-    unknown_article = next(a for a in articles if 'data-slug="alpha-project"' in a)
-    assert 'data-claim="Commit messages without thinking about them."' in known_article
-    assert 'data-evidence="1,000+ downloads on npm"' in known_article
-    assert 'data-claim=""' in unknown_article
-    assert 'data-evidence=""' in unknown_article
+    assert (
+        _entry(html, "aicom")["claim"] == "Commit messages without thinking about them."
+    )
+    assert _entry(html, "aicom")["evidence"] == "1,000+ downloads on npm"
+    assert _entry(html, "alpha-project")["claim"] == ""
+    assert _entry(html, "alpha-project")["evidence"] == ""
 
     dialog = html.split('id="project-dialog"', 1)[1]
     for element_id in (
@@ -1524,18 +1536,12 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
         technologies=["Flask", "Python"],
     )
     index_html = render_projects(app, [hero, qblog], essay_count=13)
-    qblog_article = next(
-        a for a in ARTICLE_RE.findall(index_html) if 'data-slug="qblog"' in a
-    )
-    assert 'data-evidence="13 essays published so far"' in qblog_article
-    # The dialog renders its evidence line from that same data attribute.
+    assert _entry(index_html, "qblog")["evidence"] == "13 essays published so far"
+    # The dialog renders its evidence line from that same JSON entry.
     assert "dialogEvidence.textContent = data.evidence || ''" in index_html
 
     fallback_html = render_projects(app, [hero, qblog])
-    fallback_article = next(
-        a for a in ARTICLE_RE.findall(fallback_html) if 'data-slug="qblog"' in a
-    )
-    assert 'data-evidence="Essays published so far"' in fallback_article
+    assert _entry(fallback_html, "qblog")["evidence"] == "Essays published so far"
 
     focus_html = render_projects(
         app,
@@ -1714,19 +1720,17 @@ def test_dialog_copy_dedupe_claim_and_evidence(app):
         image_url="/static/projects/porla.webp",
     )
     html = render_projects(app, [xcall, aicom, porla])
-    articles = ARTICLE_RE.findall(html)
-    xcall_article = next(a for a in articles if 'data-slug="xcall"' in a)
-    aicom_article = next(a for a in articles if 'data-slug="aicom"' in a)
-    porla_article = next(a for a in articles if 'data-slug="porla"' in a)
     # Description starts with the claim: claim cleared (dialog hides the
     # empty claim element and renders the description paragraph once).
-    assert 'data-claim=""' in xcall_article
-    assert 'data-evidence="Live at xcall.ollayor.uz"' in xcall_article
+    assert _entry(html, "xcall")["claim"] == ""
+    assert _entry(html, "xcall")["evidence"] == "Live at xcall.ollayor.uz"
     # Evidence core ("1,000 downloads") already in the description.
-    assert 'data-evidence=""' in aicom_article
-    assert 'data-claim="Commit messages without thinking about them."' in aicom_article
+    assert _entry(html, "aicom")["evidence"] == ""
+    assert (
+        _entry(html, "aicom")["claim"] == "Commit messages without thinking about them."
+    )
     # Description does not start with the claim: claim kept.
-    assert 'data-claim="A classroom that runs inside Telegram."' in porla_article
+    assert _entry(html, "porla")["claim"] == "A classroom that runs inside Telegram."
 
 
 def test_dialog_and_focus_links_have_min_height(app):
@@ -1791,23 +1795,16 @@ def test_dialog_fields_pairwise_distinct_for_known_slugs(app):
     articles = ARTICLE_RE.findall(html)
     assert len(articles) == 5
     slug_by_title = {t.lower(): t.lower() for t, _ in fixtures}
-    for article in articles:
-        slug_match = re.search(r'data-slug="([^"]+)"', article)
-        assert slug_match is not None
-        slug = slug_match.group(1)
+    for entry in _project_data(html):
+        slug = entry["slug"]
         assert slug in slug_by_title
-        values = []
-        for attr in ("data-claim", "data-why", "data-description", "data-evidence"):
-            match = re.search(rf'{attr}="([^"]*)"', article)
-            assert match is not None, (slug, attr)
-            values.append(unescape(match.group(1)))
+        values = [entry[field] for field in ("claim", "why", "description", "evidence")]
         # Empty values are allowed (dedupe cleared them); every non-empty
         # dialog field on a card must differ from the others.
         nonempty = [v for v in values if v]
         assert len(nonempty) == len(set(nonempty)), (slug, values)
     # xCall description starts with its claim, so the claim dedupes to empty.
-    xcall_article = next(a for a in articles if 'data-slug="xcall"' in a)
-    assert 'data-claim=""' in xcall_article
+    assert _entry(html, "xcall")["claim"] == ""
 
 
 def test_project_open_overlay_not_a_tab_stop(app):
@@ -1928,7 +1925,7 @@ def test_data_date_month_year_precision(app):
         [make_project(title="Dated", date_added=datetime(2025, 10, 15))],
     )
     article = ARTICLE_RE.findall(html)[0]
-    assert 'data-date="Oct 2025"' in article
+    assert _entry(html, "dated")["date"] == "Oct 2025"
     assert "Oct 15, 2025" not in article
     assert "Shipped Oct 2025" in article
 
@@ -2186,3 +2183,286 @@ def test_focus_highlights_role_next_and_full_chips(app):
     # Index page renders no focus detail sections.
     plain = render_projects(app, [make_project(title="aicom")])
     assert ">Highlights</h2>" not in plain.split('id="project-dialog"', 1)[0]
+
+
+def test_project_details_have_problem_process_outcome_run(app):
+    import app as app_module
+
+    details = app_module.PROJECT_DETAILS
+    assert set(details) == {"aicom", "qblog", "xcall", "porla", "aimerge"}
+    for slug, detail in details.items():
+        assert detail["problem"], slug
+        assert detail["process"], slug
+        assert detail["outcome"], slug
+        assert 2 <= len(detail["run"]) <= 3, slug
+    assert details["porla"]["why"] == (
+        "Courses and quizzes run inside the chat — no extra app to install."
+    )
+    # qblog outcome stays count-free in app.py; the template substitutes
+    # the live essay count.
+    assert "13" not in details["qblog"]["outcome"]
+
+
+def test_cover_url_filter_cases(app):
+    with app.test_request_context("/projects"):
+        cover_url = app.jinja_env.filters["cover_url"]
+        plain = cover_url("/static/projects/aicom.webp")
+        assert plain.startswith("/static/projects/aicom.webp")
+        assert "?v=" in plain
+        md = cover_url("/static/projects/aicom.webp", "-md")
+        assert "/static/projects/aicom-md.webp?v=" in md
+        hero = cover_url("/static/projects/aicom.webp", "-hero")
+        assert "/static/projects/aicom-hero.webp?v=" in hero
+        # External and non-project values pass through unchanged.
+        assert (
+            cover_url("https://example.com/a.png", "-md") == "https://example.com/a.png"
+        )
+        assert cover_url("/static/other.webp", "-md") == "/static/other.webp"
+        assert cover_url(None, "-md") is None
+        assert cover_url("", "-md") == ""
+        # Missing local file: versioned path shape, no ?v= suffix.
+        assert (
+            cover_url("/static/projects/does-not-exist.webp", "-md")
+            == "/static/projects/does-not-exist-md.webp"
+        )
+
+
+def test_link_labels_single_source_and_dialog_chip_class(app):
+    html = render_projects(app, [make_project(title="aicom")])
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    # One literal site (the link_labels macro) feeds card links, focus
+    # links, and the dialog JSON labels.
+    assert source.count("npm package") == 1
+    assert "macro link_labels" in source
+    assert ".dialog-chip" in html
+    assert ".dark .dialog-chip" in html
+    assert "chip.className = 'dialog-chip';" in html
+    assert "data.techs" in html
+
+
+def test_dialog_counter_hint_contrast_and_title_focus_ring(app):
+    html = render_projects(app, [make_project(title="RingProj", is_featured=True)])
+    counter = re.search(r'id="project-dialog-counter"[^>]*class="([^"]+)"', html)
+    assert counter and "text-gray-600" in counter.group(1)
+    assert "dark:text-gray-400" in counter.group(1)
+    hint = re.search(
+        r'<span class="([^"]*)">← → to browse</span>',
+        html.split('id="project-dialog"', 1)[1],
+    )
+    assert hint and "text-gray-600" in hint.group(1)
+    assert "dark:text-gray-400" in hint.group(1)
+    article = ARTICLE_RE.findall(html)[0]
+    for fragment in (
+        "focus-visible:outline-none",
+        "focus-visible:ring-2",
+        "focus-visible:ring-gray-900",
+        "dark:focus-visible:ring-white",
+        "focus-visible:ring-offset-2",
+        "focus-visible:ring-offset-white",
+        "dark:focus-visible:ring-offset-black",
+        "rounded-sm",
+    ):
+        assert fragment in article, fragment
+
+
+def test_focus_problem_process_run_outcome_sections(app):
+    cases = [
+        (
+            "aicom",
+            "Hand-writing commit messages breaks flow right before you ship.",
+            "aicom reads the staged diff, asks a model for a conventional message, and pushes — one command, no copy-paste.",
+            "1,000+ downloads on npm",
+        ),
+        (
+            "qblog",
+            "Publishing needed a CMS I did not want to maintain.",
+            "Flask and PostgreSQL with full-text search and Redis caching, deployed at the edge.",
+            "13 essays published so far",
+        ),
+        (
+            "xCall",
+            "WebRTC demos usually mean testing yourself in two tabs.",
+            "Random pairing with peer-to-peer media; signaling runs on Cloudflare Workers.",
+            "Live at xcall.ollayor.uz",
+        ),
+        (
+            "porla",
+            "Students should not have to install another app just to learn.",
+            "Courses, quizzes, and progress live inside Telegram chat, with mentor tools in the same flow.",
+            "Live bot on Telegram",
+        ),
+        (
+            "aimerge",
+            "Conflict markers force a context switch in the middle of a merge.",
+            "Gemini reads both sides, proposes the merged line, and writes it only after you approve.",
+            "Open source on GitHub",
+        ),
+    ]
+    for title, problem, process, outcome in cases:
+        focus = make_project(
+            title=title,
+            description="DB description.",
+            image_url=f"/static/projects/{title.lower()}.webp",
+            technologies=["Python"],
+        )
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        html = render_projects(
+            app,
+            [focus],
+            focus_project=focus,
+            request_path=f"/projects/{slug}",
+            essay_count=13,
+        )
+        section = _focus_section(html)
+        assert ">The problem</h2>" in section, title
+        assert problem in section, title
+        assert ">How it works</h2>" in section, title
+        assert process in section, title
+        assert f"Outcome — {outcome}" in section, title
+        # No standalone evidence paragraph on slug pages (the outcome
+        # line replaces it); the dialog keeps its own evidence element.
+        assert 'id="project-dialog-evidence"' in html
+        # Terminal card after Highlights, before Stack & role.
+        pre = re.search(r"<pre[^>]*>(.*?)</pre>", section, re.S)
+        assert pre is not None, title
+        assert "font-mono" in pre.group(0)
+        assert "bg-neutral-900" in pre.group(0)
+        order = [
+            section.index(">The problem</h2>"),
+            section.index(">How it works</h2>"),
+            section.index(">Highlights</h2>"),
+            section.index("<pre"),
+            section.index(">Stack &amp; role</h2>"),
+            section.index(">What's next</h2>"),
+            section.index("Outcome —"),
+        ]
+        assert order == sorted(order), title
+
+    # qblog without a live count falls back to the static outcome text.
+    focus = make_project(
+        title="qblog",
+        description="DB description.",
+        image_url="/static/projects/qblog.webp",
+    )
+    html = render_projects(
+        app, [focus], focus_project=focus, request_path="/projects/qblog"
+    )
+    assert "Outcome — Essays published so far" in _focus_section(html)
+
+
+def test_focus_terminal_run_lines_per_slug(app):
+    expected = {
+        "aicom": [
+            "$ git add src/auth.ts",
+            "$ aicom",
+            "feat: add JWT authentication to user service",
+        ],
+        "qblog": [
+            "$ git clone https://github.com/olllayor/qblog",
+            "$ uv run python app.py",
+            "→ running on http://localhost:4200",
+        ],
+        "xcall": ["$ open https://xcall.ollayor.uz", "→ camera on, stranger connected"],
+        "porla": [
+            "$ open https://t.me/porlabot",
+            "&gt; /start",
+            "Welcome! Your classroom in Telegram.",
+        ],
+        "aimerge": [
+            "$ git merge feature-branch",
+            "$ aimerge",
+            "✅ Resolved 1/1 conflicts",
+        ],
+    }
+    for slug, lines in expected.items():
+        title = "xCall" if slug == "xcall" else slug
+        focus = make_project(
+            title=title,
+            description="DB description.",
+            image_url=f"/static/projects/{slug}.webp",
+        )
+        html = render_projects(
+            app,
+            [focus],
+            focus_project=focus,
+            request_path=f"/projects/{slug}",
+            essay_count=13,
+        )
+        section = _focus_section(html)
+        pre = re.search(r"<pre[^>]*>(.*?)</pre>", section, re.S)
+        assert pre is not None, slug
+        for line in lines:
+            assert line in pre.group(1), (slug, line)
+
+
+def test_porla_og_description_fits_both_sentences(app):
+    focus = make_project(
+        title="porla",
+        description="DB description.",
+        image_url="/static/projects/porla.webp",
+    )
+    html = render_projects(
+        app, [focus], focus_project=focus, request_path="/projects/porla"
+    )
+    og = re.search(r'property="og:description" content="([^"]+)"', html)
+    assert og is not None
+    description = unescape(og.group(1))
+    assert description.endswith(".")
+    assert len(description) <= 160
+    assert description.count(".") >= 2
+    assert "A classroom that runs inside Telegram." in description
+    assert "Courses and quizzes run inside the chat" in description
+
+
+def test_project_data_json_order_count_and_no_data_attrs(app):
+    projects = _five_real_projects()
+    html = render_projects(app, projects, essay_count=13)
+    entries = _project_data(html)
+    articles = ARTICLE_RE.findall(html)
+    assert len(articles) == 5
+    dom_slugs = []
+    for article in articles:
+        tag = re.search(r"<article[^>]*>", article, re.S).group(0)
+        # Articles keep only data-slug for click mapping.
+        assert re.findall(r"data-[a-z-]+=", tag) == ["data-slug="]
+        dom_slugs.append(re.search(r'data-slug="([^"]+)"', article).group(1))
+    assert [e["slug"] for e in entries] == dom_slugs
+    required = {
+        "slug",
+        "title",
+        "description",
+        "claim",
+        "why",
+        "evidence",
+        "image",
+        "github",
+        "demo",
+        "techs",
+        "featured",
+        "date",
+    }
+    for entry in entries:
+        assert required <= set(entry), entry["slug"]
+    assert _entry(html, "qblog")["evidence"] == "13 essays published so far"
+    # JS parses the JSON once and never reads dialog fields from dataset.
+    assert "JSON.parse" in html
+    assert "projectData[current]" in html
+    assert "card.dataset" not in html
+    assert html.count("dataset.") == 1  # tech-more button only
+
+    # Slug page: dialog array holds only grid-rendered cards (focus out).
+    focus = projects[2]  # xCall
+    slug_html = render_projects(
+        app,
+        projects,
+        focus_project=focus,
+        request_path="/projects/xcall",
+        essay_count=13,
+    )
+    slug_entries = _project_data(slug_html)
+    assert len(slug_entries) == 4
+    assert [e["slug"] for e in slug_entries] == [
+        re.search(r'data-slug="([^"]+)"', a).group(1)
+        for a in ARTICLE_RE.findall(slug_html)
+    ]
+    assert all(e["slug"] != "xcall" for e in slug_entries)
