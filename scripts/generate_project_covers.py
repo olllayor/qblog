@@ -13,7 +13,6 @@ instead of a plain downscale of the standard frame.
 Run: uv run --with pillow python scripts/generate_project_covers.py
 """
 
-import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -465,35 +464,77 @@ def cover_qblog(w, h, detail="full"):
 
 
 def cover_xcall(w, h, detail="full"):
-    # No window chrome: tiles + wordmark direct on canvas.
+    # No window chrome: two large participant tiles + control bar direct
+    # on canvas. Tiles fill most of the frame; labels sit in bottom-left
+    # chips; the control bar sits inside the tiled area below the tiles.
     accent = (45, 212, 191)
     hero = is_hero(w, h)
     xs = detail == "xs" or w <= 448
     img = canvas(w, h, *CANVAS_TINTS["xcall"]).convert("RGBA")
     d = ImageDraw.Draw(img)
     cx = w // 2
-    word_y = int(h * (0.18 if hero else 0.26))
-    d.text((cx, word_y), "xCall.", font=sans(104, bold=True), fill=accent, anchor="mm")
+    # Compact wordmark row so the tiles dominate the frame.
+    word_y = int(h * 0.075)
+    d.text(
+        (cx, word_y),
+        "xCall.",
+        font=sans(64 if xs else 76, bold=True),
+        fill=accent,
+        anchor="mm",
+    )
     if not xs:
         d.text(
-            (cx, word_y + (64 if hero else 92)),
+            (cx, word_y + int(h * (0.08 if hero else 0.055))),
             "WebRTC · P2P",
-            font=mono(36),
+            font=mono(26),
             fill=MUTED,
             anchor="mm",
         )
-    # two video tiles
-    tw, th, gap = 472, (196 if hero else 248), 48
-    ty = int(h * (0.38 if hero else 0.43))
-    tx0 = cx - tw - gap // 2
+    margin = int(w * 0.035)
+    gap = int(w * 0.018)
+    tw = (w - 2 * margin - gap) // 2
+    th = int(h * (0.58 if hero else 0.64))
+    ty = int(h * (0.185 if hero else 0.16))
+    labels = ("YOU", "STRANGER")
+    sil_fills = [(44, 92, 84), (50, 76, 94)]
+    chip_font = mono(72, bold=True) if xs else mono(38, bold=True)
+    chip_h = 84 if xs else 52
     for i in range(2):
-        tx = tx0 + i * (tw + gap)
+        tx = margin + i * (tw + gap)
         tile = grad_tile(tw, th, (18, 58, 54), (10, 36, 34)).convert("RGBA")
         td = ImageDraw.Draw(tile)
+        # Soft silhouette: head circle over a shoulders ellipse, muted
+        # fills so the tile reads as a video feed, not a label card.
+        scx = tw // 2
+        head_r = int(tw * 0.17)
+        head_cy = int(th * 0.42)
+        fill = sil_fills[i]
+        head_fill = tuple(min(255, c + 18) for c in fill)
+        td.ellipse(
+            [
+                scx - int(tw * 0.27),
+                int(th * 0.58),
+                scx + int(tw * 0.27),
+                int(th * 1.02),
+            ],
+            fill=fill,
+        )
+        td.ellipse(
+            [scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r],
+            fill=head_fill,
+        )
+        # Bottom-left participant label chip.
+        label = labels[i]
+        chip_w = int(td.textlength(label, font=chip_font) + (56 if xs else 36))
+        chip_x = 28 if xs else 20
+        chip_y = th - chip_h - (28 if xs else 20)
+        td.rounded_rectangle(
+            [chip_x, chip_y, chip_x + chip_w, chip_y + chip_h], 14, fill=(6, 18, 16)
+        )
         td.text(
-            (tw // 2, th // 2),
-            ("YOU", "STRANGER")[i],
-            font=mono(60, bold=True),
+            (chip_x + chip_w // 2, chip_y + chip_h // 2 + 2),
+            label,
+            font=chip_font,
             fill=(210, 250, 244),
             anchor="mm",
         )
@@ -502,51 +543,73 @@ def cover_xcall(w, h, detail="full"):
         tile.putalpha(mask)
         img.alpha_composite(tile, (tx, ty))
     d = ImageDraw.Draw(img)
-    # control circles: mic, camera, phone, end
-    ccy = int(h * (0.83 if hero else 0.786))
-    for i in range(4):
-        ccx = cx + int((i - 1.5) * 170)
-        fill = (244, 63, 94) if i == 3 else (32, 32, 38)
-        d.ellipse(
-            [ccx - 42, ccy - 42, ccx + 42, ccy + 42],
+    # Control bar below the tiles, inside the tiled area: mic and camera
+    # glyph pills, then Next and Stop text pills.
+    bar_y = ty + th + int(h * 0.035)
+    pill_h = int(h * (0.10 if hero else 0.085))
+    glyph_w = int(w * 0.075)
+    text_font = mono(72) if xs else mono(28)
+    pill_gap = 32 if xs else 24
+    widths = [
+        glyph_w,
+        glyph_w,
+        int(d.textlength("Next", font=text_font) + (64 if xs else 44)),
+        int(d.textlength("Stop", font=text_font) + (64 if xs else 44)),
+    ]
+    total_w = sum(widths) + pill_gap * (len(widths) - 1)
+    px = cx - total_w // 2
+    k = pill_h / 85.0
+    for i, pw in enumerate(widths):
+        pcx, pcy = px + pw // 2, bar_y + pill_h // 2
+        if i == 3:
+            fill, txt_col = (244, 63, 94), (255, 255, 255)
+        else:
+            fill, txt_col = (32, 32, 38), TEXT
+        d.rounded_rectangle(
+            [px, bar_y, px + pw, bar_y + pill_h],
+            pill_h // 2,
             fill=fill,
             outline=PANEL_BORDER,
             width=2,
         )
-        # minimal glyphs (skipped at xs, where they are unreadable blobs)
-        if xs:
-            pass
-        elif i == 0:  # mic capsule + stem
-            d.rounded_rectangle([ccx - 10, ccy - 24, ccx + 10, ccy + 6], 10, fill=TEXT)
-            d.arc([ccx - 20, ccy - 6, ccx + 20, ccy + 26], 0, 180, fill=TEXT, width=5)
-            d.line([(ccx, ccy + 20), (ccx, ccy + 28)], fill=TEXT, width=5)
-        elif i == 1:  # camera
-            d.rounded_rectangle([ccx - 24, ccy - 14, ccx + 8, ccy + 14], 6, fill=TEXT)
+        if i == 0:  # mic glyph: capsule + cradle arc + stem
+            d.rounded_rectangle(
+                [pcx - 10 * k, pcy - 24 * k, pcx + 10 * k, pcy + 6 * k],
+                int(10 * k),
+                fill=txt_col,
+            )
+            d.arc(
+                [pcx - 20 * k, pcy - 6 * k, pcx + 20 * k, pcy + 26 * k],
+                0,
+                180,
+                fill=txt_col,
+                width=max(2, int(5 * k)),
+            )
+            d.line(
+                [(pcx, pcy + 20 * k), (pcx, pcy + 28 * k)],
+                fill=txt_col,
+                width=max(2, int(5 * k)),
+            )
+        elif i == 1:  # camera glyph: body + lens wedge
+            d.rounded_rectangle(
+                [pcx - 24 * k, pcy - 14 * k, pcx + 8 * k, pcy + 14 * k],
+                int(6 * k),
+                fill=txt_col,
+            )
             d.polygon(
                 [
-                    (ccx + 8, ccy - 10),
-                    (ccx + 26, ccy - 20),
-                    (ccx + 26, ccy + 20),
-                    (ccx + 8, ccy + 10),
+                    (pcx + 8 * k, pcy - 10 * k),
+                    (pcx + 26 * k, pcy - 20 * k),
+                    (pcx + 26 * k, pcy + 20 * k),
+                    (pcx + 8 * k, pcy + 10 * k),
                 ],
-                fill=TEXT,
+                fill=txt_col,
             )
-        elif i == 2:  # phone handset: pieslice ring segment + end knobs
-            d.pieslice([ccx - 30, ccy - 30, ccx + 30, ccy + 30], 110, 330, fill=TEXT)
-            d.ellipse([ccx - 18, ccy - 18, ccx + 18, ccy + 18], fill=(32, 32, 38))
-            for ang in (110, 330):
-                a = math.radians(ang)
-                ex, ey = ccx + 25 * math.cos(a), ccy + 25 * math.sin(a)
-                d.ellipse([ex - 12, ey - 10, ex + 12, ey + 10], fill=TEXT)
-        else:  # end: handset arc inverted (hang-up)
-            d.pieslice(
-                [ccx - 30, ccy - 30, ccx + 30, ccy + 30], 290, 510, fill=(255, 255, 255)
-            )
-            d.ellipse([ccx - 18, ccy - 18, ccx + 18, ccy + 18], fill=(244, 63, 94))
-            for ang in (290, 150):
-                a = math.radians(ang)
-                ex, ey = ccx + 25 * math.cos(a), ccy + 25 * math.sin(a)
-                d.ellipse([ex - 12, ey - 10, ex + 12, ey + 10], fill=(255, 255, 255))
+        elif i == 2:
+            d.text((pcx, pcy + 1), "Next", font=text_font, fill=txt_col, anchor="mm")
+        else:
+            d.text((pcx, pcy + 1), "Stop", font=text_font, fill=txt_col, anchor="mm")
+        px += pw + pill_gap
     return img
 
 

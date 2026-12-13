@@ -2716,6 +2716,10 @@ def test_focus_section_sentences_unique_per_known_slug(app):
         # repeats the run line and prompt lines by design); prose
         # uniqueness applies to the surrounding copy, not the transcript.
         section = re.sub(r"<details.*?</details>", "", section, flags=re.S)
+        # Round47: the lightbox dialog repeats the figcaption as its
+        # visible aria-describedby caption by design; dialog chrome is
+        # not prose duplication.
+        section = re.sub(r"<dialog.*?</dialog>", "", section, flags=re.S)
         # Visible text only, scoped to the focus section (meta/JSON-LD
         # repeats of the claim stay out). Block tags become line breaks
         # so each paragraph, heading, and run line splits on its own.
@@ -2769,7 +2773,7 @@ def test_focus_problem_process_learnings_outcome_headings_all_slugs(app):
 def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
-        ("qblog", "qblog", 1200, 863),
+        ("qblog", "qblog", 1200, 854),
         ("porla", "porla", 672, 737),
         ("aimerge", "aimerge", 1200, 1440),
     ]
@@ -2812,7 +2816,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         expected_captions = {
             "aicom": ">aicom, real terminal run</figcaption>",
             "qblog": ">ollayor.uz blog — essay index</figcaption>",
-            "aimerge": ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>",
+            "aimerge": ">Example terminal transcript: conflict proposed and resolved (path shortened)</figcaption>",
         }
         if slug == "porla":
             # real_caption renders through {{ }} (autoescaped quotes).
@@ -3377,7 +3381,7 @@ def test_accent_and_real_alt_per_slug():
         "aicom": "aicom terminal committing feat(greet): add greet function",
         "qblog": "ollayor.uz blog index: 01 aicom (i hate writing commit messages, so i automated them), 02 Payment Systems: the simple map and the messy details, with dates",
         "porla": "Porla bot welcome message in Uzbek (freelancing courses welcome, press Start to begin) with green Start button",
-        "aimerge": "Terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
+        "aimerge": "Example terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
     }
     expected_cover_alts = {
         "aicom": "Diagram of a staged diff becoming a conventional commit message",
@@ -4263,7 +4267,7 @@ def test_real_captions_per_slug(app):
     expected = {
         "aicom": "aicom, real terminal run",
         "qblog": "ollayor.uz blog — essay index",
-        "aimerge": "Terminal transcript: conflict proposed and resolved (path shortened)",
+        "aimerge": "Example terminal transcript: conflict proposed and resolved (path shortened)",
     }
     for slug, caption in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["real_caption"] == caption, slug
@@ -5058,11 +5062,11 @@ def test_round33_aimerge_transcript_dims_and_caption(app):
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
-        == "Terminal transcript: conflict proposed and resolved (path shortened)"
+        == "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
+        ">Example terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
         in section
     )
 
@@ -5098,12 +5102,12 @@ def test_round33_aimerge_transcript_alt_and_applied_line_ink(app):
         assert " 672w," in real["srcset"]
         assert real["srcset"].endswith(f" {std_dims[0]}w")
     assert app_module.PROJECT_DETAILS["aimerge"]["real_alt"] == (
-        "Terminal transcript showing a merge conflict, AI proposal applied, "
+        "Example terminal transcript showing a merge conflict, AI proposal applied, "
         "and resolved prompt; local path shortened"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        'alt="Terminal transcript showing a merge conflict, AI proposal '
+        'alt="Example terminal transcript showing a merge conflict, AI proposal '
         'applied, and resolved prompt; local path shortened"' in section
     )
     assert "redacted" not in section
@@ -5276,15 +5280,15 @@ def test_round33_aimerge_transcript_disclosure(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
-        "Terminal transcript showing a merge conflict, AI proposal applied, "
+        "Example terminal transcript showing a merge conflict, AI proposal applied, "
         "and resolved prompt; local path shortened"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
+        ">Example terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
         in section
     )
     assert f'alt="{aimerge["real_alt"]}"' in section
@@ -5582,7 +5586,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         assert std_dims[0] == 1200, std_dims
         assert image_dims("/static/projects/aimerge-real-sm.webp")[0] == 672
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
 
 
@@ -5701,10 +5705,10 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
-        "Terminal transcript showing a merge conflict, AI proposal applied, "
+        "Example terminal transcript showing a merge conflict, AI proposal applied, "
         "and resolved prompt; local path shortened"
     )
     with app.test_request_context("/projects"):
@@ -6318,10 +6322,10 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
-        "Terminal transcript showing a merge conflict, AI proposal applied, "
+        "Example terminal transcript showing a merge conflict, AI proposal applied, "
         "and resolved prompt; local path shortened"
     )
     # Full transcript text in the details block is unchanged.
@@ -6590,9 +6594,13 @@ def test_round38_width_single_display_w_and_dialog_dims(app):
         not in source
     )
     macro = source.split("{% macro sec_real", 1)[1].split("{% endmacro %}", 1)[0]
+    # Round47: sec_real consumes real.sizes + real.figure_variant only;
+    # display width for the figure style derives from real.sizes.
     assert macro.count("{{ _display_w }}px") == 2
-    assert '_sizes = "(max-width: 767px) 100vw, " ~ _display_w ~ "px"' in macro
-    assert 'sizes="{{ _sizes }}"' in macro
+    assert 'sizes="{{ real.sizes }}"' in macro
+    assert "_sizes" not in macro
+    assert "real.figure_variant" in macro
+    assert "detail.figure_variant" not in macro
 
     local = make_project(title="Round38Local", image_url="/static/projects/aicom.webp")
     html = render_projects(app, [local])
@@ -6844,10 +6852,10 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["real_caption"]
-        == "Terminal transcript: conflict proposed and resolved (path shortened)"
+        == "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
-        "Terminal transcript showing a merge conflict, AI proposal "
+        "Example terminal transcript showing a merge conflict, AI proposal "
         "applied, and resolved prompt; local path shortened"
     )
 
@@ -6876,7 +6884,7 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     _, asection = _slug_focus_html(app, "aimerge", "aimerge")
     assert "\n".join(aimerge["transcript"]) in unescape(asection)
     assert (
-        ">Terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
+        ">Example terminal transcript: conflict proposed and resolved (path shortened)</figcaption>"
         in asection
     )
     assert f'alt="{aimerge["real_alt"]}"' in asection
@@ -6974,15 +6982,15 @@ def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
-        "Terminal transcript showing a merge conflict, AI proposal "
+        "Example terminal transcript showing a merge conflict, AI proposal "
         "applied, and resolved prompt; local path shortened"
     )
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert (
-        ">Terminal transcript: conflict proposed and resolved "
+        ">Example terminal transcript: conflict proposed and resolved "
         "(path shortened)</figcaption>" in section
     )
     assert f'alt="{aimerge["real_alt"]}"' in section
@@ -7567,14 +7575,14 @@ def test_round43_qblog_recrop_two_complete_rows(app):
     root = Path(app.root_path) / "static" / "projects"
     with app.test_request_context("/projects"):
         dims = app.jinja_env.filters["image_dims"]
-        assert dims("/static/projects/qblog-real.webp") == (1200, 863)
-        assert dims("/static/projects/qblog-real-sm.webp") == (672, 484)
+        assert dims("/static/projects/qblog-real.webp") == (1200, 854)
+        assert dims("/static/projects/qblog-real-sm.webp") == (672, 478)
         real = app.jinja_env.filters["real_image"]("qblog")
-        assert (real["width"], real["height"]) == (1200, 863)
+        assert (real["width"], real["height"]) == (1200, 854)
         assert " 672w," in real["srcset"]
         assert real["srcset"].endswith(" 1200w")
     img = Image.open(root / "qblog-real.webp").convert("L")
-    assert img.size == (1200, 863)
+    assert img.size == (1200, 854)
 
     def dark_in(y0, y1):
         band = img.crop((0, y0, img.width, y1))
@@ -7588,8 +7596,9 @@ def test_round43_qblog_recrop_two_complete_rows(app):
     assert dark_in(scaled(470), scaled(684)) > 3000
     assert dark_in(scaled(716), scaled(780)) > 3000
     assert dark_in(scaled(792), scaled(921)) > 800
-    # Nothing truncated at the bottom edge: no text ink in the last rows.
-    assert dark_in(img.height - 30, img.height) == 0
+    # Nothing truncated at the bottom edge: the 24px pad under the
+    # last ink row (row 2 date, y=829) carries no text ink.
+    assert dark_in(img.height - 24, img.height) == 0
 
 
 def test_round44_cover_and_real_alt_labels():
@@ -7650,10 +7659,10 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
-        "Terminal transcript showing a merge conflict, AI proposal applied, "
+        "Example terminal transcript showing a merge conflict, AI proposal applied, "
         "and resolved prompt; local path shortened"
     )
 
@@ -7768,10 +7777,10 @@ def test_round45_aimerge_full_transcript_image(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["real_caption"] == (
-        "Terminal transcript: conflict proposed and resolved (path shortened)"
+        "Example terminal transcript: conflict proposed and resolved (path shortened)"
     )
     assert aimerge["real_alt"] == (
-        "Terminal transcript showing a merge conflict, AI proposal "
+        "Example terminal transcript showing a merge conflict, AI proposal "
         "applied, and resolved prompt; local path shortened"
     )
     transcript = aimerge["transcript"]
@@ -7840,7 +7849,7 @@ def test_round45_real_lightbox_zoom(app):
     zoom = zoom_scripts[0]
     assert "event.preventDefault();" in zoom
     assert "lightboxImage.src = link.href;" in zoom
-    assert "lightboxImage.alt = figureImage ? figureImage.alt : '';" in zoom
+    assert "lightboxImage.alt = imgAlt;" in zoom
     assert "dialog.showModal();" in zoom
     assert "if (event.target === dialog) dialog.close();" in zoom
     assert "Escape" not in zoom
@@ -8070,4 +8079,229 @@ def test_round46_lightbox_img_static_attrs(app):
         assert f'width="{real["width"]}"' in markup, slug
         assert f'height="{real["height"]}"' in markup, slug
         assert "lightboxImage.src = link.href;" in html, slug
-        assert "lightboxImage.alt = figureImage ? figureImage.alt : '';" in html, slug
+        assert "lightboxImage.alt = imgAlt;" in html, slug
+
+
+def test_round47_xcall_cover_silhouettes_chips_pills_and_dims(app):
+    from PIL import Image
+
+    source = (
+        Path(app.root_path) / "scripts" / "generate_project_covers.py"
+    ).read_text()
+    region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    # Soft silhouettes: head circle + shoulders ellipse per tile.
+    assert region.count("td.ellipse(") == 2
+    assert '"YOU"' in region and '"STRANGER"' in region
+    # Bottom-left label chips drawn as rounded rects on each tile.
+    assert "chip_font" in region and "td.rounded_rectangle(" in region
+    # Control bar pills: glyph pills plus Next/Stop text pills.
+    assert '"Next"' in region and '"Stop"' in region
+    assert "mono(28)" in region
+    assert "mono(72, bold=True)" in region
+    assert "pill_h" in region
+
+    root = Path(app.root_path) / "static" / "projects"
+    with app.test_request_context("/projects"):
+        dims = app.jinja_env.filters["image_dims"]
+        assert dims("/static/projects/xcall.webp") == (1600, 1000)
+        assert dims("/static/projects/xcall-md.webp") == (1024, 640)
+        assert dims("/static/projects/xcall-sm.webp") == (828, 518)
+        assert dims("/static/projects/xcall-xs.webp") == (448, 280)
+        assert dims("/static/projects/xcall-hero.webp") == (1600, 686)
+        assert dims("/static/projects/xcall-hero-md.webp") == (896, 384)
+
+    img = Image.open(root / "xcall.webp").convert("RGB")
+    # Head-circle centers carry the muted silhouette fills (+18 head).
+    left_head = img.getpixel((421, 429))
+    right_head = img.getpixel((1179, 429))
+    for got, expected in (
+        (left_head, (62, 110, 102)),
+        (right_head, (68, 94, 112)),
+    ):
+        assert all(abs(g - e) <= 16 for g, e in zip(got, expected, strict=True)), (
+            got,
+            expected,
+        )
+    # Stop pill: rose ink concentrated in the control-bar band.
+    bar = img.crop((0, 800, img.width, 1000))
+    rose = sum(
+        1 for p in bar.getdata() if p[0] > 200 and p[0] - p[1] > 60 and p[0] - p[2] > 60
+    )
+    assert rose > 1000, rose
+    # 448 rendition (native xs) keeps the rose Stop pill readable ink.
+    xs_img = Image.open(root / "xcall-xs.webp").convert("RGB")
+    xs_rose = sum(
+        1
+        for p in xs_img.getdata()
+        if p[0] > 200 and p[0] - p[1] > 60 and p[0] - p[2] > 60
+    )
+    assert xs_rose > 50, xs_rose
+
+
+def test_round47_aimerge_example_caption_honesty(app):
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["real_caption"] == (
+        "Example terminal transcript: conflict proposed and resolved (path shortened)"
+    )
+    assert aimerge["real_alt"] == (
+        "Example terminal transcript showing a merge conflict, AI proposal "
+        "applied, and resolved prompt; local path shortened"
+    )
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert (
+        ">Example terminal transcript: conflict proposed and resolved "
+        "(path shortened)</figcaption>" in section
+    )
+    assert f'alt="{aimerge["real_alt"]}"' in section
+
+
+def test_round47_cta_markers_per_slug(app):
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+
+    aicom_html, _ = _slug_focus_html(app, titles["aicom"], "aicom")
+    cta = _cta_segment(aicom_html)
+    assert (
+        '<p class="font-mono text-sm text-emerald-400 mt-3">$ npm install -g aicom</p>'
+        in cta
+    )
+    assert (
+        cta.index("Terminal-native tools")
+        < cta.index("$ npm install -g aicom")
+        < cta.index("Discuss a tool build")
+    )
+    assert "xcall.ollayor.uz</span>" not in cta
+    assert "@porlabot" not in cta
+
+    xcall_html, _ = _slug_focus_html(app, titles["xcall"], "xcall")
+    cta = _cta_segment(xcall_html)
+    assert "font-mono text-xs" in cta
+    assert ">xcall.ollayor.uz</span>" in cta
+    assert (
+        cta.index("I build real-time web apps")
+        < cta.index("xcall.ollayor.uz")
+        < cta.index("Try the live demo")
+    )
+    assert "npm install -g aicom" not in cta
+    assert "@porlabot" not in cta
+
+    porla_html, _ = _slug_focus_html(app, titles["porla"], "porla")
+    cta = _cta_segment(porla_html)
+    anchor = '<a href="https://t.me/porlabot" class="font-mono text-sm underline">@porlabot</a>'
+    assert anchor in cta
+    # Inside the bubble: after the body, before the bubble closes and
+    # before the CTA button below/outside the bubble.
+    assert cta.index("Chat-native learning") < cta.index(anchor)
+    assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
+    assert cta.index(anchor) < cta.index("Open the bot")
+    assert "npm install -g aicom" not in cta
+
+    for slug in ("qblog", "aimerge"):
+        html, _ = _slug_focus_html(app, titles[slug], slug)
+        seg = _cta_segment(html)
+        assert "npm install -g aicom" not in seg, slug
+        assert ">xcall.ollayor.uz</span>" not in seg, slug
+        assert ">@porlabot</a>" not in seg, slug
+
+    index_html = render_projects(app, _five_real_projects(), essay_count=13)
+    seg = _cta_segment(index_html)
+    assert "npm install -g aicom" not in seg
+    assert ">xcall.ollayor.uz</span>" not in seg
+    assert ">@porlabot</a>" not in seg
+
+
+def test_round47_lightbox_caption_describedby_and_aria_label_js(app):
+    import app as app_module
+
+    html, _ = _slug_focus_html(app, "porla", "porla")
+    dialog = re.search(r'<dialog id="real-lightbox"[^>]*>', html, re.S)
+    assert dialog is not None
+    assert 'aria-describedby="real-lightbox-caption"' in dialog.group(0)
+    assert 'aria-label="Screenshot"' in dialog.group(0)
+    caption = re.search(
+        r'<p id="real-lightbox-caption" class="text-sm text-gray-600 '
+        r'dark:text-gray-400 mt-3">(.*?)</p>',
+        html,
+        re.S,
+    )
+    assert caption is not None
+    assert (
+        unescape(caption.group(1))
+        == (app_module.PROJECT_DETAILS["porla"]["real_caption"])
+    )
+    # Caption sits inside the dialog after the image.
+    assert html.index('id="real-lightbox-image"') < caption.start()
+    assert caption.start() < html.index("</dialog>", caption.start())
+    # Image height leaves room so the caption stays visible in the cap.
+    assert "max-h-[calc(100dvh-6rem)]" in html
+    # JS: label from alt, caption copied from the figure figcaption.
+    assert "dialog.setAttribute('aria-label', imgAlt);" in html
+    assert "var imgAlt = figureImage ? figureImage.alt : '';" in html
+    assert "lightboxImage.alt = imgAlt;" in html
+    assert "captionEl.textContent = figcaption.textContent;" in html
+
+    aicom_html, _ = _slug_focus_html(app, "aicom", "aicom")
+    assert 'aria-describedby="real-lightbox-caption"' in aicom_html
+    assert "aicom, real terminal run" in unescape(aicom_html)
+
+
+def test_round47_code_single_sources(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+
+    # CTA h2: exactly one base size literal in the CTA region source.
+    cta_start = source.index("{% set _cta_style")
+    cta_region = source[cta_start : source.index("</section>", cta_start)]
+    assert cta_region.count("text-3xl md:text-4xl") == 1
+
+    # sec_real consumes real.sizes + real.figure_variant exclusively.
+    macro = source.split("{% macro sec_real", 1)[1].split("{% endmacro %}", 1)[0]
+    assert "display_w=none" not in macro
+    assert "_display_w = display_w" not in macro
+    assert "_sizes" not in macro
+    assert 'sizes="{{ real.sizes }}"' in macro
+    assert "real.figure_variant" in macro
+    assert "detail.figure_variant" not in macro
+    assert (
+        "sec_real(_focus_detail, _real, focus_project.title, _display_w)" not in source
+    )
+    # Top-level single display-width source stays for the focus figure.
+    assert (
+        "{% set _display_w = _focus_detail.real_width if _focus_detail "
+        "and _focus_detail.real_width else cover_display_px %}" in source
+    )
+
+    # sec_outcome: one wrapper div, conditional band extras only.
+    outcome = source.split("{% macro sec_outcome", 1)[1].split("{% endmacro %}", 1)[0]
+    assert outcome.count('<div class="mt-12') == 1
+    assert "_outcome_style == 'band'" in outcome
+
+
+def test_round47_qblog_real_bottom_crop(app):
+    from PIL import Image
+
+    root = Path(app.root_path) / "static" / "projects"
+    with app.test_request_context("/projects"):
+        dims = app.jinja_env.filters["image_dims"]
+        assert dims("/static/projects/qblog-real.webp") == (1200, 854)
+        assert dims("/static/projects/qblog-real-sm.webp") == (672, 478)
+        real = app.jinja_env.filters["real_image"]("qblog")
+        assert (real["width"], real["height"]) == (1200, 854)
+        assert " 672w" in real["srcset"]
+
+    img = Image.open(root / "qblog-real.webp").convert("L")
+    assert img.size == (1200, 854)
+    # Last ink row is the row-2 date line; exactly 24px of pad follows.
+    last_ink = -1
+    for y in range(img.height - 1, -1, -1):
+        if min(img.crop((0, y, img.width, y + 1)).getdata()) < 200:
+            last_ink = y
+            break
+    assert last_ink == 829, last_ink
+    assert img.height - last_ink - 1 == 24
+    # Row 2 (title through date) is complete above the crop.
+    row2 = img.crop((0, 743, img.width, 854))
+    assert sum(1 for v in row2.getdata() if v < 200) > 3000
+    # sm rendition derives from the cropped std (672w, same aspect).
+    sm = Image.open(root / "qblog-real-sm.webp")
+    assert sm.size == (672, round(854 * 672 / 1200))
