@@ -586,10 +586,11 @@ def cover_xcall(w, h, detail="full"):
                 fill=hairs[i],
             )
         else:
-            # Friend hair: one silhouette ellipse wider than the head,
-            # behind head and shoulders, so the sides merge into a
-            # single mass framing the face.
-            hair_rx = int(head_r * 1.05)
+            # Friend hair V7: ONE ellipse mass behind head+shoulders,
+            # drawn before the shirt, wider than the face (1.35r) with
+            # its bottom at the shoulders, so the sides merge into a
+            # single silhouette with no separated side panels/slabs.
+            hair_rx = int(head_r * 1.35)
             hair_top = head_cy - head_r - int(head_d * 0.06)
             hair_bot = int(th * 0.92)
             td.ellipse(
@@ -602,20 +603,25 @@ def cover_xcall(w, h, detail="full"):
                 fill=hairs[i],
             )
             # Strand grooves over the hair sides: three lighter
-            # vertical strokes per side starting beside the cheek
-            # and running below chin level, each ending at the hair
-            # silhouette. Drawn before neck/shirt/face so those
-            # shapes trim the groove ends naturally. Lighter than
-            # the hair fill (x2.5, clamped) so the grooves stay
-            # visible at 448px where darker grooves vanished.
-            # Groove fractions rescaled for the narrower 1.05 hair
-            # ellipse (the old 1.09/1.14 offsets fell outside it).
-            groove_fill = tuple(min(255, int(c * 2.5)) for c in hairs[i])
-            groove_y0 = head_cy + int(head_r * 0.35)
+            # vertical strokes per side beside the face, drawn before
+            # neck/shirt/face so those shapes trim the groove ends.
+            # Groove color is the hair lightened x2.2 (clamped). Width
+            # is max(6, 0.05r) at std; the xs rendition is rendered at
+            # full size then downscaled to 448px, so its width is
+            # bumped (0.09r) to keep the streaks legible at 448px.
+            # Fractions sit well outside the face (r) and inside the
+            # 1.35r hair ellipse, spaced 0.12r apart so three distinct
+            # streaks resolve beside the face at xs size. Grooves
+            # start beside the mid-cheek so the streaks run the full
+            # visible hair band beside the face, not just below it.
+            groove_fill = tuple(min(255, int(c * 2.2)) for c in hairs[i])
+            groove_y0 = head_cy + int(head_r * 0.15)
             hair_cy = (hair_top + hair_bot) // 2
             hair_ry = hair_bot - hair_cy
-            groove_w = max(6, int(head_r * 0.05))
-            for groove_frac in (0.99, 1.02, 1.04):
+            groove_w = (
+                max(6, int(head_r * 0.05)) if not xs else max(12, int(head_r * 0.09))
+            )
+            for groove_frac in (1.06, 1.18, 1.30):
                 groove_dx = int(head_r * groove_frac)
                 groove_y1 = hair_cy + int(
                     hair_ry * math.sqrt(max(0.0, 1.0 - (groove_dx / hair_rx) ** 2))
@@ -723,9 +729,14 @@ def cover_xcall(w, h, detail="full"):
                 width=max(4, int(head_r * 0.06)),
             )
             # Round54 V6: no pocket-square diamond on the navy shirt.
-        # Facial features: two dark oval eyes and a simple smile arc.
+        # Facial features: You gets round dot eyes (rx == ry), Friend
+        # gets narrower oval eyes (rx smaller, ry taller), so the two
+        # figures read as distinct eye shapes even at xs size.
         feature_col = (38, 30, 26)
-        eye_rx, eye_ry = int(head_r * 0.09), int(head_r * 0.13)
+        if i == 0:
+            eye_rx, eye_ry = int(head_r * 0.10), int(head_r * 0.10)
+        else:
+            eye_rx, eye_ry = int(head_r * 0.06), int(head_r * 0.15)
         eye_cy = head_cy - int(head_r * 0.08)
         for eye_cx in (scx - int(head_r * 0.36), scx + int(head_r * 0.36)):
             td.ellipse(

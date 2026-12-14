@@ -454,7 +454,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "Custom Telegram bots for course creators and their students.",
+        "cta_body": "Bot-powered courses built around your curriculum, not a platform's terms.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
@@ -463,7 +463,7 @@ PROJECT_DETAILS = {
         },
         "real_caption": (
             "Porla bot welcome message (Uzbek): 'Welcome to Porla "
-            "freelancing courses — press Start to begin.' (middle whitespace trimmed)"
+            "freelancing courses — press Start to begin.' (whitespace trimmed)"
         ),
         "real_alt": "Porla bot welcome message in Uzbek (freelancing courses welcome, press Start to begin) with green Start button",
         "cover_alt": "Illustration of a phone showing a Telegram classroom chat with a Start button",
