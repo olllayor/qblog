@@ -2181,7 +2181,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "Every commit reads the same, whoever wrote the code",
+            "Reviewers see one clear format, patch after patch",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
@@ -2773,7 +2773,15 @@ def test_focus_section_sentences_unique_per_known_slug(app):
             if (
                 not line
                 or line
-                in ("+", "@@ proposal @@", "✓", "Bot:", "You:", "--------------------")
+                in (
+                    "+",
+                    "@@ proposal @@",
+                    "✓",
+                    "▸",
+                    "Bot:",
+                    "You:",
+                    "--------------------",
+                )
                 or line.startswith("@@ proposal ")
             ):
                 continue
@@ -3065,7 +3073,7 @@ def test_project_details_stats_and_constraints_shape():
     )
     # Round51: aicom uses rows highlights; no diff_lines field.
     assert "diff_lines" not in details["aicom"]
-    assert details["aicom"]["highlights_style"] == "rows"
+    assert details["aicom"]["highlights_style"] == "terminal"
     assert details["aimerge"]["outcome"] == (
         "Review cycles shrink from marker-editing sessions to a single approval prompt."
     )
@@ -4120,7 +4128,9 @@ def test_structural_variants_bubbles_steps_quote(app):
     import app as app_module
 
     assert app_module.PROJECT_DETAILS["porla"]["highlights_style"] == "bubbles"
-    assert app_module.PROJECT_DETAILS["aicom"]["highlights_style"] == "rows"  # Round51
+    assert (
+        app_module.PROJECT_DETAILS["aicom"]["highlights_style"] == "terminal"
+    )  # Round60
     assert app_module.PROJECT_DETAILS["aimerge"]["highlights_style"] == "hunks"
     assert app_module.PROJECT_DETAILS["xcall"]["process_steps"] == [
         "Open xcall.ollayor.uz in your browser",
@@ -4180,7 +4190,7 @@ def test_structural_variants_bubbles_steps_quote(app):
     assert "before:content-" in qblog
     assert "before:text-5xl" in qblog
 
-    # Round51: aicom rows highlights (numbered), no diff block.
+    # Round60: aicom terminal highlights (dark container, markers), no diff block.
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert "aicom reads the staged diff, sends it to a model" in unescape(aicom)
     assert "list-disc" not in aicom
@@ -4188,7 +4198,10 @@ def test_structural_variants_bubbles_steps_quote(app):
         assert line in aicom, line
     assert "diff-line" not in aicom
     assert "- wip: stuff" not in aicom
-    assert ">01</span>" in aicom and ">02</span>" in aicom and ">03</span>" in aicom
+    assert (
+        aicom.count('<span aria-hidden="true" class="text-emerald-400">▸</span>') == 3
+    )
+    assert ">01</span>" not in aicom
     assert 'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"' in aicom
     assert "before:content-" not in aicom
 
@@ -4207,7 +4220,7 @@ def test_structural_variants_bubbles_steps_quote(app):
     assert (
         aimerge_section.count(
             "border border-rose-300/60 dark:border-rose-400/30 border-l-4 "
-            "rounded-r-lg px-4 py-3 font-mono text-sm bg-rose-50/60 "
+            "rounded-r-lg px-4 py-3 font-mono text-base bg-rose-50/60 "
             "dark:bg-rose-400/5"
         )
         == 3
@@ -4236,18 +4249,20 @@ def test_structural_variants_bubbles_steps_quote(app):
 
 
 def test_highlight_variants_per_slug_markers(app):
-    # Round51: aicom rows: numbered list, no diff markers/container.
+    # Round60: aicom terminal: dark container with markers, no diff/numbers.
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     highlights_at = aicom.index(">Highlights</h2>")
     rows = aicom[highlights_at:].split("Outcome</h2>", 1)[0]
     assert len(re.findall(r"<li[\s>]", rows)) == 3
     for number in (">01</span>", ">02</span>", ">03</span>"):
-        assert number in rows, number
+        assert number not in rows, number
+    assert rows.count('<span aria-hidden="true" class="text-emerald-400">▸</span>') == 3
+    assert "bg-neutral-900 rounded-xl p-4 font-mono text-sm space-y-2" in rows
     assert "diff-line" not in rows
     assert "text-rose-400" not in rows
     for line in (
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ):
         assert line in rows, line
@@ -4425,8 +4440,8 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
 
     detail = app_module.PROJECT_DETAILS["aicom"]
     assert detail["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     assert "run" not in detail["order"]
@@ -4997,8 +5012,8 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
@@ -5148,7 +5163,8 @@ def test_round27_gray500_absent_projects_nav_base_and_rendered(app):
     # (fallback initial letter + title arrow); no row numbers here.
     assert index_html.count("text-gray-500") == 2
     _, slug_html = _slug_focus_html(app, "aicom", "aicom")
-    assert slug_html.count("text-gray-500") == 3
+    # Round60: aicom terminal highlights drop the gray-500 row numbers.
+    assert slug_html.count("text-gray-500") == 0
 
 
 def test_round33_aimerge_transcript_dims_and_caption(app):
@@ -5275,8 +5291,8 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
 
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     assert details["aimerge"]["run"] == [
@@ -5441,8 +5457,8 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         "conventional message ready to commit on Enter."
     )
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     a_others = norm(
@@ -5543,8 +5559,8 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
@@ -5595,7 +5611,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "I build Telegram bots that teach, quiz, and track — one thread, no new app.",
+        "porla": "I build messaging bots for instructors launching their first cohort.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5724,8 +5740,8 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     # Round51: rows highlights; free-model row appears exactly once;
     # staged-scope row is present as the second row (was removed in diff).
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     assert (
@@ -5751,7 +5767,7 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     _, section = _slug_focus_html(app, "aicom", "aicom")
     assert "Works on the branch you are already on" in section
     assert section.count("Works on the branch you are already on") == 1
-    assert "Friday-night hotfixes still land with a clear subject line" in section
+    assert "Hotfixes at midnight still land with a proper subject line" in section
     assert "- wip: stuff" not in section
 
 
@@ -6271,7 +6287,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "I build Telegram bots that teach, quiz, and track — one thread, no new app.",
+            "I build messaging bots for instructors launching their first cohort.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6386,7 +6402,7 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "I build Telegram bots that teach, quiz, and track — one thread, no new app.",
+        "porla": "I build messaging bots for instructors launching their first cohort.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6413,8 +6429,8 @@ def test_round36_aicom_diff_line1_wip_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
@@ -6580,7 +6596,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -6730,8 +6746,8 @@ def test_round38_aicom_diff_lines_final_list_and_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     assert len(set(aicom["highlights"])) == 3
@@ -6872,10 +6888,10 @@ def test_round39_aicom_diff_line2_fix_api_disjoint(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     # Round51: second rows highlight replaces the old diff line 2.
-    new_line = "Friday-night hotfixes still land with a clear subject line"
+    new_line = "Hotfixes at midnight still land with a proper subject line"
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     assert len(set(aicom["highlights"])) == 3
@@ -7273,7 +7289,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_deploy_outcome(app):
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
 
     def assert_disjoint(text, sources):
@@ -7519,7 +7535,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     porla = details["porla"]
     assert (
         porla["cta_body"]
-        == "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        == "I build messaging bots for instructors launching their first cohort."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7541,8 +7557,8 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
 
     aicom = details["aicom"]
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     stripped = _norm(aicom["highlights"][2])
@@ -7732,7 +7748,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -7760,8 +7776,8 @@ def test_round43_copy_exact_and_disjoint(app):
 
     aicom = details["aicom"]
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     for line in aicom["highlights"]:
@@ -7945,7 +7961,7 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     assert combined.count("CMS") == 1
     assert details["porla"]["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
@@ -8521,7 +8537,7 @@ def test_round47_cta_markers_per_slug(app):
     assert anchor in cta
     # Inside the bubble: after the body, before the bubble closes and
     # before the CTA button (also inside the bubble, round59).
-    assert cta.index("I build Telegram bots") < cta.index(anchor)
+    assert cta.index("I build messaging bots") < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index(anchor) < cta.index("Open the bot")
     assert "npm install -g aicom" not in cta
@@ -9032,7 +9048,7 @@ def test_round49_copy_exact():
     )
     assert (
         details["porla"]["cta_body"]
-        == "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        == "I build messaging bots for instructors launching their first cohort."
     )
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
@@ -9040,8 +9056,8 @@ def test_round49_copy_exact():
         "Retries stay in the terminal, never in your editor",
     ]
     assert details["aicom"]["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     assert details["xcall"]["cover_alt"] == (
@@ -9234,7 +9250,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     porla = app_module.PROJECT_DETAILS["porla"]
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert porla["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
@@ -9622,10 +9638,10 @@ def test_round51_aicom_rows_highlights_no_diff(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert "diff_lines" not in aicom
-    assert aicom["highlights_style"] == "rows"
+    assert aicom["highlights_style"] == "terminal"
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
@@ -9636,8 +9652,12 @@ def test_round51_aicom_rows_highlights_no_diff(app):
     _, section = _slug_focus_html(app, "aicom", "aicom")
     for row in aicom["highlights"]:
         assert row in section, row
+    # Round60: terminal markers replace the row numbers.
+    assert (
+        section.count('<span aria-hidden="true" class="text-emerald-400">▸</span>') == 3
+    )
     for number in (">01</span>", ">02</span>", ">03</span>"):
-        assert number in section, number
+        assert number not in section, number
     assert "- wip: stuff" not in section
     assert "wip" not in section
     assert "+ chore(deps): bump pytest to 8.4" not in section
@@ -9921,9 +9941,7 @@ def test_round53_copy_exact_and_disjoint(app):
     )
 
     aicom = details["aicom"]
-    assert (
-        aicom["highlights"][0] == "Every commit reads the same, whoever wrote the code"
-    )
+    assert aicom["highlights"][0] == "Reviewers see one clear format, patch after patch"
     assert_disjoint(
         aicom["highlights"][0],
         [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]],
@@ -10089,7 +10107,7 @@ def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
     assert_disjoint(
         porla["cta_body"],
@@ -10114,7 +10132,7 @@ def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
     # README (olllayor/aicom master): `npm install -g aicom`.
     assert (
         aicom["highlights"][1]
-        == "Friday-night hotfixes still land with a clear subject line"
+        == "Hotfixes at midnight still land with a proper subject line"
     )
     assert_disjoint(
         aicom["highlights"][1],
@@ -10249,7 +10267,7 @@ def test_round55_copy_bodies_highlights_aicom_native(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
     assert_disjoint_both_ways(
         porla["cta_body"], [porla["cta"], porla["outcome"], porla["process"]]
@@ -10335,12 +10353,16 @@ def test_round55_no_dead_diff_branch_aicom_rows(app):
     assert "diff" not in source
 
     _, section = _slug_focus_html(app, "aicom", "aicom")
+    # Round60: terminal markers replace the row numbers on aicom.
     numbers = re.findall(
         r'<span class="font-mono text-sm text-gray-500 dark:text-gray-400" '
         r'aria-hidden="true">(\d\d)</span>',
         section,
     )
-    assert numbers == ["01", "02", "03"]
+    assert numbers == []
+    assert (
+        section.count('<span aria-hidden="true" class="text-emerald-400">▸</span>') == 3
+    )
 
 
 def test_round55_qblog_cover_third_row(app):
@@ -10528,7 +10550,7 @@ def test_round56_porla_cta_body_exact_and_disjoint(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
     body = _norm(porla["cta_body"])
     sources = [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
@@ -10699,7 +10721,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram bots that teach, quiz, and track — one thread, no new app."
+        "I build messaging bots for instructors launching their first cohort."
     )
     assert_disjoint(
         porla["cta_body"],
@@ -11234,8 +11256,8 @@ def test_muse59_aicom_highlights_exact_and_disjoint(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Every commit reads the same, whoever wrote the code",
-        "Friday-night hotfixes still land with a clear subject line",
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
         "Works on the branch you are already on",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
@@ -11350,3 +11372,322 @@ def test_muse59_cta_tuples_compact_and_unpacked(app):
         assert classes["body_order"] == "order-2", style
         assert classes["native_order"] == "order-3", style
     assert app_module.inject_globals()["cta_styles"] is app_module.CTA_STYLE_CLASSES
+
+
+_ROUND60_STOPWORDS = {
+    "about",
+    "above",
+    "after",
+    "again",
+    "against",
+    "already",
+    "also",
+    "among",
+    "because",
+    "been",
+    "before",
+    "being",
+    "below",
+    "between",
+    "both",
+    "could",
+    "does",
+    "doing",
+    "down",
+    "during",
+    "each",
+    "every",
+    "few",
+    "from",
+    "further",
+    "having",
+    "itself",
+    "more",
+    "most",
+    "other",
+    "over",
+    "same",
+    "should",
+    "some",
+    "such",
+    "than",
+    "that",
+    "their",
+    "theirs",
+    "them",
+    "themselves",
+    "then",
+    "there",
+    "these",
+    "they",
+    "this",
+    "those",
+    "through",
+    "under",
+    "until",
+    "very",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "with",
+    "without",
+    "would",
+    "yours",
+    "yourself",
+    "yourselves",
+}
+
+
+def _round60_content_words(text):
+    return {
+        word
+        for word in re.findall(r"[a-z]+", str(text).lower())
+        if len(word) >= 5 and word not in _ROUND60_STOPWORDS
+    }
+
+
+def test_round60_aicom_highlights_exact_and_word_disjoint(app):
+    import app as app_module
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    # Round60 copy, minimally adjusted: the brief's first line overlapped
+    # on "commit" (process/why), so "commit after commit" became
+    # "patch after patch" to reach zero content-word overlap.
+    assert aicom["highlights"] == [
+        "Reviewers see one clear format, patch after patch",
+        "Hotfixes at midnight still land with a proper subject line",
+        "Works on the branch you are already on",
+    ]
+    source_words = set()
+    for field in ("process", "outcome", "why", "constraints"):
+        source_words |= _round60_content_words(aicom[field])
+    for highlight in aicom["highlights"]:
+        overlap = _round60_content_words(highlight) & source_words
+        assert overlap == set(), (highlight, overlap)
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    for highlight in aicom["highlights"]:
+        assert highlight in section, highlight
+    # aimerge highlights are unchanged by round60.
+    assert app_module.PROJECT_DETAILS["aimerge"]["highlights"] == [
+        {
+            "label": "@@ proposal 1/3 @@",
+            "text": "Your working tree stays exactly as git left it until you decide",
+        },
+        {
+            "label": "@@ proposal 2/3 @@",
+            "text": "A repo-wide queue of conflicts clears in one batch pass",
+        },
+        {
+            "label": "@@ proposal 3/3 @@",
+            "text": "Retries stay in the terminal, never in your editor",
+        },
+    ]
+
+
+def test_round60_porla_cta_body_exact_and_word_disjoint(app):
+    import app as app_module
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    # Round60 copy, minimally adjusted: the brief's line overlapped on
+    # "telegram" (why/process) and "teachers" (outcome), so those two
+    # words became "messaging" and "instructors" for zero overlap.
+    assert porla["cta_body"] == (
+        "I build messaging bots for instructors launching their first cohort."
+    )
+    highlight_texts = [
+        h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]
+    ]
+    source_words = set()
+    for text in [porla["cta"], porla["why"], porla["outcome"], porla["process"]]:
+        source_words |= _round60_content_words(text)
+    for text in highlight_texts:
+        source_words |= _round60_content_words(text)
+    overlap = _round60_content_words(porla["cta_body"]) & source_words
+    assert overlap == set(), overlap
+    html, _ = _slug_focus_html(app, "porla", "porla")
+    assert porla["cta_body"] in unescape(_cta_segment(html))
+
+
+def test_round60_hunks_items_text_base_labels_unchanged(app):
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    items = re.findall(r'<li class="([^"]*border-l-4[^"]*)">', section)
+    assert len(items) == 3, items
+    for classes in items:
+        assert "text-base" in classes.split(), classes
+        assert "text-sm" not in classes.split(), classes
+    labels = re.findall(
+        r'<p class="(text-xs[^"]*mb-1)">(@@ proposal \d/3 @@)</p>', section
+    )
+    assert labels == [
+        ("text-xs text-rose-700 dark:text-rose-300 mb-1", "@@ proposal 1/3 @@"),
+        ("text-xs text-rose-700 dark:text-rose-300 mb-1", "@@ proposal 2/3 @@"),
+        ("text-xs text-rose-700 dark:text-rose-300 mb-1", "@@ proposal 3/3 @@"),
+    ]
+
+
+def test_round60_cta_placement_from_data_and_dom_order_unchanged(app):
+    import app as app_module
+
+    expected_placements = {
+        "aicom": "stack",
+        "qblog": "stack",
+        "xcall": "band",
+        "porla": "bubble",
+        "aimerge": "stack",
+    }
+    for slug, placement in expected_placements.items():
+        assert app_module.PROJECT_DETAILS[slug]["cta_placement"] == placement, slug
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
+    assert "_cta_placement" in sec_cta
+    assert "_cta_placement == 'stack'" in sec_cta
+    assert "_cta_placement == 'band'" in sec_cta
+    assert "_cta_placement == 'bubble'" in sec_cta
+    # Wrapper/skin classes still come from the style map.
+    assert "cta_styles.get(_cta_style, cta_styles.plain)" in sec_cta
+    assert "_cta_classes.wrap" in sec_cta
+    # Anchor markup lives once in cta_button_link (directly above
+    # sec_cta); the combined CTA macro region holds exactly one <a.
+    # sec_cta itself only places that macro (three placement calls).
+    cta_region = source.split("{% macro cta_button_link", 1)[1].split(
+        "{% macro link_labels", 1
+    )[0]
+    assert cta_region.count("<a") == 1
+    assert sec_cta.count("<a") == 0
+    assert sec_cta.count("cta_button_link(detail, _cta_classes, _cta_style)") == 3
+    # Rendered DOM order per slug is unchanged from round60.
+    expected_orders = {
+        "aicom": ["heading", "body", "native", "button"],
+        "qblog": ["heading", "button", "body"],
+        "xcall": ["heading", "body", "native", "button"],
+        "porla": ["heading", "body", "native", "button"],
+        "aimerge": ["heading", "body", "button"],
+    }
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, expected_order in expected_orders.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        html, _ = _slug_focus_html(app, titles[slug], slug)
+        cta = unescape(_cta_segment(html))
+        marker_idx = {
+            "heading": cta.index(detail["cta"]),
+            "body": cta.index(detail["cta_body"]),
+            "button": cta.index(detail["cta_button"]["label"]),
+        }
+        if detail.get("cta_native"):
+            marker_idx["native"] = cta.index(detail["cta_native"]["text"])
+        dom_order = [
+            name for name, _ in sorted(marker_idx.items(), key=lambda kv: kv[1])
+        ]
+        assert dom_order == expected_order, (slug, dom_order)
+
+
+def test_round60_button_base_and_rendered_classes_byte_identical(app):
+    import app as app_module
+
+    assert app_module.BUTTON_BASE == "inline-flex items-center gap-2"
+    src = (Path(app.root_path) / "app.py").read_text()
+    assert src.count("BUTTON_BASE =") == 1
+    block = src.split("# fmt: off", 1)[1].split("# fmt: on", 1)[0]
+    assert len(block.strip().splitlines()) <= 25
+    for style, classes in app_module.CTA_STYLE_CLASSES.items():
+        assert classes["button"].startswith(app_module.BUTTON_BASE), style
+    # Exact rendered button classes (button + button_order) per slug,
+    # snapshotted from the round60 live render before the refactor.
+    expected = {
+        "aicom": (
+            "inline-flex items-center gap-2 rounded-md font-mono bg-white "
+            "text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white "
+            "focus-visible:ring-offset-neutral-900 px-5 py-2.5 text-sm "
+            "font-medium transition-transform duration-200 active:scale-95 "
+            "focus-visible:outline-none focus-visible:ring-2 "
+            "focus-visible:ring-offset-2 order-2 mt-6"
+        ),
+        "qblog": (
+            "inline-flex items-center gap-2 mt-6 text-sm font-medium "
+            "text-gray-900 dark:text-white underline underline-offset-4 "
+            "hover:opacity-90 transition-opacity focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-gray-900 "
+            "dark:focus-visible:ring-white focus-visible:ring-offset-2 "
+            "focus-visible:ring-offset-white dark:focus-visible:ring-offset-black "
+            "rounded-sm order-2"
+        ),
+        "xcall": (
+            "inline-flex items-center gap-2 rounded-full bg-gray-900 "
+            "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
+            "font-medium transition-transform duration-200 hover:opacity-90 "
+            "active:scale-95 focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-gray-900 "
+            "dark:focus-visible:ring-white focus-visible:ring-offset-2 "
+            "focus-visible:ring-offset-white dark:focus-visible:ring-offset-black "
+            "sm:ml-auto shrink-0 order-last"
+        ),
+        "porla": (
+            "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 "
+            "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
+            "font-medium transition-transform duration-200 hover:opacity-90 "
+            "active:scale-95 focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-gray-900 "
+            "dark:focus-visible:ring-white focus-visible:ring-offset-2 "
+            "focus-visible:ring-offset-white dark:focus-visible:ring-offset-black "
+            "order-2"
+        ),
+        "aimerge": (
+            "inline-flex items-center gap-2 mt-6 rounded-full border "
+            "border-gray-300 dark:border-white/20 bg-transparent "
+            "text-gray-900 dark:text-white px-5 py-2.5 text-sm font-medium "
+            "transition-transform duration-200 hover:opacity-90 "
+            "active:scale-95 focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-gray-900 "
+            "dark:focus-visible:ring-white focus-visible:ring-offset-2 "
+            "focus-visible:ring-offset-white dark:focus-visible:ring-offset-black "
+            "order-2"
+        ),
+    }
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, expected_class in expected.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        label = detail["cta_button"]["label"]
+        html, _ = _slug_focus_html(app, titles[slug], slug)
+        cta = unescape(_cta_segment(html))
+        anchor = re.search(
+            r"<a\b([^>]*)>\s*" + re.escape(label) + r"\b.*?</a>", cta, re.S
+        )
+        assert anchor is not None, slug
+        rendered = re.search(r'class="([^"]*)"', anchor.group(1)).group(1)
+        assert rendered == expected_class, slug
+    # Index fallback keeps the plain button class byte-identical too.
+    index_html = render_projects(app, [make_project(title="Alpha")])
+    index_cta = unescape(_cta_segment(index_html))
+    anchor = re.search(r"<a\b([^>]*)>\s*Start a project\b.*?</a>", index_cta, re.S)
+    assert anchor is not None
+    rendered = re.search(r'class="([^"]*)"', anchor.group(1)).group(1)
+    assert rendered == expected["aimerge"], rendered
+
+
+def test_round60_aicom_terminal_highlights_and_qblog_rows_unchanged(app):
+    import app as app_module
+
+    assert app_module.PROJECT_DETAILS["aicom"]["highlights_style"] == "terminal"
+    assert app_module.PROJECT_DETAILS["qblog"]["highlights_style"] == "rows"
+    _, aicom = _slug_focus_html(app, "aicom", "aicom")
+    region = aicom.split(">Highlights</h2>", 1)[1].split("aicom-real.webp", 1)[0]
+    assert (
+        '<ul class="bg-neutral-900 rounded-xl p-4 font-mono text-sm '
+        'space-y-2 max-w-2xl list-none">' in region
+    )
+    assert (
+        region.count('<span aria-hidden="true" class="text-emerald-400">▸</span>') == 3
+    )
+    for number in (">01</span>", ">02</span>", ">03</span>"):
+        assert number not in region, number
+    for highlight in app_module.PROJECT_DETAILS["aicom"]["highlights"]:
+        assert highlight in region, highlight
+    _, qblog = _slug_focus_html(app, "qblog", "qblog")
+    qregion = qblog.split(">Highlights</h2>", 1)[1].split("qblog-real.webp", 1)[0]
+    for number in (">01</span>", ">02</span>", ">03</span>"):
+        assert number in qregion, number
+    assert "▸" not in qregion
+    assert "bg-neutral-900 rounded-xl p-4 font-mono text-sm space-y-2" not in qregion
