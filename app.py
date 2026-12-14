@@ -290,7 +290,7 @@ PROJECT_DETAILS = {
             {"value": "2,300+", "label": "downloads on npm"},
         ],
         "highlights": [
-            "Messages arrive ready-made; you just press Enter",
+            "The subject line writes itself while you code",
             "Drafts arrive formatted for `git commit -m`",
             "Works on the branch you are already on",
         ],
@@ -351,7 +351,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "New essays go live with the next deploy — no settings pages to visit.",
+        "outcome": "From draft to published in one push, with nothing else to tend.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],

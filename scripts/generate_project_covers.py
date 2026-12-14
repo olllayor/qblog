@@ -576,15 +576,55 @@ def cover_xcall(w, h, detail="full"):
             # Short hair: cap ellipse shifted up, face drawn over it
             # leaves a brown crescent at the crown.
             cap_up = int(head_d * 0.16)
+            cap_rx = int(head_r * 1.05)
+            cap_cy = head_cy - cap_up
             td.ellipse(
                 [
-                    scx - int(head_r * 1.05),
-                    head_cy - head_r - cap_up,
-                    scx + int(head_r * 1.05),
-                    head_cy + head_r - cap_up,
+                    scx - cap_rx,
+                    cap_cy - head_r,
+                    scx + cap_rx,
+                    cap_cy + head_r,
                 ],
                 fill=hairs[i],
             )
+            # Cap grooves: three lighter arc strokes following the cap
+            # arc over the crown crescent, on a layer clipped to the cap
+            # ellipse so the strokes stay inside the hair mass, drawn
+            # before neck/shirt/face trim the inner ends. Groove color
+            # is the hair lightened x2.2 (clamped); width is
+            # max(6, 0.05r) at std, bumped at xs like Friend's grooves
+            # (max(12, 0.09r)) so the arcs resolve at 448px.
+            groove_fill = tuple(min(255, int(c * 2.2)) for c in hairs[i])
+            groove_w = (
+                max(6, int(head_r * 0.05)) if not xs else max(12, int(head_r * 0.09))
+            )
+            groove_layer = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+            groove_mask = Image.new("L", (tw, th), 0)
+            ImageDraw.Draw(groove_mask).ellipse(
+                [scx - cap_rx, cap_cy - head_r, scx + cap_rx, cap_cy + head_r],
+                fill=255,
+            )
+            gd = ImageDraw.Draw(groove_layer)
+            for groove_frac in (0.72, 0.84, 0.96):
+                groove_rx = int(cap_rx * groove_frac)
+                groove_ry = int(head_r * groove_frac)
+                gd.arc(
+                    [
+                        scx - groove_rx,
+                        cap_cy - groove_ry,
+                        scx + groove_rx,
+                        cap_cy + groove_ry,
+                    ],
+                    195,
+                    345,
+                    fill=groove_fill,
+                    width=groove_w,
+                )
+            groove_layer.putalpha(
+                ImageChops.multiply(groove_layer.split()[3], groove_mask)
+            )
+            tile.alpha_composite(groove_layer)
+            td = ImageDraw.Draw(tile)
         else:
             # Friend hair V7: ONE ellipse mass behind head+shoulders,
             # drawn before the shirt, wider than the face (1.35r) with

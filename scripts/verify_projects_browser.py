@@ -8,6 +8,11 @@ QBLOG_BASE_URL) at a 360px viewport:
 - every anchor/button inside the CTA section is at least 44px tall
 - on /projects/aicom, CTA visual order (bounding-box y) matches DOM
   order for heading, native, body, button
+- on /projects/xcall at a 1280px viewport, the band CTA button sits
+  beside the heading text (button x > heading x and button y within
+  [heading y, body bottom])
+- every github/demo link on the /projects index cards is at least 44px
+  tall
 - with reduced-motion emulation, .reveal elements compute opacity 1
 
 Prints one PASS/FAIL line per check and exits 1 on any failure.
@@ -72,6 +77,42 @@ CTA_ORDER_JS = """
 }
 """
 
+CARD_PILL_JS = """
+() => {
+  return [...document.querySelectorAll("article a[target='_blank']")].map(
+    (el) => {
+      const rect = el.getBoundingClientRect();
+      const label =
+        el.getAttribute("aria-label") ||
+        el.textContent.trim().replace(/\\s+/g, " ").slice(0, 40) ||
+        el.tagName;
+      return {label, height: rect.height};
+    },
+  );
+}
+"""
+
+XCALL_BAND_JS = """
+() => {
+  const section = [...document.querySelectorAll("section")].find(
+    (s) => s.className.includes("mt-20"),
+  );
+  if (!section) return null;
+  const heading = section.querySelector("h2");
+  const body = section.querySelectorAll("p")[0];
+  const button = section.querySelector("a");
+  if (!heading || !body || !button) return null;
+  const h = heading.getBoundingClientRect();
+  const b = body.getBoundingClientRect();
+  const btn = button.getBoundingClientRect();
+  return {
+    heading: {x: h.x, y: h.y},
+    bodyBottom: b.bottom,
+    button: {x: btn.x, y: btn.y},
+  };
+}
+"""
+
 REDUCED_MOTION_JS = """
 () => {
   const el = document.querySelector(".reveal");
@@ -118,6 +159,25 @@ def main():
                     f"cta-height {path} '{target['label']}' "
                     f"height={target['height']:.1f}",
                 )
+            if path == "/projects":
+                pills = page.evaluate(CARD_PILL_JS)
+                if not pills:
+                    failures += report(
+                        False, "card-pill-height /projects no github/demo links"
+                    )
+                if pills:
+                    min_height = min(p["height"] for p in pills)
+                    short = [
+                        f"{p['label']}={p['height']:.1f}"
+                        for p in pills
+                        if p["height"] < 44
+                    ]
+                    failures += report(
+                        min_height >= 44,
+                        f"card-pill-height /projects min_height="
+                        f"{min_height:.1f} n={len(pills)}"
+                        + (f" short={short}" if short else ""),
+                    )
         page.goto(f"{BASE_URL}/projects/aicom", wait_until="load")
         ordered = page.evaluate(CTA_ORDER_JS)
         labels = [item["label"] for item in ordered]
@@ -137,6 +197,30 @@ def main():
             f"cta-visual-order /projects/aicom visual={visual} y={ys}",
         )
         context.close()
+
+        desktop = browser.new_context(viewport={"width": 1280, "height": 900})
+        page = desktop.new_page()
+        page.goto(f"{BASE_URL}/projects/xcall", wait_until="load")
+        band = page.evaluate(XCALL_BAND_JS)
+        if band is None:
+            failures += report(
+                False, "xcall-band-order /projects/xcall viewport=1280 missing elements"
+            )
+        else:
+            heading_x = band["heading"]["x"]
+            heading_y = band["heading"]["y"]
+            body_bottom = band["bodyBottom"]
+            button_x = band["button"]["x"]
+            button_y = band["button"]["y"]
+            side_by_side = button_x > heading_x and heading_y <= button_y <= body_bottom
+            failures += report(
+                side_by_side,
+                f"xcall-band-order /projects/xcall viewport=1280 "
+                f"button_x={button_x:.1f} heading_x={heading_x:.1f} "
+                f"button_y={button_y:.1f} heading_y={heading_y:.1f} "
+                f"body_bottom={body_bottom:.1f}",
+            )
+        desktop.close()
 
         reduced = browser.new_context(
             viewport={"width": 360, "height": 740},
