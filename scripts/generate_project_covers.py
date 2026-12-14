@@ -430,9 +430,18 @@ def cover_qblog(w, h, detail="full"):
     rows = [
         ("aicom (i hate writing commit messages, so i automated them)", "Oct 2025"),
         ("Payment Systems: the simple map, the messy details", "Sep 2025"),
+        # 3rd essay on live ollayor.uz/blog: "🌀 Node.js Event Loop:
+        # Microtasks vs Macrotasks (Explained with Fun!)" — Aug 14, 2025.
+        # Emoji dropped in pixels (DejaVu lacks U+1F300); cover dates
+        # keep the Mon YYYY convention of the rows above.
+        (
+            "Node.js Event Loop: Microtasks vs Macrotasks (Explained with Fun!)",
+            "Aug 2025",
+        ),
     ]
-    row_h = 84 if hero else 96
-    gap = max(24, int(ch * (0.045 if hero else 0.06)))
+    # Hero fits three rows only with shorter rows/tighter gaps.
+    row_h = 68 if hero else 96
+    gap = 18 if hero else max(24, int(ch * 0.06))
     ry = ct + int(ch * (0.44 if hero else 0.46))
     for title, date in rows:
         f = fit_font(
@@ -580,7 +589,7 @@ def cover_xcall(w, h, detail="full"):
             # Friend hair: one silhouette ellipse wider than the head,
             # behind head and shoulders, so the sides merge into a
             # single mass framing the face.
-            hair_rx = int(head_r * 1.24)
+            hair_rx = int(head_r * 1.05)
             hair_top = head_cy - head_r - int(head_d * 0.06)
             hair_bot = int(th * 0.92)
             td.ellipse(
@@ -597,14 +606,16 @@ def cover_xcall(w, h, detail="full"):
             # and running below chin level, each ending at the hair
             # silhouette. Drawn before neck/shirt/face so those
             # shapes trim the groove ends naturally. Lighter than
-            # the hair fill (x1.6, clamped) so the grooves stay
+            # the hair fill (x2.5, clamped) so the grooves stay
             # visible at 448px where darker grooves vanished.
-            groove_fill = tuple(min(255, int(c * 1.6)) for c in hairs[i])
+            # Groove fractions rescaled for the narrower 1.05 hair
+            # ellipse (the old 1.09/1.14 offsets fell outside it).
+            groove_fill = tuple(min(255, int(c * 2.5)) for c in hairs[i])
             groove_y0 = head_cy + int(head_r * 0.35)
             hair_cy = (hair_top + hair_bot) // 2
             hair_ry = hair_bot - hair_cy
             groove_w = max(6, int(head_r * 0.05))
-            for groove_frac in (1.03, 1.09, 1.14):
+            for groove_frac in (0.99, 1.02, 1.04):
                 groove_dx = int(head_r * groove_frac)
                 groove_y1 = hair_cy + int(
                     hair_ry * math.sqrt(max(0.0, 1.0 - (groove_dx / hair_rx) ** 2))

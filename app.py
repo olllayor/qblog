@@ -277,6 +277,7 @@ PROJECT_DETAILS = {
         "cta": "Ship your next commit without the stall.",
         "cta_style": "terminal",
         "cta_body": "Commits that explain themselves, without opening an editor.",
+        "cta_native": {"text": "$ npm install -g aicom", "href": None},
         "cta_button": {
             "label": "Discuss a tool build",
             "href": "mailto:contact@ollayor.uz",
@@ -453,7 +454,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "I build Telegram courses you can launch to your students this week.",
+        "cta_body": "Custom Telegram bots for course creators and their students.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
@@ -510,7 +511,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 2/3 @@",
-                "text": "Every conflict gets its own decision, none waved through",
+                "text": "A repo-wide queue of conflicts clears in one batch pass",
             },
             {
                 "label": "@@ proposal 3/3 @@",
@@ -530,7 +531,7 @@ PROJECT_DETAILS = {
         "cta": "Let the tool propose, you dispose.",
         "cta_style": "plain",
         "cta_prompt": "$ ship branches without fighting markers",
-        "cta_body": "Terminal tools that turn merge conflicts into proposals you approve.",
+        "cta_body": "MIT-licensed and open source — read every line before you trust it.",
         "cta_button": {
             "label": "Star on GitHub",
             "href": "https://github.com/olllayor/aimerge",
@@ -563,16 +564,6 @@ PROJECT_DETAILS = {
             "# or batch: aimerge --auto",
         ],
         "transcript": [
-            "git merge feature-a",
-            "Auto-merging example.txt",
-            "CONFLICT (content): Merge conflict in example.txt",
-            "Automatic merge failed; fix conflicts and then commit the result.",
-            "→  merge-conflict-example git:(main) × git aimerge",
-            "INFO: Loaded API key from GEMINI_API_KEY environment variable.",
-            "INFO: Google Gemini API key validated successfully.",
-            "INFO: AIMerge initialized with your Google Gemini API key.",
-            "Found 1 conflicted file(s):",
-            "  -  example.txt",
             ">>> Processing example.txt",
             "",
             "--- Conflict #1 in example.txt ---",
@@ -593,8 +584,6 @@ PROJECT_DETAILS = {
             "INFO: Updated example.txt with AI resolutions.",
             "",
             "INFO: Conflict processing completed.",
-            "Review changes, then run `git add .` and `git merge --continue`.",
-            "→  merge-conflict-example git:(main) ×",
         ],
         "evidence": "Open source on GitHub",
     },

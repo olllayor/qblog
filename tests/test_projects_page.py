@@ -255,10 +255,10 @@ def test_dialog_cta_and_links_present(app):
     assert "<dialog" in html and 'id="project-dialog"' in html
     assert 'id="project-dialog-prev"' in html
     assert 'id="project-dialog-next"' in html
-    assert "Want the same for your product?" in html
+    assert "Have an idea that needs building?" in html
     assert "I take on freelance builds — web apps, bots, and developer tools." in html
     assert 'href="mailto:contact@ollayor.uz"' in html
-    assert "Let's talk" in html
+    assert "Start a project" in html
     assert 'href="https://github.com/example/linked"' in html
     assert 'href="https://example.com/linked"' in html
     assert 'rel="noopener noreferrer"' in html
@@ -302,7 +302,7 @@ def test_empty_projects_shows_message_without_cta(app):
     html = render_projects(app, [])
 
     assert "No projects found." in html
-    assert "Want the same for your product?" not in html
+    assert "Have an idea that needs building?" not in html
     assert "mailto:contact@ollayor.uz" not in html
 
 
@@ -3270,9 +3270,12 @@ def test_detail_description_filter_removed(app):
     assert not hasattr(app_module, "detail_description")
 
 
-def test_no_text_gray_500_in_projects_template(app):
+def test_text_gray_500_only_paired_in_projects_template(app):
+    # Round55: light-mode gray-500 allowed only paired with
+    # dark:text-gray-400 (bare gray-400 tokens are gone); the older
+    # gray-600/dark:gray-400 body pairs stay.
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    assert "text-gray-500" not in source
+    assert re.findall(r"(?<![\w:-])text-gray-500(?! dark:text-gray-400)", source) == []
     assert "text-gray-600 dark:text-gray-400" in source
 
 
@@ -4476,7 +4479,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 2/3 @@",
-            "text": "Every conflict gets its own decision, none waved through",
+            "text": "A repo-wide queue of conflicts clears in one batch pass",
         },
         {
             "label": "@@ proposal 3/3 @@",
@@ -4719,10 +4722,8 @@ def test_round25_motion_cues_css_and_classes(app):
     assert "@media (prefers-reduced-motion: no-preference)" in html
     assert "@keyframes pu-fade-up" in html
     assert "@keyframes pu-pulse" in html
-    assert ".diff-line { animation: pu-fade-up .45s ease-out both; }" in html
-    assert ".diff-line:nth-child(2) { animation-delay: 60ms; }" in html
-    assert ".diff-line:nth-child(3) { animation-delay: 120ms; }" in html
-    assert ".diff-line:nth-child(4) { animation-delay: 180ms; }" in html
+    # Round55: dead diff branch + its CSS removed (aicom uses rows).
+    assert ".diff-line" not in html
     assert ".bubble-in { animation: pu-fade-up .4s ease-out both; }" in html
     assert ".bubble-in:nth-child(2) { animation-delay: 60ms; }" in html
     assert ".bubble-in:nth-child(3) { animation-delay: 120ms; }" in html
@@ -5125,13 +5126,18 @@ def test_round27_dialog_off_slug_pages(app):
 
 
 def test_round27_gray500_absent_projects_nav_base_and_rendered(app):
-    for name in ("projects.html", "_nav.html", "base.html"):
+    # Round55: gray-500 pairs live only in projects.html highlight
+    # numbers; nav/base stay gray-500-free and the unknown-slug index
+    # renders none (no highlights rows).
+    for name in ("_nav.html", "base.html"):
         source = (Path(app.root_path) / "templates" / name).read_text()
         assert "text-gray-500" not in source, name
     index_html = render_projects(app, [make_project(title="Alpha")])
-    assert index_html.count("text-gray-500") == 0
+    # Card chrome carries the two always-rendered round55 pairs
+    # (fallback initial letter + title arrow); no row numbers here.
+    assert index_html.count("text-gray-500") == 2
     _, slug_html = _slug_focus_html(app, "aicom", "aicom")
-    assert slug_html.count("text-gray-500") == 0
+    assert slug_html.count("text-gray-500") == 3
 
 
 def test_round33_aimerge_transcript_dims_and_caption(app):
@@ -5313,10 +5319,10 @@ def test_round28_per_slug_cta_and_qblog_closing(app):
             rf"<h2[^>]*>\s*{re.escape(expected_ctas[slug])}\s*</h2>", html
         )
         assert heading is not None, slug
-        assert "Want the same for your product?" not in html, slug
+        assert "Have an idea that needs building?" not in html, slug
 
     index_html = render_projects(app, _five_real_projects(), essay_count=13)
-    assert "Want the same for your product?" in index_html
+    assert "Have an idea that needs building?" in index_html
     for cta in expected_ctas.values():
         assert cta not in index_html, cta
 
@@ -5442,7 +5448,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 2/3 @@",
-            "text": "Every conflict gets its own decision, none waved through",
+            "text": "A repo-wide queue of conflicts clears in one batch pass",
         },
         {
             "label": "@@ proposal 3/3 @@",
@@ -5578,8 +5584,8 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "I build Telegram courses you can launch to your students this week.",
-        "aimerge": "Terminal tools that turn merge conflicts into proposals you approve.",
+        "porla": "Custom Telegram bots for course creators and their students.",
+        "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
     for slug, body in expected_bodies.items():
@@ -6022,7 +6028,7 @@ def test_round33_cta_button_per_slug_and_index_generic(app):
     # Index (no focus): generic mailto CTA, unchanged.
     index_html = render_projects(app, _five_real_projects(), essay_count=13)
     attrs, text = cta_anchor(index_html)
-    assert text == "Let's talk"
+    assert text == "Start a project"
     assert 'href="mailto:contact@ollayor.uz"' in attrs
     assert "target=" not in attrs
 
@@ -6129,9 +6135,9 @@ def test_round34_aimerge_transcript_details_render(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     lines = aimerge["transcript"]
-    assert lines[26] == "INFO: AI suggestion applied."
-    assert lines[27] == "INFO: Updated example.txt with AI resolutions."
-    assert lines[29] == "INFO: Conflict processing completed."
+    assert lines[16] == "INFO: AI suggestion applied."
+    assert lines[17] == "INFO: Updated example.txt with AI resolutions."
+    assert lines[19] == "INFO: Conflict processing completed."
     # Round50: aimerge, qblog, and aicom carry a transcript field.
     for slug, detail in app_module.PROJECT_DETAILS.items():
         assert ("transcript" in detail) == (slug in ("aimerge", "qblog", "aicom")), slug
@@ -6244,12 +6250,12 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "I build Telegram courses you can launch to your students this week.",
+            "Custom Telegram bots for course creators and their students.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
             "Let the tool propose, you dispose.",
-            "Terminal tools that turn merge conflicts into proposals you approve.",
+            "MIT-licensed and open source — read every line before you trust it.",
             "Conflicts proposed, not fought.",
         ),
     }
@@ -6359,17 +6365,17 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "I build Telegram courses you can launch to your students this week.",
-        "aimerge": "Terminal tools that turn merge conflicts into proposals you approve.",
+        "porla": "Custom Telegram bots for course creators and their students.",
+        "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
     for slug, body in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
     prefixes = [" ".join(body.lower().split()[:3]) for body in bodies]
     assert len(set(prefixes)) == len(prefixes) == 5
-    # Round54: porla joins qblog on the "I build" framing; three do not.
-    assert sum(not b.startswith("I build") for b in bodies) == 3
-    assert sum(b.startswith("I build") for b in bodies) == 2
+    # Round55: porla cta_body left the "I build" framing; only qblog keeps it.
+    assert sum(not b.startswith("I build") for b in bodies) == 4
+    assert sum(b.startswith("I build") for b in bodies) == 1
     assert bodies[1].startswith("I build")
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
@@ -6495,9 +6501,11 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
         "Example terminal transcript showing a merge conflict, AI proposal applied, "
         "and processing completed; local path shortened"
     )
-    # Full transcript text in the details block is unchanged.
-    assert aimerge["transcript"][10] == ">>> Processing example.txt"
-    assert aimerge["transcript"][26] == "INFO: AI suggestion applied."
+    # Round55: transcript field trimmed to the image crop span
+    # (Processing .. completed inclusive); details render that field.
+    assert aimerge["transcript"][0] == ">>> Processing example.txt"
+    assert aimerge["transcript"][16] == "INFO: AI suggestion applied."
+    assert aimerge["transcript"][-1] == "INFO: Conflict processing completed."
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert "\n".join(aimerge["transcript"]) in unescape(section)
 
@@ -6549,7 +6557,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram courses you can launch to your students this week."
+        "Custom Telegram bots for course creators and their students."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -6561,7 +6569,7 @@ def test_round37_cta_body_copy_disjoint():
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["cta_body"]
-        == "Terminal tools that turn merge conflicts into proposals you approve."
+        == "MIT-licensed and open source — read every line before you trust it."
     )
     assert_disjoint(
         aimerge["cta_body"],
@@ -6680,7 +6688,7 @@ def test_round38_aimerge_highlights_copy_and_disjoint():
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert [h["text"] for h in aimerge["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
-        "Every conflict gets its own decision, none waved through",
+        "A repo-wide queue of conflicts clears in one batch pass",
         "Key lives in GEMINI_API_KEY, not in your repo",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
@@ -6954,7 +6962,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     # Index (no focus): plain current markup with the generic CTA.
     index_html = render_projects(app, _five_real_projects(), essay_count=13)
     cta = _cta_segment(index_html)
-    assert "Want the same for your product?" in cta
+    assert "Have an idea that needs building?" in cta
     assert 'class="font-serif text-3xl md:text-4xl font-bold tracking-tight"' in cta
     assert "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed" in cta
     assert "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left" not in cta
@@ -6977,7 +6985,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
         request_path="/projects/unknowntool",
     )
     cta = _cta_segment(unknown_html)
-    assert "Want the same for your product?" in cta
+    assert "Have an idea that needs building?" in cta
     assert 'class="font-serif text-3xl md:text-4xl font-bold tracking-tight"' in cta
     assert "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left" not in cta
     assert '<div class="text-center">' not in cta
@@ -7065,10 +7073,9 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     assert "/static/projects/xcall-real.webp" not in xsection
     assert xsection.count("<figure") == 1
 
-    # Aimerge (round-45): uncut transcript; ERROR line sits between
-    # the two Apply prompts, then applied -> Updated -> completed
-    # -> Review -> ending prompt. Details text is verbatim.
-    assert aimerge["transcript"][24] == "ERROR: Please enter 'y' or 'n'."
+    # Aimerge: trimmed transcript (round55); ERROR line sits between
+    # the two Apply prompts, then applied -> Updated -> completed.
+    assert aimerge["transcript"][14] == "ERROR: Please enter 'y' or 'n'."
     _, asection = _slug_focus_html(app, "aimerge", "aimerge")
     assert "\n".join(aimerge["transcript"]) in unescape(asection)
     assert (
@@ -7143,8 +7150,8 @@ def test_round40_copy_motion_cta_contrast_heading_and_dialog_guard(app):
     _, porla_section = _slug_focus_html(app, titles["porla"], "porla")
     assert learnings in porla_section
 
-    # Reduced motion: the three pulse/fade classes stop animating.
-    reduced_rule = ".step-pulse, .diff-line, .bubble-in { animation: none; }"
+    # Reduced motion: the two pulse/fade classes stop animating.
+    reduced_rule = ".step-pulse, .bubble-in { animation: none; }"
     assert reduced_rule in xhtml
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     reduce_block = source.split("@media (prefers-reduced-motion: reduce)", 1)[1].split(
@@ -7224,7 +7231,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram courses you can launch to your students this week."
+        "Custom Telegram bots for course creators and their students."
     )
 
     def assert_disjoint(text, sources):
@@ -7363,9 +7370,9 @@ def test_round41_cta_structure_per_style(app):
         cta = _cta_segment(html)
         _cta_order(
             cta,
-            "Want the same for your product?",
+            "Have an idea that needs building?",
             "I take on freelance builds — web apps, bots, and developer tools.",
-            "Let's talk",
+            "Start a project",
         )
         assert "flex-col" not in cta
         assert "bg-sky-100" not in cta
@@ -7455,7 +7462,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     porla = details["porla"]
     assert (
         porla["cta_body"]
-        == "I build Telegram courses you can launch to your students this week."
+        == "Custom Telegram bots for course creators and their students."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7667,7 +7674,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram courses you can launch to your students this week."
+        "Custom Telegram bots for course creators and their students."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -7682,7 +7689,7 @@ def test_round43_copy_exact_and_disjoint(app):
     aimerge = details["aimerge"]
     assert [h["text"] for h in aimerge["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
-        "Every conflict gets its own decision, none waved through",
+        "A repo-wide queue of conflicts clears in one batch pass",
         "Key lives in GEMINI_API_KEY, not in your repo",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
@@ -7876,7 +7883,7 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     assert combined.count("CMS") == 1
     assert details["porla"]["cta_body"] == (
-        "I build Telegram courses you can launch to your students this week."
+        "Custom Telegram bots for course creators and their students."
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
@@ -8009,13 +8016,17 @@ def test_round45_aimerge_full_transcript_image(app):
         "applied, and processing completed; local path shortened"
     )
     transcript = aimerge["transcript"]
-    assert len(transcript) == 32
-    assert transcript[23].startswith("Apply AI suggestion?")
-    assert transcript[24] == "ERROR: Please enter 'y' or 'n'."
-    assert transcript[25].startswith("Apply AI suggestion?")
-    assert transcript[27] == "INFO: Updated example.txt with AI resolutions."
-    assert transcript[29] == "INFO: Conflict processing completed."
-    assert transcript[31].startswith("→")
+    # Round55: trimmed to the crop span (old indices minus 10, tail cut).
+    assert len(transcript) == 20
+    assert transcript[0] == ">>> Processing example.txt"
+    assert transcript[13].startswith("Apply AI suggestion?")
+    assert transcript[14] == "ERROR: Please enter 'y' or 'n'."
+    assert transcript[15].startswith("Apply AI suggestion?")
+    assert transcript[17] == "INFO: Updated example.txt with AI resolutions."
+    assert transcript[19] == "INFO: Conflict processing completed."
+    assert transcript[-1] == "INFO: Conflict processing completed."
+    assert not any("GEMINI_API_KEY" in line for line in transcript)
+    assert not any("Review changes" in line for line in transcript)
 
     with app.test_request_context("/projects"):
         dims = app.jinja_env.filters["image_dims"]
@@ -8042,7 +8053,7 @@ def test_round45_aimerge_full_transcript_image(app):
     # Round53 extended crop: measured ink-band tops, band 0 is
     # Processing, band 12 the rose ERROR line, band 16 (last) the
     # completed line. Review/prompt lines below completed are
-    # excluded from the image (details transcript only).
+    # excluded from the image and (round55) from the transcript field.
     band_tops = [
         15,
         99,
@@ -8271,7 +8282,7 @@ def test_round46_aimerge_retry_highlight_disjoint():
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     target = aimerge["highlights"][1]["text"]
-    assert target == "Every conflict gets its own decision, none waved through"
+    assert target == "A repo-wide queue of conflicts clears in one batch pass"
     sources = [
         aimerge["process"],
         aimerge["outcome"],
@@ -8419,11 +8430,13 @@ def test_round47_cta_markers_per_slug(app):
 
     aicom_html, _ = _slug_focus_html(app, titles["aicom"], "aicom")
     cta = _cta_segment(aicom_html)
-    # Round53: aicom cta_native deleted; button stands alone in the
-    # terminal CTA (no install line).
-    assert "$ npm install -g aicom" not in cta
-    assert cta.index("Commits that explain themselves") < cta.index(
-        "Discuss a tool build"
+    # Round55: aicom cta_native restored; install line sits inside the
+    # dark terminal CTA between body and button.
+    assert "$ npm install -g aicom" in cta
+    assert (
+        cta.index("Commits that explain themselves")
+        < cta.index("$ npm install -g aicom")
+        < cta.index("Discuss a tool build")
     )
     assert "xcall.ollayor.uz</span>" not in cta
     assert "@porlabot" not in cta
@@ -8446,7 +8459,7 @@ def test_round47_cta_markers_per_slug(app):
     assert anchor in cta
     # Inside the bubble: after the body, before the bubble closes and
     # before the CTA button below/outside the bubble.
-    assert cta.index("I build Telegram courses") < cta.index(anchor)
+    assert cta.index("Custom Telegram bots") < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index(anchor) < cta.index("Open the bot")
     assert "npm install -g aicom" not in cta
@@ -8651,8 +8664,11 @@ def test_round48_cta_native_single_source(app):
     import app as app_module
 
     details = app_module.PROJECT_DETAILS
-    # Round53: aicom cta_native field deleted.
-    assert "cta_native" not in details["aicom"]
+    # Round55: aicom cta_native restored (terminal install line).
+    assert details["aicom"]["cta_native"] == {
+        "text": "$ npm install -g aicom",
+        "href": None,
+    }
     assert details["xcall"]["cta_native"] == {
         "text": "xcall.ollayor.uz",
         "href": None,
@@ -8675,7 +8691,7 @@ def test_round48_cta_native_single_source(app):
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
     aicom_html, _ = _slug_focus_html(app, titles["aicom"], "aicom")
-    assert "$ npm install -g aicom" not in _cta_segment(aicom_html)
+    assert "$ npm install -g aicom" in _cta_segment(aicom_html)
     xcall_html, _ = _slug_focus_html(app, titles["xcall"], "xcall")
     assert ">xcall.ollayor.uz</span>" in _cta_segment(xcall_html)
     porla_html, _ = _slug_focus_html(app, titles["porla"], "porla")
@@ -8687,9 +8703,9 @@ def test_round48_cta_native_single_source(app):
     # Index CTA stays the generic fallback with no natives.
     index_html = render_projects(app, _five_real_projects(), essay_count=13)
     seg = _cta_segment(index_html)
-    assert "Want the same for your product?" in seg
+    assert "Have an idea that needs building?" in seg
     assert "I take on freelance builds — web apps, bots, and developer tools." in seg
-    assert "Let's talk" in seg
+    assert "Start a project" in seg
     assert "$ npm install -g aicom" not in seg
     assert ">xcall.ollayor.uz</span>" not in seg
     assert ">@porlabot</a>" not in seg
@@ -8751,8 +8767,9 @@ def test_round48_xcall_cover_figures_pixels(app):
     # You: short brown hair crescent above the face center column.
     assert near(img.getpixel((421, 185)), (101, 67, 33)), img.getpixel((421, 185))
     # Stranger: long black hair beside the face, over the navy shirt.
-    # Round50 V3: strand center shifted with the smaller/lower head.
-    assert near(img.getpixel((1016, 500)), (18, 16, 20)), img.getpixel((1016, 500))
+    # Round55 V6: narrower hair; probe sits in pure hair just inside
+    # the groove band (old x=1016 now lands on a groove stroke).
+    assert near(img.getpixel((1023, 500)), (18, 16, 20)), img.getpixel((1023, 500))
     # Shirt shoulders fill the tile bottoms.
     assert near(img.getpixel((421, 760)), (20, 148, 136)), img.getpixel((421, 760))
     assert near(img.getpixel((1439, 760)), (30, 58, 138)), img.getpixel((1439, 760))
@@ -8947,11 +8964,11 @@ def test_round49_copy_exact():
     )
     assert (
         details["porla"]["cta_body"]
-        == "I build Telegram courses you can launch to your students this week."
+        == "Custom Telegram bots for course creators and their students."
     )
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
-        "Every conflict gets its own decision, none waved through",
+        "A repo-wide queue of conflicts clears in one batch pass",
         "Key lives in GEMINI_API_KEY, not in your repo",
     ]
     assert details["aicom"]["highlights"] == [
@@ -9026,8 +9043,8 @@ def test_round49_xcall_cover_facial_features(app):
     )
     # Round52 V4: Friend hair is one silhouette mass behind the head
     # and shoulders; both sides beside the face read as hair.
-    assert near(img.getpixel((1010, 600)), (18, 16, 20)), img.getpixel((1010, 600))
-    assert near(img.getpixel((1350, 600)), (18, 16, 20)), img.getpixel((1350, 600))
+    assert near(img.getpixel((1039, 600)), (18, 16, 20)), img.getpixel((1039, 600))
+    assert near(img.getpixel((1319, 600)), (18, 16, 20)), img.getpixel((1319, 600))
     # Chin shadow (skin x0.85) sits below the chin over the neck.
     assert near(img.getpixel((421, 588)), (206, 170, 136), tol=20), img.getpixel(
         (421, 588)
@@ -9081,7 +9098,7 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     # separate side slabs remain.
     assert "groove_frac" in region and "groove_fill" in region
     assert "int(c * 0.85)" in region
-    assert region.index("int(head_r * 1.24)") < region.index("neck_top_w =")
+    assert region.index("int(head_r * 1.05)") < region.index("neck_top_w =")
     assert region.index("neck_top_w =") < region.index("fill=shirts[i]")
     assert region.index("fill=shirts[i]") < region.index("int(c * 0.85)")
     assert region.index("int(c * 0.85)") < region.index(
@@ -9120,8 +9137,8 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     # below both chins; Friend hair mass frames the face sides.
     assert near(img.getpixel((421, 588)), (206, 170, 136), tol=20)
     assert near(img.getpixel((1179, 595)), (156, 105, 71), tol=20)
-    assert near(img.getpixel((1010, 600)), (18, 16, 20), tol=20)
-    assert near(img.getpixel((1350, 600)), (18, 16, 20), tol=20)
+    assert near(img.getpixel((1039, 600)), (18, 16, 20), tol=20)
+    assert near(img.getpixel((1319, 600)), (18, 16, 20), tol=20)
     assert "int(head_r * 0.30)" in region
     # Crew collar line (You) on the shirt; no pocket diamond (Friend).
     assert near(img.getpixel((421, 662)), (10, 105, 98), tol=24)
@@ -9148,7 +9165,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     porla = app_module.PROJECT_DETAILS["porla"]
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert porla["cta_body"] == (
-        "I build Telegram courses you can launch to your students this week."
+        "Custom Telegram bots for course creators and their students."
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
@@ -9466,7 +9483,7 @@ def test_round51_aimerge_cta_body_disjoint(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["cta_body"] == (
-        "Terminal tools that turn merge conflicts into proposals you approve."
+        "MIT-licensed and open source — read every line before you trust it."
     )
     assert aimerge["cta_prompt"] == "$ ship branches without fighting markers"
     body = norm(aimerge["cta_body"])
@@ -9586,7 +9603,7 @@ def test_round52_xcall_neck_junction_v4_pixels(app):
     # the neck base, then the chin shadow, then faces. No slabs.
     assert "neck_top_w = int(head_r * 0.30)" in region
     assert "groove_frac" in region and "groove_fill" in region
-    assert region.index("int(head_r * 1.24)") < region.index("neck_top_w =")
+    assert region.index("int(head_r * 1.05)") < region.index("neck_top_w =")
     assert region.index("neck_top_w =") < region.index("fill=shirts[i]")
     assert region.index("fill=shirts[i]") < region.index("int(c * 0.85)")
     # cap, hair silhouette, shirt, chin shadow, ear, face, eyes.
@@ -9613,17 +9630,17 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
         Path(app.root_path) / "scripts" / "generate_project_covers.py"
     ).read_text()
     region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
-    # Round53 V5 / Round54 V6: Friend hair stays one silhouette
-    # ellipse (1.24), three lighter strand groove strokes per side
+    # Round53 V5 / Round54 V6 / Round55: Friend hair stays one
+    # silhouette ellipse (1.05), three lighter strand groove strokes per side
     # are drawn over the hair sides before neck/shirt/face trim
     # them, both necks widen to 0.30 top half-width, and both
     # shirts get a collar arc over the neck base.
-    assert "for groove_frac in (1.03, 1.09, 1.14):" in region
-    assert "groove_fill = tuple(min(255, int(c * 1.6)) for c in hairs[i])" in region
+    assert "for groove_frac in (0.99, 1.02, 1.04):" in region
+    assert "groove_fill = tuple(min(255, int(c * 2.5)) for c in hairs[i])" in region
     assert "td.line(" in region
     assert "neck_top_w = int(head_r * 0.30)" in region
     assert region.count("collar_r_x = int(head_r * 0.55)") == 2
-    assert region.index("int(head_r * 1.24)") < region.index("groove_frac")
+    assert region.index("int(head_r * 1.05)") < region.index("groove_frac")
     assert region.index("groove_frac") < region.index("neck_top_w =")
     assert region.count("td.ellipse(") == 7
 
@@ -9632,32 +9649,33 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
 
     root = Path(app.root_path) / "static" / "projects"
     img = Image.open(root / "xcall.webp").convert("RGB")
-    # Groove centers at std y=560 (Friend center x=1179, groove
-    # offsets 171/181/189px) read lighter than the hair mass:
-    # grooves near (28,25,32), pure hair columns near (18,16,20).
-    for gx in (1008, 998, 990, 1350, 1360, 1368):
-        px = img.getpixel((gx, 560))
-        assert near(px, (28, 25, 32), tol=12), (gx, px)
-    for hx in (985, 1345):
-        px = img.getpixel((hx, 560))
+    # Groove centers at std y=500 (Friend center x=1179, groove
+    # offsets 164/169/173px; outer grooves end higher, so y=500 is
+    # where all three strokes still run) read lighter than hair:
+    # grooves near (45,40,50) (x2.5), pure hair near (18,16,20).
+    for gx in (1015, 1010, 1006, 1343, 1348, 1352):
+        px = img.getpixel((gx, 500))
+        assert near(px, (45, 40, 50), tol=12), (gx, px)
+    for hx in (1023, 1335):
+        px = img.getpixel((hx, 500))
         assert near(px, (18, 16, 20), tol=10), (hx, px)
         assert max(px) < 24, (hx, px)
     # Single hair mass still frames both cheeks (no slabs/blob).
-    assert near(img.getpixel((1010, 600)), (18, 16, 20), tol=20)
-    assert near(img.getpixel((1350, 600)), (18, 16, 20), tol=20)
+    assert near(img.getpixel((1039, 600)), (18, 16, 20), tol=20)
+    assert near(img.getpixel((1319, 600)), (18, 16, 20), tol=20)
     # Collar arcs over both neck bases: Friend navy, You teal.
     assert near(img.getpixel((1179, 685)), (22, 44, 104), tol=16)
     assert near(img.getpixel((421, 662)), (10, 105, 98), tol=24)
     # Xs rendition: groove columns read lighter than pure hair
-    # (column 281 mean above hair column 287) at 448px.
+    # (column 283 mean above hair column 286) at 448px.
     xs_img = Image.open(root / "xcall-xs.webp").convert("RGB")
 
     def col_mean(x):
         vals = [max(xs_img.getpixel((x, y))) for y in range(140, 161)]
         return sum(vals) / len(vals)
 
-    assert col_mean(281) > 20
-    assert col_mean(281) > col_mean(285)
+    assert col_mean(283) > 20
+    assert col_mean(283) > col_mean(286)
 
 
 def test_round53_aimerge_extended_crop_and_copy(app):
@@ -9778,12 +9796,12 @@ def test_round53_copy_exact_and_disjoint(app):
         aicom["highlights"][0],
         [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]],
     )
-    # aicom cta_native deleted: terminal CTA shows the button alone.
-    assert "cta_native" not in aicom
+    # Round55: aicom cta_native restored inside the terminal CTA.
+    assert aicom["cta_native"] == {"text": "$ npm install -g aicom", "href": None}
     ahtml, _ = _slug_focus_html(app, "aicom", "aicom")
     cta = _cta_segment(ahtml)
     assert "Discuss a tool build" in cta
-    assert "npm install -g aicom" not in cta
+    assert "npm install -g aicom" in cta
 
 
 def test_round53_constraints_learnings_standalone_everywhere(app):
@@ -9839,7 +9857,7 @@ def test_round54_xcall_cover_v6_symmetric_grooves_no_pocket(app):
     assert "torso_w = int(tw * 0.43)" in region
     assert region.count("torso_w") >= 3
     assert "int(tw * 0.43)" not in region.replace("torso_w = int(tw * 0.43)", "")
-    assert "groove_fill = tuple(min(255, int(c * 1.6)) for c in hairs[i])" in region
+    assert "groove_fill = tuple(min(255, int(c * 2.5)) for c in hairs[i])" in region
     assert "pocket_cx" not in region and "pocket_cy" not in region
 
     root = Path(app.root_path) / "static" / "projects"
@@ -9873,8 +9891,8 @@ def test_round54_xcall_cover_v6_symmetric_grooves_no_pocket(app):
         vals = [max(xs_img.getpixel((x, y))) for y in range(140, 161)]
         return sum(vals) / len(vals)
 
-    assert col_mean(281) > 20
-    assert col_mean(281) > col_mean(285)
+    assert col_mean(283) > 20
+    assert col_mean(283) > col_mean(286)
 
 
 def test_round54_qblog_cover_date_and_real_crop_variants(app):
@@ -9931,7 +9949,7 @@ def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build Telegram courses you can launch to your students this week."
+        "Custom Telegram bots for course creators and their students."
     )
     assert_disjoint(
         porla["cta_body"],
@@ -9940,7 +9958,7 @@ def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["cta_body"] == (
-        "Terminal tools that turn merge conflicts into proposals you approve."
+        "MIT-licensed and open source — read every line before you trust it."
     )
     assert_disjoint(
         aimerge["cta_body"],
@@ -10002,3 +10020,223 @@ def test_round54_motion_finite_pulse_and_native_single_block(app):
     assert native_macro.count("<a href=") == 1
     assert native_macro.count("<span") == 1
     assert source.count("$ npm install -g aicom") == 0
+
+
+def test_round55_xcall_hair_v6_groove_contrast_at_xs(app):
+    import statistics
+
+    from PIL import Image
+
+    root = Path(app.root_path)
+    gen = (root / "scripts" / "generate_project_covers.py").read_text()
+    assert "hair_rx = int(head_r * 1.05)" in gen
+    assert "tuple(min(255, int(c * 2.5)) for c in hairs[i])" in gen
+    assert "groove_w = max(6, int(head_r * 0.05))" in gen
+
+    img = Image.open(root / "static" / "projects" / "xcall-xs.webp").convert("RGB")
+    assert img.size == (448, 280)
+
+    def lum(px):
+        return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]
+
+    # Friend tile centre x=330 in the xs rendition; rows 145-160 cross
+    # the hair sides below chin level (pure hair at offsets 40-44,
+    # groove band at offsets 46-48, both sides of the face).
+    hair = []
+    groove = []
+    for y in range(145, 161):
+        for dx in list(range(-44, -39)) + list(range(40, 45)):
+            hair.append(lum(img.getpixel((330 + dx, y))))
+        for dx in list(range(-48, -45)) + list(range(46, 49)):
+            groove.append(lum(img.getpixel((330 + dx, y))))
+    hair_med = statistics.median(hair)
+    groove_med = statistics.median(groove)
+    assert hair_med < 30
+    assert groove_med - hair_med >= 8
+
+
+def test_round55_aimerge_transcript_trimmed_to_crop(app):
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    expected = [
+        ">>> Processing example.txt",
+        "",
+        "--- Conflict #1 in example.txt ---",
+        "OURS (HEAD):",
+        "This is the first line modified by main.",
+        "--------------------",
+        "THEIRS:",
+        "This is the first line modified by feature-a.",
+        "--------------------",
+        "AI PROPOSAL:",
+        "This is the first line modified by main and feature-a.",
+        "--------------------",
+        "",
+        "Apply AI suggestion? (y)es / (n)o:",
+        "ERROR: Please enter 'y' or 'n'.",
+        "Apply AI suggestion? (y)es / (n)o: y",
+        "INFO: AI suggestion applied.",
+        "INFO: Updated example.txt with AI resolutions.",
+        "",
+        "INFO: Conflict processing completed.",
+    ]
+    assert aimerge["transcript"] == expected
+    assert aimerge["transcript"][0].startswith(">>> Processing")
+    assert aimerge["transcript"][-1] == "INFO: Conflict processing completed."
+    joined = "\n".join(aimerge["transcript"])
+    assert "GEMINI_API_KEY" not in joined
+    assert "Review changes" not in joined
+
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    pre = re.search(r"<details[^>]*>.*?<pre[^>]*>(.*?)</pre>", section, re.S)
+    assert pre is not None
+    assert unescape(pre.group(1)) == joined
+
+
+def test_round55_copy_bodies_highlights_aicom_native(app):
+    import app as app_module
+
+    def assert_disjoint_both_ways(text, sources):
+        body = _norm(text)
+        for source in sources:
+            assert body not in _norm(source), source
+            assert _norm(source) not in body, source
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    assert porla["cta_body"] == (
+        "Custom Telegram bots for course creators and their students."
+    )
+    assert_disjoint_both_ways(
+        porla["cta_body"], [porla["cta"], porla["outcome"], porla["process"]]
+    )
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["cta_body"] == (
+        "MIT-licensed and open source — read every line before you trust it."
+    )
+    assert_disjoint_both_ways(
+        aimerge["cta_body"],
+        [aimerge["cta"], aimerge["cta_prompt"], aimerge["outcome"], aimerge["process"]],
+    )
+    assert aimerge["highlights"][1] == {
+        "label": "@@ proposal 2/3 @@",
+        "text": "A repo-wide queue of conflicts clears in one batch pass",
+    }
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    assert aicom["cta_native"] == {"text": "$ npm install -g aicom", "href": None}
+    aicom_html, _ = _slug_focus_html(app, "aicom", "aicom")
+    cta = _cta_segment(aicom_html)
+    assert "$ npm install -g aicom" in cta
+    assert (
+        cta.index("Commits that explain themselves")
+        < cta.index("$ npm install -g aicom")
+        < cta.index("Discuss a tool build")
+    )
+
+
+def test_round55_index_cta_fallback_degeneric(app):
+    import app as app_module
+
+    root = Path(app.root_path)
+    source = (root / "templates" / "projects.html").read_text()
+    assert "Want the same for your product?" not in source
+    assert "Let's talk" not in source
+    assert "Have an idea that needs building?" in source
+    assert "Start a project" in source
+
+    html = render_projects(app, [make_project(title="Alpha Project")])
+    assert "Have an idea that needs building?" in html
+    assert "Start a project" in html
+    assert "I take on freelance builds — web apps, bots, and developer tools." in html
+    assert 'href="mailto:contact@ollayor.uz"' in html
+    assert "Want the same for your product?" not in html
+    assert "Let's talk" not in html
+
+    # Slug CTAs unchanged: each known detail keeps its heading/body/button.
+    for title, slug in KNOWN_SLUGS:
+        detail = app_module.PROJECT_DETAILS[slug]
+        slug_html, _ = _slug_focus_html(app, title, slug)
+        cta = _cta_segment(slug_html)
+        assert detail["cta"] in cta, slug
+        assert detail["cta_body"] in unescape(cta), slug
+        assert detail["cta_button"]["label"] in cta, slug
+        assert "Have an idea that needs building?" not in cta, slug
+
+
+def test_round55_contrast_no_bare_text_gray_400(app):
+    root = Path(app.root_path)
+    source = (root / "templates" / "projects.html").read_text()
+    # No bare light-mode text-gray-400 token (dark:/dark:before: pairs only).
+    assert re.findall(r"(?<![\w:-])text-gray-400", source) == []
+    assert source.count("before:text-gray-400") == source.count(
+        "dark:before:text-gray-400"
+    )
+    assert "before:text-gray-500 dark:before:text-gray-400" in source
+    assert "text-gray-500 dark:text-gray-400" in source
+    # Every dark:text-gray-400 class pairs with a gray-500/600 light token
+    # in the same class attribute (existing gray-600 pairs preserved).
+    for cls in re.findall(r'class="([^"]*)"', source):
+        if "dark:text-gray-400" in cls:
+            assert "text-gray-500" in cls or "text-gray-600" in cls, cls
+
+
+def test_round55_no_dead_diff_branch_aicom_rows(app):
+    root = Path(app.root_path)
+    source = (root / "templates" / "projects.html").read_text()
+    assert "diff_lines" not in source
+    assert "diff-line" not in source
+    assert "highlights_style == 'diff'" not in source
+    assert "diff" not in source
+
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    numbers = re.findall(
+        r'<span class="font-mono text-sm text-gray-500 dark:text-gray-400" '
+        r'aria-hidden="true">(\d\d)</span>',
+        section,
+    )
+    assert numbers == ["01", "02", "03"]
+
+
+def test_round55_qblog_cover_third_row(app):
+    from PIL import Image
+
+    root = Path(app.root_path)
+    gen = (root / "scripts" / "generate_project_covers.py").read_text()
+    # Exact live title (ollayor.uz/blog, 3rd essay) kept in source comment;
+    # emoji dropped in pixels (DejaVu lacks U+1F300).
+    assert "🌀 Node.js Event Loop:" in gen
+    assert "Node.js Event Loop: Microtasks vs Macrotasks (Explained with Fun!)" in gen
+    assert '"Aug 2025"' in gen
+
+    accent = (245, 158, 11)
+
+    def accent_runs(path, y_min):
+        img = Image.open(root / "static" / "projects" / path).convert("RGB")
+        runs = []
+        start = None
+        for y in range(img.height):
+            count = sum(
+                1
+                for x in range(125, 150)
+                if all(abs(img.getpixel((x, y))[i] - accent[i]) <= 12 for i in range(3))
+            )
+            if count >= 10 and start is None:
+                start = y
+            elif count < 10 and start is not None:
+                runs.append((start, y - 1))
+                start = None
+        if start is not None:
+            runs.append((start, img.height - 1))
+        return [r for r in runs if r[0] > y_min]
+
+    std_rows = accent_runs("qblog.webp", 300)
+    assert len(std_rows) == 3
+    assert all(bottom - top >= 80 for top, bottom in std_rows)
+    # Bottom void inside the panel (bottom edge y=960) stays under 15%.
+    assert (960 - std_rows[-1][1]) / 1000 <= 0.15
+
+    hero_rows = accent_runs("qblog-hero.webp", 300)
+    assert len(hero_rows) == 3
+    assert hero_rows[-1][1] <= 646
