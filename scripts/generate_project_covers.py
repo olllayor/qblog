@@ -647,7 +647,9 @@ def cover_xcall(w, h, detail="full"):
             # (head_cy - 0.85r) and running down the sides, drawn on a
             # layer clipped to the hair ellipse mask so the stroke
             # tops follow the dome contour, then composited over the
-            # hair before neck/shirt/face trim the inner ends.
+            # hair before neck/shirt/face trim the inner ends. Each
+            # stroke ends at groove_y1, the hair ellipse boundary at
+            # its x offset, so no stroke stops mid-side.
             # Two-tone dome: a lighter ellipse overlay (alpha) over
             # the upper dome, clipped to the hair ellipse, so the mass
             # is not one flat fill. Drawn before the grooves.
@@ -803,54 +805,32 @@ def cover_xcall(w, h, detail="full"):
                 width=max(4, int(head_r * 0.06)),
             )
             # Round54 V6: no pocket-square diamond on the navy shirt.
-        # Facial features: You gets round dot eyes (rx == ry), Friend
-        # gets narrower oval eyes (rx smaller, ry taller), so the two
-        # figures read as distinct eye shapes even at xs size.
+        # Facial features (round64): both figures share one grammar —
+        # round dot eyes (rx == ry, same size) at the same offsets.
         feature_col = (38, 30, 26)
-        if i == 0:
-            eye_rx, eye_ry = int(head_r * 0.10), int(head_r * 0.10)
-        else:
-            eye_rx, eye_ry = int(head_r * 0.06), int(head_r * 0.15)
+        eye_rx, eye_ry = int(head_r * 0.10), int(head_r * 0.10)
         eye_cy = head_cy - int(head_r * 0.08)
         for eye_cx in (scx - int(head_r * 0.36), scx + int(head_r * 0.36)):
             td.ellipse(
                 [eye_cx - eye_rx, eye_cy - eye_ry, eye_cx + eye_rx, eye_cy + eye_ry],
                 fill=feature_col,
             )
-        if i == 0:
-            # You: slight closed-mouth smile (small, thin arc).
-            smile_r_x, smile_r_y = int(head_r * 0.30), int(head_r * 0.36)
-            smile_cy = head_cy + int(head_r * 0.22)
-            td.arc(
-                [
-                    scx - smile_r_x,
-                    smile_cy - smile_r_y,
-                    scx + smile_r_x,
-                    smile_cy + smile_r_y,
-                ],
-                15,
-                165,
-                fill=feature_col,
-                width=max(3, int(head_r * 0.038)),
-            )
-        else:
-            # Friend: open smile (filled mouth cap plus a thicker arc).
-            smile_r_x, smile_r_y = int(head_r * 0.42), int(head_r * 0.40)
-            smile_cy = head_cy + int(head_r * 0.16)
-            mouth_box = [
+        # Both figures: slight closed-mouth smile (one thin arc,
+        # same radii and width as You's).
+        smile_r_x, smile_r_y = int(head_r * 0.30), int(head_r * 0.36)
+        smile_cy = head_cy + int(head_r * 0.22)
+        td.arc(
+            [
                 scx - smile_r_x,
                 smile_cy - smile_r_y,
                 scx + smile_r_x,
                 smile_cy + smile_r_y,
-            ]
-            td.chord(mouth_box, 15, 165, fill=(74, 42, 36))
-            td.arc(
-                mouth_box,
-                15,
-                165,
-                fill=feature_col,
-                width=max(5, int(head_r * 0.085)),
-            )
+            ],
+            15,
+            165,
+            fill=feature_col,
+            width=max(3, int(head_r * 0.038)),
+        )
         # Bottom-left participant label chip.
         label = labels[i]
         chip_w = int(td.textlength(label, font=chip_font) + (56 if xs else 36))
