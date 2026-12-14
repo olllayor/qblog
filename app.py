@@ -250,13 +250,13 @@ PROJECT_DETAILS = {
         "stats": [
             {"value": "2,300+", "label": "downloads on npm"},
         ],
-        "diff_lines": [
-            "- wip: stuff",
-            "+ chore(deps): bump pytest to 8.4",
-            "+ 1 file changed, 2 insertions(+)",
+        "highlights": [
+            "Conventional format, every time",
+            "Staged scope only — nothing unstaged is sent",
+            "Free model via OpenRouter, zero config beyond the key",
         ],
         "real_width": COVER_DISPLAY_PX,
-        "highlights_style": "diff",
+        "highlights_style": "rows",
         "outcome_style": "band",
         "accent": "#34d399",
         "figure_variant": "standard",
@@ -309,7 +309,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "Essays open quietly, one column, nothing competing for attention.",
+        "outcome": "From draft to published in one push, with nothing else to tend.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -321,7 +321,7 @@ PROJECT_DETAILS = {
         "closing": "New essays land here first.",
         "cta": "Essays first, platform second.",
         "cta_style": "quote",
-        "cta_body": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
+        "cta_body": "I build publishing sites that put the essay first and the machinery last.",
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
@@ -514,7 +514,7 @@ PROJECT_DETAILS = {
         "cta": "Let the tool propose, you dispose.",
         "cta_style": "plain",
         "cta_prompt": "$ ship branches without fighting markers",
-        "cta_body": "Ship branches without stopping to fight markers.",
+        "cta_body": "Open-source terminal tooling, built and maintained in public.",
         "cta_button": {
             "label": "Star on GitHub",
             "href": "https://github.com/olllayor/aimerge",
@@ -807,6 +807,9 @@ def real_image(slug):
         by_width[dims[0]] = f"{static_versioned(f'projects/{url_name}')} {dims[0]}w"
     candidates = [by_width[w] for w in sorted(by_width)]
     detail = PROJECT_DETAILS.get(slug) or {}
+    figure_variant = detail.get("figure_variant", "standard")
+    if figure_variant not in {"breakout", "framed", "standard"}:
+        figure_variant = "standard"
     real_width = detail.get("real_width", COVER_DISPLAY_PX)
     sizes = f"(max-width: 767px) 100vw, {real_width}px"
     return {
@@ -818,7 +821,7 @@ def real_image(slug):
         # Single display-width source for figure style + sizes above;
         # "width" stays the native pixel width for the img attributes.
         "display_width": real_width,
-        "figure_variant": detail.get("figure_variant", "standard"),
+        "figure_variant": figure_variant,
     }
 
 
