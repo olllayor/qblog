@@ -568,6 +568,23 @@ def cover_xcall(w, h, detail="full"):
             ],
             fill=shirts[i],
         )
+        # Neck: narrow skin trapezoid under the chin, drawn UNDER the
+        # hair panels so the junction reads hair-over-shoulders (Friend)
+        # or a slim neck into the collar (You), with no detached blob.
+        neck_fill = tuple(int(c * 0.9) for c in skins[i])
+        neck_top_w = int(head_r * 0.22)
+        neck_bot_w = int(head_r * 0.52)
+        neck_y0 = head_cy + int(head_r * 0.72)
+        neck_y1 = head_cy + int(head_r * 1.35)
+        td.polygon(
+            [
+                (scx - neck_top_w, neck_y0),
+                (scx + neck_top_w, neck_y0),
+                (scx + neck_bot_w, neck_y1),
+                (scx - neck_bot_w, neck_y1),
+            ],
+            fill=neck_fill,
+        )
         if i == 0:
             # Short hair: cap ellipse shifted up, face drawn over it
             # leaves a brown crescent at the crown.
@@ -610,23 +627,6 @@ def cover_xcall(w, h, detail="full"):
                     ],
                     fill=ear_fill,
                 )
-        # Neck: skin-tone trapezoid tucked under the chin, widening
-        # into the shoulders so head and shirt connect (no detached blob).
-        # Drawn before the face so the chin overlaps its top edge.
-        neck_fill = tuple(int(c * 0.9) for c in skins[i])
-        neck_top_w = int(head_r * 0.30)
-        neck_bot_w = int(head_r * 0.52)
-        neck_y0 = head_cy + int(head_r * 0.72)
-        neck_y1 = head_cy + int(head_r * 1.35)
-        td.polygon(
-            [
-                (scx - neck_top_w, neck_y0),
-                (scx + neck_top_w, neck_y0),
-                (scx + neck_bot_w, neck_y1),
-                (scx - neck_bot_w, neck_y1),
-            ],
-            fill=neck_fill,
-        )
         td.ellipse(
             [scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r],
             fill=skins[i],
@@ -638,8 +638,8 @@ def cover_xcall(w, h, detail="full"):
             strand_top = head_cy - int(head_r * 0.55)
             strand_bot = int(th * 0.78)
             for strand_cx in (
-                scx - int(head_r * 1.02),
-                scx + int(head_r * 1.02),
+                scx - int(head_r * 1.20),
+                scx + int(head_r * 1.20),
             ):
                 td.rounded_rectangle(
                     [

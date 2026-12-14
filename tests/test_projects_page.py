@@ -1060,9 +1060,7 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "This website — blog, projects, and notes in one place." in html
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
-    outcome_sentence = (
-        "Essays open quietly, one column, nothing competing for attention."
-    )
+    outcome_sentence = "From draft to published in one push, with nothing else to tend."
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
 
@@ -1597,9 +1595,7 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     section = _focus_section(focus_html)
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
-    assert (
-        "Essays open quietly, one column, nothing competing for attention." in section
-    )
+    assert "From draft to published in one push, with nothing else to tend." in section
     assert "13 essays published so far" not in section
 
 
@@ -2180,7 +2176,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "+ chore(deps): bump pytest to 8.4",
+            "Conventional format, every time",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
@@ -2392,7 +2388,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "Essays open quietly, one column, nothing competing for attention.",
+            "From draft to published in one push, with nothing else to tend.",
         ),
         (
             "xCall",
@@ -2569,7 +2565,7 @@ def test_focus_problem_process_run_outcome_sections(app):
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
     assert (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
         in fallback_section
     )
 
@@ -3066,8 +3062,9 @@ def test_project_details_stats_and_constraints_shape():
     assert details["porla"]["outcome"] == (
         "Teachers see results the moment a quiz ends — nothing to export or forward."
     )
-    # aicom diff style uses diff_lines only; no highlights field.
-    assert "highlights" not in details["aicom"]
+    # Round51: aicom uses rows highlights; no diff_lines field.
+    assert "diff_lines" not in details["aicom"]
+    assert details["aicom"]["highlights_style"] == "rows"
     assert details["aimerge"]["outcome"] == (
         "Review cycles shrink from marker-editing sessions to a single approval prompt."
     )
@@ -3356,9 +3353,9 @@ def test_outcome_tiles_not_duplicated_in_highlights():
         return item["text"] if isinstance(item, dict) else item
 
     for slug, detail in app_module.PROJECT_DETAILS.items():
-        # aicom has no highlights field (diff_lines only).
+        # Round51: aicom uses rows highlights; no diff_lines field.
         if slug == "aicom":
-            assert "highlights" not in detail
+            assert "diff_lines" not in detail
         highlights = [norm(hl_text(h)) for h in detail.get("highlights", [])]
         process = norm(detail["process"])
         chips = {norm(c) for c in TECH_CHIPS_BY_SLUG[slug]}
@@ -3922,8 +3919,7 @@ def test_focus_section_heading_order_per_slug(app):
             expected_scale = scale_by_heading[heading.strip()]
             if heading.strip() == "Highlights" and slug == "porla":
                 expected_scale = "text-3xl"
-            elif heading.strip() == "Highlights" and slug == "aicom":
-                expected_scale = "text-2xl"
+            # Round51: aicom rows highlights keep the default text-xl.
             other_scale = "text-xl" if expected_scale == "text-2xl" else "text-2xl"
             assert expected_scale in tag, (slug, heading, tag)
             assert other_scale not in tag, (slug, heading, tag)
@@ -4122,7 +4118,7 @@ def test_structural_variants_bubbles_steps_quote(app):
     import app as app_module
 
     assert app_module.PROJECT_DETAILS["porla"]["highlights_style"] == "bubbles"
-    assert app_module.PROJECT_DETAILS["aicom"]["highlights_style"] == "diff"
+    assert app_module.PROJECT_DETAILS["aicom"]["highlights_style"] == "rows"  # Round51
     assert app_module.PROJECT_DETAILS["aimerge"]["highlights_style"] == "hunks"
     assert app_module.PROJECT_DETAILS["xcall"]["process_steps"] == [
         "Open xcall.ollayor.uz in your browser",
@@ -4182,18 +4178,15 @@ def test_structural_variants_bubbles_steps_quote(app):
     assert "before:content-" in qblog
     assert "before:text-5xl" in qblog
 
-    # aicom: diff-style highlights (dark terminal, emerald + markers).
+    # Round51: aicom rows highlights (numbered), no diff block.
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert "aicom reads the staged diff, sends it to a model" in unescape(aicom)
     assert "list-disc" not in aicom
-    assert (
-        "bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 "
-        "space-y-2 font-mono text-sm" in aicom
-    )
-    for line in app_module.PROJECT_DETAILS["aicom"]["diff_lines"]:
+    for line in app_module.PROJECT_DETAILS["aicom"]["highlights"]:
         assert line in aicom, line
-    assert aicom.count("text-emerald-400") >= 2
-    assert "text-rose-400" in aicom
+    assert "diff-line" not in aicom
+    assert "- wip: stuff" not in aicom
+    assert ">01</span>" in aicom and ">02</span>" in aicom and ">03</span>" in aicom
     assert 'class="border-l-2 border-gray-300 dark:border-white/20 pl-4"' in aicom
     assert "before:content-" not in aicom
 
@@ -4242,26 +4235,19 @@ def test_structural_variants_bubbles_steps_quote(app):
 
 
 def test_highlight_variants_per_slug_markers(app):
-    # aicom diff: dark terminal container, emerald + per row.
+    # Round51: aicom rows: numbered list, no diff markers/container.
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    diff_at = aicom.index(
-        "bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 "
-        "space-y-2 font-mono text-sm"
-    )
     highlights_at = aicom.index(">Highlights</h2>")
-    assert highlights_at < diff_at
-    rows = aicom[diff_at:].split("Outcome</h2>", 1)[0]
-    assert (
-        "<ul" in aicom[diff_at - 200 : diff_at]
-        or "list-none" in aicom[diff_at - 300 : diff_at]
-    )
+    rows = aicom[highlights_at:].split("Outcome</h2>", 1)[0]
     assert len(re.findall(r"<li[\s>]", rows)) == 3
-    assert rows.count("text-emerald-400") == 2
-    assert rows.count("text-rose-400") == 1
+    for number in (">01</span>", ">02</span>", ">03</span>"):
+        assert number in rows, number
+    assert "diff-line" not in rows
+    assert "text-rose-400" not in rows
     for line in (
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ):
         assert line in rows, line
 
@@ -4437,14 +4423,14 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
     import app as app_module
 
     detail = app_module.PROJECT_DETAILS["aicom"]
-    assert detail["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert detail["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
     assert "run" not in detail["order"]
     _, section = _slug_focus_html(app, "aicom", "aicom")
-    for line in detail["diff_lines"]:
+    for line in detail["highlights"]:
         assert line in section, line
     assert ">Run it</h2>" not in section
     # Old highlights phrases no longer render in the diff block.
@@ -4481,7 +4467,7 @@ def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["highlights_style"] == "rows"
     assert qblog["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
 
 
@@ -4585,7 +4571,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert "One deploy ships the whole site" not in qblog["outcome"]
     assert "Mentors check scores" not in porla_detail["outcome"]
@@ -4602,11 +4588,11 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
 def test_round24_dead_code_removed_and_real_figure_onerror(app, monkeypatch):
     import app as app_module
 
-    # aicom: diff style uses diff_lines only; no highlights key, no run token.
+    # Round51: aicom uses rows highlights; no diff_lines key, no run token.
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert "highlights" not in aicom
+    assert "diff_lines" not in aicom
     assert "run" not in aicom["order"]
-    assert aicom["diff_lines"]
+    assert aicom["highlights"]
 
     # list-disc fallback branch removed from the template source.
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
@@ -4707,9 +4693,12 @@ def test_round25_copy_echoes_disjoint_from_process_and_why():
     assert norm(qblog["highlights"][0]) not in q_others
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["diff_lines"][2] == "+ 1 file changed, 2 insertions(+)"
+    assert (
+        aicom["highlights"][2]
+        == "Free model via OpenRouter, zero config beyond the key"
+    )
     a_others = norm(" ".join([aicom["why"], aicom["problem"], aicom["process"]]))
-    assert norm(aicom["diff_lines"][2].lstrip("+ ").strip()) not in a_others
+    assert norm(aicom["highlights"][2]) not in a_others
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
     assert xcall["highlights"][0] == "Your preview shows before anyone joins"
@@ -4755,7 +4744,7 @@ def test_round25_motion_cues_css_and_classes(app):
     assert ".step-pulse { animation: pu-pulse 2.2s ease-in-out infinite; }" in html
 
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
-    assert aicom.count("diff-line") == 3
+    assert aicom.count("diff-line") == 0  # Round51: rows, no diff lines
     _, porla = _slug_focus_html(app, "porla", "porla")
     assert porla.count("bubble-in") == 3
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
@@ -4950,7 +4939,7 @@ def test_round26_qblog_outcome_disjoint_and_aimerge_no_stats(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
     outcome = norm(qblog["outcome"])
     assert "fast" not in outcome
@@ -5009,17 +4998,17 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
         )
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
     assert "+ staged scope only: what you added, nothing else" not in aicom_section
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
 
 
@@ -5257,7 +5246,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "stayed maintainable while everything around it changed."
     )
     assert qblog["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
     combined = " ".join(
         [
@@ -5278,10 +5267,10 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     assert xcall["outcome"] == "Two people, one tab each, talking."
 
     # The replaced diff line was index 3 ("+ message format ...").
-    assert details["aicom"]["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert details["aicom"]["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
     assert details["aimerge"]["run"] == [
         "$ git merge feature-branch",
@@ -5444,15 +5433,15 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         "aicom reads the staged diff, sends it to a model, and prints a "
         "conventional message ready to commit on Enter."
     )
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
     a_others = norm(
         " ".join([aicom["why"], aicom["problem"], aicom["process"], aicom["outcome"]])
     )
-    for line in aicom["diff_lines"]:
+    for line in aicom["highlights"]:
         assert norm(line.lstrip("+- ").strip()) not in a_others
 
     aimerge = details["aimerge"]
@@ -5542,10 +5531,10 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
         return " ".join(str(text).lower().strip().split())
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
     combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
     combined_sentences = [
@@ -5556,7 +5545,7 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
         )
         if s.strip()
     ]
-    for line in aicom["diff_lines"]:
+    for line in aicom["highlights"]:
         stripped = norm(line[1:].strip()) if line[:1] in "+-" else norm(line)
         # Line (minus its diff marker) is not part of process+outcome+why...
         assert stripped not in combined, line
@@ -5593,10 +5582,10 @@ def test_round30_cta_body_per_slug_and_index_default(app):
 
     expected_bodies = {
         "aicom": "Commits that explain themselves, without opening an editor.",
-        "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
+        "qblog": "I build publishing sites that put the essay first and the machinery last.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
         "porla": "Send /start — the first lesson lands in the same thread.",
-        "aimerge": "Ship branches without stopping to fight markers.",
+        "aimerge": "Open-source terminal tooling, built and maintained in public.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
     for slug, body in expected_bodies.items():
@@ -5717,34 +5706,38 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
         return " ".join(str(text).lower().strip().split())
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    # Round42: diff_lines[2] is a concrete fix(api)-style artifact line,
-    # appearing exactly once (no duplicate row); staged-scope line gone.
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    # Round51: rows highlights; free-model row appears exactly once;
+    # staged-scope row is present as the second row (was removed in diff).
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
     assert (
-        sum(line == "+ 1 file changed, 2 insertions(+)" for line in aicom["diff_lines"])
+        sum(
+            line == "Free model via OpenRouter, zero config beyond the key"
+            for line in aicom["highlights"]
+        )
         == 1
     )
-    assert all("staged scope" not in line for line in aicom["diff_lines"])
+    assert "diff_lines" not in aicom
     # Disjoint vs process+outcome+why+constraints, both directions.
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
     combined = norm(" ".join(sources))
     sentences = [
         norm(s) for s in re.split(r"(?<=[.!?])\s+", " ".join(sources)) if s.strip()
     ]
-    for line in aicom["diff_lines"]:
+    for line in aicom["highlights"]:
         stripped = norm(line[1:].strip()) if line[:1] in "+-" else norm(line)
         assert stripped not in combined, line
         assert combined not in stripped, line
         for sentence in sentences:
             assert sentence not in stripped, (line, sentence)
     _, section = _slug_focus_html(app, "aicom", "aicom")
-    assert "+ 1 file changed, 2 insertions(+)" in section
-    assert section.count("+ 1 file changed, 2 insertions(+)") == 1
-    assert "staged scope only" not in section
+    assert "Free model via OpenRouter, zero config beyond the key" in section
+    assert section.count("Free model via OpenRouter, zero config beyond the key") == 1
+    assert "Staged scope only — nothing unstaged is sent" in section
+    assert "- wip: stuff" not in section
 
 
 def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
@@ -5754,7 +5747,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
         return " ".join(str(text).lower().strip().split())
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
-    new_outcome = "Essays open quietly, one column, nothing competing for attention."
+    new_outcome = "From draft to published in one push, with nothing else to tend."
     assert qblog["outcome"] == new_outcome
     # Old outcome phrases gone from app.py entirely (no substitution path
     # in the template reintroduces them; tile keeps the {essays} count).
@@ -5884,7 +5877,7 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["cta_body"] == (
-        "Publishing sites where the essay is the whole page — nothing else competes for attention."
+        "I build publishing sites that put the essay first and the machinery last."
     )
     combined = " ".join(
         [
@@ -5907,8 +5900,10 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
     ).lower()
     assert "chore(deps): bump pytest to 8.4" not in others
     serialized = str(aicom).lower()
-    assert serialized.count("+ chore(deps): bump pytest to 8.4") == 1
-    assert sum("chore(deps)" in line.lower() for line in aicom["diff_lines"]) == 1
+    # Round51: free-model row is the sole carrier; no diff_lines field.
+    assert serialized.count("free model via openrouter") == 1
+    assert sum("free model" in line.lower() for line in aicom["highlights"]) == 1
+    assert "diff_lines" not in aicom
 
 
 def test_round32_merged_h3_paragraphs_both_mt3(app):
@@ -6041,8 +6036,8 @@ def test_round33_highlights_heading_text_xl_problem_and_outcome_text_3xl(app):
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        # Round41/43: porla lead (first) text-3xl, aicom diff text-2xl.
-        _hl_cls = {"porla": "text-3xl", "aicom": "text-2xl"}.get(slug, "text-xl")
+        # Round51: porla lead text-3xl; aicom rows text-xl.
+        _hl_cls = {"porla": "text-3xl"}.get(slug, "text-xl")
         _hl_other = "text-xl" if _hl_cls == "text-2xl" else "text-2xl"
         assert _hl_cls in tags["Highlights"], (slug, tags["Highlights"])
         assert _hl_other not in tags["Highlights"], (slug, tags["Highlights"])
@@ -6220,7 +6215,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "qblog": (
             "Essays first, platform second.",
-            "Publishing sites where the essay is the whole page — nothing else competes for attention.",
+            "I build publishing sites that put the essay first and the machinery last.",
             "New essays land here first.",
         ),
         "xcall": (
@@ -6235,7 +6230,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "aimerge": (
             "Let the tool propose, you dispose.",
-            "Ship branches without stopping to fight markers.",
+            "Open-source terminal tooling, built and maintained in public.",
             "Conflicts proposed, not fought.",
         ),
     }
@@ -6341,19 +6336,20 @@ def test_round36_cta_bodies_off_frame(app):
 
     expected = {
         "aicom": "Commits that explain themselves, without opening an editor.",
-        "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
+        "qblog": "I build publishing sites that put the essay first and the machinery last.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
         "porla": "Send /start — the first lesson lands in the same thread.",
-        "aimerge": "Ship branches without stopping to fight markers.",
+        "aimerge": "Open-source terminal tooling, built and maintained in public.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
     for slug, body in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
     prefixes = [" ".join(body.lower().split()[:3]) for body in bodies]
     assert len(set(prefixes)) == len(prefixes) == 5
-    # Round50: porla's body no longer uses the "I build" framing.
-    assert sum(not b.startswith("I build") for b in bodies) == 5
-    assert sum(b.startswith("I build") for b in bodies) == 0
+    # Round51: qblog's body uses the "I build" framing; the other four do not.
+    assert sum(not b.startswith("I build") for b in bodies) == 4
+    assert sum(b.startswith("I build") for b in bodies) == 1
+    assert bodies[1].startswith("I build")
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
         assert expected[slug] in html, slug
@@ -6366,17 +6362,17 @@ def test_round36_aicom_diff_line1_wip_disjoint():
         return " ".join(str(text).lower().strip().split())
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
     combined = norm(" ".join(sources))
     sentences = [
         norm(s) for s in re.split(r"(?<=[.!?])\s+", " ".join(sources)) if s.strip()
     ]
-    for line in aicom["diff_lines"]:
+    for line in aicom["highlights"]:
         stripped = norm(line[1:].strip()) if line[:1] in "+-" else norm(line)
         assert stripped not in combined, line
         assert combined not in stripped, line
@@ -6536,7 +6532,10 @@ def test_round37_cta_body_copy_disjoint():
     assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    assert aimerge["cta_body"] == "Ship branches without stopping to fight markers."
+    assert (
+        aimerge["cta_body"]
+        == "Open-source terminal tooling, built and maintained in public."
+    )
     assert_disjoint(
         aimerge["cta_body"],
         [aimerge["problem"], aimerge["process"], aimerge["outcome"]],
@@ -6628,10 +6627,10 @@ def test_round38_qblog_outcome_and_cta_copy_counts(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert qblog["cta_body"] == (
-        "Publishing sites where the essay is the whole page — nothing else competes for attention."
+        "I build publishing sites that put the essay first and the machinery last."
     )
     combined = " ".join([qblog["outcome"], qblog["constraints"], qblog["cta_body"]])
     assert combined.count("CMS") <= 2
@@ -6669,15 +6668,15 @@ def test_round38_aicom_diff_lines_final_list_and_disjoint():
     import app as app_module
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
-    assert len(set(aicom["diff_lines"])) == 3
-    assert "+ no editor opens mid-flow" not in aicom["diff_lines"]
+    assert len(set(aicom["highlights"])) == 3
+    assert "no editor opens mid-flow" not in " ".join(aicom["highlights"]).lower()
     others = _norm(" ".join([aicom["process"], aicom["outcome"]]))
-    for line in aicom["diff_lines"]:
+    for line in aicom["highlights"]:
         stripped = _norm(line[1:].strip()) if line[:1] in "+-" else _norm(line)
         assert stripped not in others, line
         assert others not in stripped, line
@@ -6810,18 +6809,20 @@ def test_round39_aicom_diff_line2_fix_api_disjoint(app):
     import app as app_module
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    new_line = "+ chore(deps): bump pytest to 8.4"
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        new_line,
-        "+ 1 file changed, 2 insertions(+)",
+    # Round51: second rows highlight replaces the old diff line 2.
+    new_line = "Staged scope only — nothing unstaged is sent"
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
-    assert len(set(aicom["diff_lines"])) == 3
-    assert "+ feat: conventional format, every time" not in aicom["diff_lines"]
+    assert len(set(aicom["highlights"])) == 3
+    assert "feat: conventional format, every time" not in aicom["highlights"]
+    assert "diff_lines" not in aicom
 
     # Disjoint vs process/outcome/why/constraints in both directions.
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
-    stripped = _norm(new_line[1:].strip())
+    stripped = _norm(new_line)
     combined = _norm(" ".join(sources))
     assert stripped not in combined
     assert combined not in stripped
@@ -6835,7 +6836,8 @@ def test_round39_aicom_diff_line2_fix_api_disjoint(app):
 
     _, section = _slug_focus_html(app, "aicom", "aicom")
     assert section.count(new_line) == 1
-    assert "+ feat: conventional format, every time" not in section
+    assert "feat: conventional format, every time" not in section
+    assert "+ chore(deps): bump pytest to 8.4" not in section
 
 
 def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
@@ -6852,7 +6854,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
     # qblog outcome copy (round41 wording).
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -7163,11 +7165,10 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert (
         qblog["outcome"]
-        == "Essays open quietly, one column, nothing competing for attention."
+        == "From draft to published in one push, with nothing else to tend."
     )
     assert qblog["cta_body"] == (
-        "Publishing sites where the essay is the whole page "
-        "— nothing else competes for attention."
+        "I build publishing sites that put the essay first and the machinery last."
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
@@ -7321,9 +7322,8 @@ def test_round41_highlights_promotion_per_slug(app):
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        # Round43 lead: porla (highlights first) text-3xl; aicom diff
-        # text-2xl; xcall/qblog/aimerge keep text-xl.
-        expected = {"porla": "text-3xl", "aicom": "text-2xl"}.get(slug, "text-xl")
+        # Round51: porla lead text-3xl; all others (incl. aicom rows) text-xl.
+        expected = {"porla": "text-3xl"}.get(slug, "text-xl")
         other = "text-xl" if expected == "text-2xl" else "text-2xl"
         assert expected in tags["Highlights"], (slug, tags["Highlights"])
         assert other not in tags["Highlights"], (slug, tags["Highlights"])
@@ -7370,7 +7370,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert qblog["constraints"] == (
         "No comments or accounts by design — the surface stays small."
@@ -7418,12 +7418,12 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
         assert _norm(source) not in hl, source
 
     aicom = details["aicom"]
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
-    stripped = _norm(aicom["diff_lines"][2][1:].strip())
+    stripped = _norm(aicom["highlights"][2])
     for source in (
         aicom["process"],
         aicom["outcome"],
@@ -7447,12 +7447,12 @@ def test_round42_hierarchy_constraints_sublabel_and_cta_terminal_order(app):
             assert sublabel in section, slug
         else:
             assert sublabel not in section, slug
-        # Highlights rule: porla lead text-3xl, aicom primary text-2xl.
+        # Highlights rule (round51): porla lead text-3xl, others text-xl.
         tags = {
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        expected = {"porla": "text-3xl", "aicom": "text-2xl"}.get(slug, "text-xl")
+        expected = {"porla": "text-3xl"}.get(slug, "text-xl")
         assert expected in tags["Highlights"], (slug, tags["Highlights"])
 
     aicom_html, _ = _slug_focus_html(app, "aicom", "aicom")
@@ -7600,7 +7600,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     qblog = details["qblog"]
     assert qblog["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
     # "babysit" survives only in the process field (count == 1 overall).
     assert " ".join(all_strings(qblog)).count("babysit") == 1
@@ -7634,12 +7634,12 @@ def test_round43_copy_exact_and_disjoint(app):
         assert_disjoint(item["text"], [aimerge["process"], aimerge["outcome"]])
 
     aicom = details["aicom"]
-    assert aicom["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
-    for line in aicom["diff_lines"]:
+    for line in aicom["highlights"]:
         stripped = line[1:].strip() if line[:1] in "+-" else line
         assert_disjoint(stripped, [aicom["process"], aicom["outcome"]])
 
@@ -7653,7 +7653,7 @@ def test_round43_copy_exact_and_disjoint(app):
     for highlight in xcall["highlights"]:
         assert highlight in xsection
     _, asection = _slug_focus_html(app, "aicom", "aicom")
-    for line in aicom["diff_lines"]:
+    for line in aicom["highlights"]:
         assert line in asection
 
 
@@ -7677,9 +7677,9 @@ def test_round43_highlights_lead_and_cta_heading_scales(app):
     assert highlights_tag(("xCall", "xcall")) == (
         '<h2 class="font-serif text-xl font-bold mb-3">Highlights</h2>'
     )
-    # Primary (aicom diff) stays beneath the lead rule.
+    # Round51: aicom rows highlights are not primary; default text-xl.
     assert highlights_tag(("aicom", "aicom")) == (
-        '<h2 class="font-serif text-2xl font-bold mb-3">Highlights</h2>'
+        '<h2 class="font-serif text-xl font-bold mb-3">Highlights</h2>'
     )
 
     expected_cta_classes = {
@@ -8862,7 +8862,7 @@ def test_round49_copy_exact():
     details = app_module.PROJECT_DETAILS
     assert (
         details["qblog"]["outcome"]
-        == "Essays open quietly, one column, nothing competing for attention."
+        == "From draft to published in one push, with nothing else to tend."
     )
     assert (
         details["porla"]["cta_body"]
@@ -8873,10 +8873,10 @@ def test_round49_copy_exact():
         "Every conflict gets its own decision, none waved through",
         "Key lives in GEMINI_API_KEY, not in your repo",
     ]
-    assert details["aicom"]["diff_lines"] == [
-        "- wip: stuff",
-        "+ chore(deps): bump pytest to 8.4",
-        "+ 1 file changed, 2 insertions(+)",
+    assert details["aicom"]["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
     ]
     assert details["xcall"]["cover_alt"] == (
         "Illustration of an xCall call screen with two participant tiles "
@@ -9007,9 +9007,13 @@ def test_round50_xcall_cover_v3_faces_distinct(app):
     # Window-rect panels read behind both heads.
     assert near(img.getpixel((120, 240)), (32, 88, 82), tol=16)
     assert near(img.getpixel((900, 250)), (32, 88, 82), tol=16)
-    # Neck trapezoids in skin tones below both chins.
+    # Round51: You neck stays skin-toned (narrower); Friend neck sits
+    # UNDER the hair panels, so the centre below the chin is hair, not skin.
     assert near(img.getpixel((421, 607)), (217, 180, 144), tol=20)
-    assert near(img.getpixel((1179, 620)), (165, 111, 75), tol=20)
+    assert near(img.getpixel((1179, 620)), (18, 16, 20), tol=20)
+    assert "int(head_r * 0.22)" in region
+    assert region.index("neck_top_w =") < region.index("# Short hair")
+    assert "int(head_r * 1.20)" in region
     # Crew collar line (You) and pocket-square dot (Friend).
     assert near(img.getpixel((421, 657)), (10, 105, 98), tol=24)
     assert near(img.getpixel((1420, 691)), (220, 250, 244), tol=16)
@@ -9037,7 +9041,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
-        "Essays open quietly, one column, nothing competing for attention."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert "fast" not in _norm(qblog["outcome"])
     assert "light" not in _norm(qblog["outcome"])
@@ -9275,3 +9279,183 @@ def test_round50_transcripts_per_slug(app):
     _, xsection = _slug_focus_html(app, "xCall", "xcall")
     assert "Read transcript" not in xsection
     assert "English translation" not in xsection
+
+
+def test_round51_qblog_outcome_rendered_at_source(app):
+    import app as app_module
+
+    new_outcome = "From draft to published in one push, with nothing else to tend."
+    old_outcome = "Essays open quietly, one column, nothing competing for attention."
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    assert qblog["outcome"] == new_outcome
+    assert qblog["cta_body"] == (
+        "I build publishing sites that put the essay first and the machinery last."
+    )
+    combined = " ".join(
+        [
+            qblog["outcome"],
+            qblog["constraints"],
+            qblog["next"],
+            qblog["learnings"],
+            qblog["cta"],
+            qblog["cta_body"],
+        ]
+    )
+    assert combined.lower().count("fast") == 0
+    # Render source is the dict outcome via _focus_outcome_text (no template
+    # override): the rendered slug carries the new string, not the old one.
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert (
+        "{% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}"
+        in source
+    )
+    assert old_outcome not in (Path(app.root_path) / "app.py").read_text()
+    html, section = _slug_focus_html(app, "qblog", "qblog")
+    assert new_outcome in html
+    assert new_outcome in section
+    assert old_outcome not in html
+    assert qblog["cta_body"] in _cta_segment(html)
+
+
+def test_round51_aimerge_cta_body_disjoint(app):
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["cta_body"] == (
+        "Open-source terminal tooling, built and maintained in public."
+    )
+    assert aimerge["cta_prompt"] == "$ ship branches without fighting markers"
+    body = norm(aimerge["cta_body"])
+    for source in (aimerge["cta_prompt"], aimerge["outcome"], aimerge["process"]):
+        assert body not in norm(source), source
+        assert norm(source) not in body, source
+    html, _ = _slug_focus_html(app, "aimerge", "aimerge")
+    assert aimerge["cta_body"] in _cta_segment(html)
+    assert aimerge["cta_prompt"] in html
+    assert "Ship branches without stopping to fight markers." not in html
+
+
+def test_round51_aicom_rows_highlights_no_diff(app):
+    import app as app_module
+
+    def norm(text):
+        return " ".join(str(text).lower().strip().split())
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    assert "diff_lines" not in aicom
+    assert aicom["highlights_style"] == "rows"
+    assert aicom["highlights"] == [
+        "Conventional format, every time",
+        "Staged scope only — nothing unstaged is sent",
+        "Free model via OpenRouter, zero config beyond the key",
+    ]
+    sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
+    for row in aicom["highlights"]:
+        for source in sources:
+            assert norm(row) not in norm(source), (row, source)
+            assert norm(source) not in norm(row), (row, source)
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    for row in aicom["highlights"]:
+        assert row in section, row
+    for number in (">01</span>", ">02</span>", ">03</span>"):
+        assert number in section, number
+    assert "- wip: stuff" not in section
+    assert "wip" not in section
+    assert "+ chore(deps): bump pytest to 8.4" not in section
+    assert "diff-line" not in section
+
+
+def test_round51_real_image_figure_variant_validation(app, monkeypatch):
+    import app as app_module
+
+    with app.test_request_context("/projects"):
+        real_image = app.jinja_env.filters["real_image"]
+        base = dict(app_module.PROJECT_DETAILS["aicom"])
+        for variant, expected in (
+            ("breakout", "breakout"),
+            ("framed", "framed"),
+            ("standard", "standard"),
+            ("weird", "standard"),
+            (None, "standard"),
+            ("", "standard"),
+        ):
+            detail = dict(base)
+            detail["figure_variant"] = variant
+            monkeypatch.setitem(app_module.PROJECT_DETAILS, "aicom", detail)
+            assert real_image("aicom")["figure_variant"] == expected, variant
+        detail = dict(base)
+        del detail["figure_variant"]
+        monkeypatch.setitem(app_module.PROJECT_DETAILS, "aicom", detail)
+        assert real_image("aicom")["figure_variant"] == "standard"
+
+
+def test_round51_sec_cta_single_wrapper_no_slug_literals(app):
+    import app as app_module
+
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    cta_region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
+    outcome_region = source.split("{% macro sec_outcome", 1)[1].split(
+        "{% endmacro %}", 1
+    )[0]
+    for slug in ("aicom", "qblog", "xcall", "porla", "aimerge"):
+        assert slug not in cta_region, slug
+        assert slug not in outcome_region, slug
+    # ONE unconditional wrapper div: class/style built conditionally, but
+    # no wrapper open/close split across style branches.
+    assert cta_region.count('<div class="{{ _cta_classes.wrap }}"') == 1
+    assert "if _cta_classes.wrap" not in cta_region
+    assert "['terminal', 'quote', 'band']" not in cta_region
+    wrapper_line = next(
+        line for line in cta_region.splitlines() if "_cta_classes.wrap" in line
+    )
+    assert wrapper_line.strip().startswith("<div class=")
+    assert "\t\t\t\t</div>" in cta_region
+    # Every slug keeps its style's wrap class, heading/body/button order,
+    # and balanced divs in the rendered CTA segment.
+    for title, slug in KNOWN_SLUGS:
+        detail = app_module.PROJECT_DETAILS[slug]
+        html, _ = _slug_focus_html(app, title, slug)
+        cta = _cta_segment(html)
+        wrap = app_module.CTA_STYLE_CLASSES[detail["cta_style"]]["wrap"]
+        if wrap:
+            assert f'class="{wrap}"' in cta, slug
+        assert (
+            cta.index(detail["cta"])
+            < cta.index(detail["cta_body"])
+            < cta.index(detail["cta_button"]["label"])
+        ), slug
+        assert cta.count("<div") == cta.count("</div>"), slug
+    # Band keeps its accent inline style on the single wrapper.
+    xhtml, _ = _slug_focus_html(app, "xCall", "xcall")
+    assert "border-top: 3px solid #2dd4bf" in _cta_segment(xhtml)
+
+
+def test_round51_xcall_neck_junction_pixels(app):
+    from PIL import Image
+
+    source = (
+        Path(app.root_path) / "scripts" / "generate_project_covers.py"
+    ).read_text()
+    region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    assert "neck_top_w = int(head_r * 0.22)" in region
+    assert region.index("neck_top_w =") < region.index("# Short hair")
+    assert region.index("neck_top_w =") < region.index("strand_cx")
+    assert "scx - int(head_r * 1.20)" in region
+    assert "scx + int(head_r * 1.20)" in region
+    assert region.count("td.ellipse(") == 6
+
+    def near(pixel, expected, tol=24):
+        return all(abs(g - e) <= tol for g, e in zip(pixel, expected, strict=True))
+
+    root = Path(app.root_path) / "static" / "projects"
+    img = Image.open(root / "xcall.webp").convert("RGB")
+    xs_img = Image.open(root / "xcall-xs.webp").convert("RGB")
+    # You: slim skin neck below the chin. Friend: hair panels cover the
+    # neck, so the centre below the chin is hair over the shirt.
+    assert near(img.getpixel((421, 607)), (217, 180, 144), tol=20)
+    assert near(img.getpixel((1179, 620)), (18, 16, 20), tol=20)
+    assert near(xs_img.getpixel((118, 170)), (217, 180, 144), tol=28)
+    assert near(xs_img.getpixel((330, 174)), (18, 16, 20), tol=28)
