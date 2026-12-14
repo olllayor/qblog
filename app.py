@@ -162,7 +162,7 @@ _BUTTON_DARK = f"hover:opacity-90 active:scale-95 {_BUTTON_FOCUS}"
 CTA_STYLE_CLASSES = {
     "plain": {
         "wrap": "",
-        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "heading": "font-serif text-2xl font-bold tracking-tight",
         "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
         "button": (
             f"{BUTTON_BASE} mt-6 rounded-full "
@@ -199,7 +199,7 @@ CTA_STYLE_CLASSES = {
     },
     "quote": {
         "wrap": "text-center",
-        "heading": "font-serif italic text-3xl font-bold tracking-tight",
+        "heading": "font-serif italic text-2xl font-bold tracking-tight",
         "body": (
             "text-gray-600 dark:text-gray-400 mt-3 "
             "max-w-md mx-auto leading-relaxed"
@@ -222,7 +222,7 @@ CTA_STYLE_CLASSES = {
             "p-6 rounded-2xl flex flex-col sm:flex-row "
             "items-start sm:items-center gap-6"
         ),
-        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "heading": "font-serif text-2xl font-bold tracking-tight",
         "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
         "button": (
             f"{BUTTON_BASE} rounded-full bg-gray-900 text-white "
@@ -242,7 +242,7 @@ CTA_STYLE_CLASSES = {
     },
     "bubble": {
         "wrap": "",
-        "heading": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
+        "heading": "font-serif text-2xl font-bold tracking-tight",
         "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
         "button": (
             f"{BUTTON_BASE} mt-6 rounded-full bg-gray-900 "
@@ -294,6 +294,7 @@ PROJECT_DETAILS = {
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "terminal",
         "outcome_style": "band",
+        "outcome_scale": "text-2xl",
         "accent": "#34d399",
         "figure_variant": "standard",
         "cta": "Ship your next commit without the stall.",
@@ -355,6 +356,7 @@ PROJECT_DETAILS = {
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "rows",
         "outcome_style": "band",
+        "outcome_scale": "text-3xl",
         "accent": "#f59e0b",
         "figure_variant": "standard",
         "closing": "New essays land here first.",
@@ -413,6 +415,7 @@ PROJECT_DETAILS = {
         ],
         "accent": "#2dd4bf",
         "outcome_style": "quote",
+        "outcome_scale": "text-3xl",
         "closing": "Your next stranger is one click away.",
         "cta": "Bring strangers face to face in your product.",
         "cta_style": "band",
@@ -477,6 +480,7 @@ PROJECT_DETAILS = {
         ),
         "highlights_style": "bubbles",
         "outcome_style": "bubble",
+        "outcome_scale": "text-3xl",
         "accent": "#38bdf8",
         "figure_variant": "framed",
         "closing": "Homework happens in the thread now.",
@@ -555,6 +559,7 @@ PROJECT_DETAILS = {
         "real_width": 640,
         "highlights_style": "hunks",
         "outcome_style": "terminal",
+        "outcome_scale": "text-3xl",
         "accent": "#a78bfa",
         "figure_variant": "breakout",
         "cta": "Let the tool propose, you dispose.",

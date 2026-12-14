@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% set _qblog_evidence = (essay_count | string ~ ' essay' ~ ('s' if essay_count != 1 else '') ~ ' published so far') if essay_count is defined and essay_count else '' %}
+{% set _qblog_evidence = (
+	(essay_count | string ~ ' essay' ~ ('s' if essay_count != 1 else '') ~ ' published so far')
+	if essay_count is defined and essay_count else ''
+) %}
 
 {% set _focus_slug = (focus_project.title | slugify) if focus_project else '' %}
 {% set _focus_detail = project_details.get(_focus_slug) if _focus_slug else none %}
@@ -9,15 +12,36 @@
 	{% set page_title = _focus_detail.tagline ~ ' · Ollayor' %}
 	{% set page_description = (_focus_detail.claim ~ ' ' ~ _focus_detail.why) | sentence_truncate(160) %}
 {% elif focus_project %}
-	{% set _fallback_claim = ((focus_project.description or '').split('.')[0].split('—')[0] | trim | truncate(38, true, '')) %}
-	{% set page_title = focus_project.title ~ ' — ' ~ (_fallback_claim if _fallback_claim else 'Projects') ~ ' · Ollayor' %}
+	{% set _fallback_claim = (
+		((focus_project.description or '').split('.')[0].split('—')[0]
+		| trim | truncate(38, true, ''))
+	) %}
+	{% set page_title = (
+		focus_project.title ~ ' — '
+		~ (_fallback_claim if _fallback_claim else 'Projects') ~ ' · Ollayor'
+	) %}
 	{% if page_title | length > 55 %}{% set page_title = page_title[:55] %}{% endif %}
-	{% set page_description = focus_project.description or ("Projects by Ollayor Maxammadnabiyev: " ~ ((projects or []) | map(attribute='title') | join(', ')) ~ " — shipped products and experiments.") %}
+	{% set page_description = focus_project.description or (
+		"Projects by Ollayor Maxammadnabiyev: "
+		~ ((projects or []) | map(attribute='title') | join(', '))
+		~ " — shipped products and experiments."
+	) %}
 {% else %}
 	{% set page_title = "Projects - Ollayor Maxammadnabiyev" %}
-	{% set page_description = ("Projects by Ollayor Maxammadnabiyev: " ~ ((projects or []) | map(attribute='title') | join(', ')) ~ " — shipped products and experiments.") if projects else "Projects by Ollayor Maxammadnabiyev: shipped products and experiments built with modern technologies." %}
+	{% set page_description = (
+		("Projects by Ollayor Maxammadnabiyev: "
+		~ ((projects or []) | map(attribute='title') | join(', '))
+		~ " — shipped products and experiments.")
+		if projects else (
+			"Projects by Ollayor Maxammadnabiyev: "
+			~ "shipped products and experiments built with modern technologies."
+		)
+	) %}
 {% endif %}
-{% set _focus_claim_text = _focus_detail.claim if _focus_detail else ((focus_project.description or '') if focus_project else '') %}
+{% set _focus_claim_text = (
+	_focus_detail.claim if _focus_detail
+	else ((focus_project.description or '') if focus_project else '')
+) %}
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
 {% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}
 {% if not focus_project %}
@@ -30,19 +54,35 @@
 {% set page_image_ns = namespace(url='', alt='') %}
 {% set _og_candidates = [focus_project] if focus_project else (projects or []) %}
 {% for _p in _og_candidates %}
-	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/projects/') %}{% set page_image_ns.url = site_url + (_p.image_url | cover_url) %}{% set _og_detail = project_details.get(_p.title | slugify) %}{% set page_image_ns.alt = _og_detail.cover_alt if _og_detail and _og_detail.cover_alt else (_p.title ~ ' project cover') %}{% endif %}
+	{% if not page_image_ns.url and _p.image_url and _p.image_url.startswith('/static/projects/') %}
+		{% set page_image_ns.url = site_url + (_p.image_url | cover_url) %}
+		{% set _og_detail = project_details.get(_p.title | slugify) %}
+		{% set page_image_ns.alt = (
+			_og_detail.cover_alt if _og_detail and _og_detail.cover_alt
+			else (_p.title ~ ' project cover')
+		) %}
+	{% endif %}
 {% endfor %}
 {% set page_image = page_image_ns.url %}
 {% if page_image_ns.alt %}{% set page_image_alt = page_image_ns.alt %}{% endif %}
-{% set _og_dims = page_image | image_dims %}{% if _og_dims[0] %}{% set page_image_width = _og_dims[0] %}{% set page_image_height = _og_dims[1] %}{% endif %}
+{% set _og_dims = page_image | image_dims %}
+{% if _og_dims[0] %}
+{% set page_image_width = _og_dims[0] %}{% set page_image_height = _og_dims[1] %}
+{% endif %}
 
 {% macro tech_chips(techs, mode) %}
 	{% if techs %}
-	<div class="flex flex-wrap gap-2 {% if mode == 'card' %}mt-3 relative z-10 pointer-events-none{% else %}mt-5{% endif %}">
+	<div class="flex flex-wrap gap-2 {{
+		'mt-3 relative z-10 pointer-events-none' if mode == 'card' else 'mt-5'
+	}}">
 		{% if mode == 'card' %}
 		{% for tech in techs[:3] %}
 		<span
-			class="inline-flex items-center text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10"
+			class="{{
+				'inline-flex items-center text-xs font-medium px-2 py-1 rounded-md '
+				~ 'bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 '
+				~ 'border border-gray-300/60 dark:border-white/10'
+			}}"
 		>
 			{{ tech }}
 		</span>
@@ -50,7 +90,11 @@
 		{% if techs | length > 3 %}
 		{% for tech in techs[3:] %}
 		<span
-			class="tech-extra inline-flex items-center text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10"
+			class="tech-extra {{
+				'inline-flex items-center text-xs font-medium px-2 py-1 rounded-md '
+				~ 'bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 '
+				~ 'border border-gray-300/60 dark:border-white/10'
+			}}"
 			hidden
 		>
 			{{ tech }}
@@ -58,7 +102,14 @@
 		{% endfor %}
 		<button
 			type="button"
-			class="tech-more-btn pointer-events-auto text-xs font-medium px-2 py-1 min-h-11 -my-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
+			class="{{
+				'tech-more-btn pointer-events-auto text-xs font-medium px-2 py-1 min-h-11 -my-2 '
+				~ 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white '
+				~ 'transition-colors focus-visible:outline-none focus-visible:ring-2 '
+				~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+				~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+				~ 'dark:focus-visible:ring-offset-black rounded-sm'
+			}}"
 			aria-expanded="false"
 			data-more-count="{{ techs | length - 3 }}"
 		>
@@ -67,7 +118,11 @@
 		{% endif %}
 		{% else %}
 		{% for tech in techs %}
-		<span class="inline-flex items-center text-xs font-medium px-2 py-1 rounded-md bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 border border-gray-300/60 dark:border-white/10">{{ tech }}</span>
+		<span class="{{
+			'inline-flex items-center text-xs font-medium px-2 py-1 rounded-md '
+			~ 'bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200 '
+			~ 'border border-gray-300/60 dark:border-white/10'
+		}}">{{ tech }}</span>
 		{% endfor %}
 		{% endif %}
 	</div>
@@ -91,7 +146,14 @@
 	<ol class="max-w-2xl space-y-3 mt-4 list-none">
 	{% for _step in detail.process_steps %}
 	<li class="flex gap-3 items-center">
-	<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-white/10 text-sm font-bold text-gray-700 dark:text-gray-200 step-pulse" aria-hidden="true">{{ loop.index }}</span>
+	<span
+		class="{{
+			'flex h-8 w-8 shrink-0 items-center justify-center rounded-full '
+			~ 'bg-gray-100 dark:bg-white/10 text-sm font-bold text-gray-700 '
+			~ 'dark:text-gray-200 step-pulse'
+		}}"
+		aria-hidden="true"
+	>{{ loop.index }}</span>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ _step }}</p>
 	</li>
 	{% endfor %}
@@ -103,16 +165,23 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro sec_highlights(detail, lead=false) %}
+{% macro sec_highlights(detail) %}
 	{% if detail and detail.highlights %}
 	<div class="mt-8">
-	<h2 class="font-serif {% if lead %}text-3xl{% else %}text-2xl{% endif %} font-bold mb-3">Highlights</h2>
+	<h2 class="font-serif text-2xl font-bold mb-3">Highlights</h2>
 	{% if detail.highlights_style == 'hunks' %}
 	<ul class="space-y-3 max-w-2xl mt-4 list-none">
 	{% for _highlight in detail.highlights %}
-	{% set _hl_label = (_highlight.get('label') if _highlight is mapping else '@@ proposal ' ~ loop.index ~ ' @@') or ('@@ proposal ' ~ loop.index ~ ' @@') %}
+	{% set _hl_label = (
+		(_highlight.get('label') if _highlight is mapping else '@@ proposal ' ~ loop.index ~ ' @@')
+		or ('@@ proposal ' ~ loop.index ~ ' @@')
+	) %}
 	{% set _hl_text = _highlight.get('text') if _highlight is mapping else _highlight %}
-	<li class="border border-rose-300/60 dark:border-rose-400/30 border-l-4 rounded-r-lg px-4 py-3 font-mono text-base bg-rose-50/60 dark:bg-rose-400/5 text-gray-700 dark:text-gray-300">
+	<li class="{{
+		'border border-rose-300/60 dark:border-rose-400/30 border-l-4 '
+		~ 'rounded-r-lg px-4 py-3 font-mono text-base bg-rose-50/60 '
+		~ 'dark:bg-rose-400/5 text-gray-700 dark:text-gray-300'
+	}}">
 	<p class="text-xs text-rose-700 dark:text-rose-300 mb-1">{{ _hl_label }}</p>
 	<p class="leading-relaxed">{{ _hl_text }}</p>
 	</li>
@@ -123,25 +192,40 @@
 	{% for _highlight in detail.highlights %}
 	{% set _hl_text = _highlight.text if _highlight is mapping else _highlight %}
 	{% set _hl_side = (_highlight.get('side') if _highlight is mapping else none) or 'incoming' %}
-	<li class="max-w-[85%] w-fit block rounded-2xl {% if _hl_side == 'outgoing' %}ml-auto bg-sky-100 dark:bg-sky-900/40{% else %}mr-auto bg-gray-100 dark:bg-white/5{% endif %} px-4 py-3 text-gray-700 dark:text-gray-300 leading-relaxed bubble-in">{% if _hl_side == 'outgoing' %}<span class="sr-only">You:</span>{% else %}<span class="sr-only">Bot:</span>{% endif %}{{ _hl_text }}</li>
+	{% set _hl_bubble_class = (
+		'max-w-[85%] w-fit block rounded-2xl '
+		~ ('ml-auto bg-sky-100 dark:bg-sky-900/40' if _hl_side == 'outgoing' else 'mr-auto bg-gray-100 dark:bg-white/5')
+		~ ' px-4 py-3 text-gray-700 dark:text-gray-300 leading-relaxed bubble-in'
+	) %}
+	<li
+		class="{{ _hl_bubble_class }}"
+	><span class="sr-only">{{ 'You:' if _hl_side == 'outgoing' else 'Bot:' }}</span>{{ _hl_text }}</li>
 	{% endfor %}
 	</ul>
 	{% elif detail.highlights_style == 'checks' %}
 	<ul class="space-y-2 max-w-2xl list-none">
 	{% for _highlight in detail.highlights %}
-	<li class="flex gap-2 items-start text-gray-600 dark:text-gray-400 leading-relaxed"><span class="text-emerald-400" aria-hidden="true">✓</span><span>{{ _highlight }}</span></li>
+	<li
+		class="flex gap-2 items-start text-gray-600 dark:text-gray-400 leading-relaxed"
+	><span class="text-emerald-400" aria-hidden="true">✓</span><span>{{ _highlight }}</span></li>
 	{% endfor %}
 	</ul>
 	{% elif detail.highlights_style == 'terminal' %}
 	<ul class="bg-neutral-900 rounded-xl p-4 font-mono text-sm space-y-2 max-w-2xl list-none">
 	{% for _highlight in detail.highlights %}
-	<li class="text-neutral-100"><span aria-hidden="true" class="text-emerald-400">▸</span> {{ _highlight if _highlight is not mapping else _highlight.get('text', '') }}</li>
+	{% set _hl_text_val = _highlight if _highlight is not mapping else _highlight.get('text', '') %}
+	<li class="text-neutral-100"><span aria-hidden="true" class="text-emerald-400">▸</span> {{ _hl_text_val }}</li>
 	{% endfor %}
 	</ul>
 	{% else %}
 	<ul class="max-w-2xl list-none">
 	{% for _highlight in detail.highlights %}
-	<li class="flex gap-4 items-baseline border-b border-gray-200 dark:border-white/10 py-3"><span class="font-mono text-sm text-gray-500 dark:text-gray-400" aria-hidden="true">{{ '%02d' | format(loop.index) }}</span><span class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ _highlight if _highlight is not mapping else _highlight.get('text', '') }}</span></li>
+	{% set _hl_text_val = _highlight if _highlight is not mapping else _highlight.get('text', '') %}
+	<li class="flex gap-4 items-baseline border-b border-gray-200 dark:border-white/10 py-3"><span
+		class="font-mono text-sm text-gray-500 dark:text-gray-400"
+		aria-hidden="true"
+	>{{ '%02d' | format(loop.index) }}</span>
+	<span class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ _hl_text_val }}</span></li>
 	{% endfor %}
 	</ul>
 	{% endif %}
@@ -153,22 +237,39 @@
 	{% if detail and detail.run %}
 	<div class="mt-10">
 	<h2 class="font-serif text-2xl font-bold mb-3">Run it</h2>
-	<pre class="mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono text-xs sm:text-sm leading-relaxed text-neutral-100">{{ detail.run | join('\n') }}</pre>
+	<pre class="{{
+		'mt-4 max-w-2xl overflow-x-auto rounded-2xl bg-neutral-900 p-4 font-mono '
+		~ 'text-xs sm:text-sm leading-relaxed text-neutral-100'
+	}}">{{ detail.run | join('\n') }}</pre>
 	</div>
 	{% endif %}
 {% endmacro %}
 
 {% macro sec_real(detail, real, title) %}
 	{% if real and real.src %}
+	{% set _caption_text = detail.real_caption if detail and detail.real_caption else title ~ ', real app' %}
+	{% set _real_fig_class = (
+		'mt-8'
+		~ (' relative left-1/2 -translate-x-1/2' if real.figure_variant == 'breakout' else '')
+		~ ((' bg-white dark:bg-neutral-900 rounded-2xl'
+		~ ' p-2 ring-1 ring-gray-200 dark:ring-white/10') if real.figure_variant == 'framed' else '')
+	) %}
 	<figure
-		class="mt-8{% if real.figure_variant == 'breakout' %} relative left-1/2 -translate-x-1/2{% endif %}{% if real.figure_variant == 'framed' %} bg-white dark:bg-neutral-900 rounded-2xl p-2 ring-1 ring-gray-200 dark:ring-white/10{% endif %}"
+		class="{{ _real_fig_class }}"
 		{% if real.figure_variant == 'breakout' %}
 		style="width:min({{ real.display_width }}px, calc(100vw - 3rem))"
 		{% else %}
 		style="max-width:{{ real.display_width }}px"
 		{% endif %}
 	>
-		<a href="{{ real.src }}" aria-label="View {{ title }} screenshot full size" class="real-zoom block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">
+		<a href="{{ real.src }}" aria-label="View {{ title }} screenshot full size"
+			class="{{
+				'real-zoom block rounded-2xl focus-visible:outline-none '
+				~ 'focus-visible:ring-2 focus-visible:ring-gray-900 '
+				~ 'dark:focus-visible:ring-white focus-visible:ring-offset-2 '
+				~ 'focus-visible:ring-offset-white dark:focus-visible:ring-offset-black'
+			}}"
+		>
 		<img
 			src="{{ real.src }}"
 			srcset="{{ real.srcset }}"
@@ -182,27 +283,60 @@
 			onerror="this.closest('figure').remove()"
 		/>
 		</a>
-		<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{% if detail and detail.real_caption %}{{ detail.real_caption }}{% else %}{{ title }}, real app{% endif %}</figcaption>
+		<figcaption class="text-sm text-gray-600 dark:text-gray-400 mt-2">{{ _caption_text }}</figcaption>
 	</figure>
-	<dialog id="real-lightbox" aria-label="{{ title }} screenshot" aria-describedby="real-lightbox-caption" class="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 shadow-2xl p-0 m-auto w-[min(94vw,1100px)] max-h-[calc(100dvh-1.5rem)] overflow-hidden">
+	<dialog id="real-lightbox"
+		aria-label="{{ title }} screenshot"
+		aria-describedby="real-lightbox-caption"
+		class="{{
+			'rounded-2xl border border-gray-200 dark:border-white/10 '
+			~ 'bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 '
+			~ 'shadow-2xl p-0 m-auto w-[min(94vw,1100px)] '
+			~ 'max-h-[calc(100dvh-1.5rem)] overflow-hidden'
+		}}"
+	>
 		<div class="relative">
-			<button id="real-lightbox-close" type="button" aria-label="Close image" class="absolute top-3 right-3 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">
+			<button
+				id="real-lightbox-close"
+				type="button"
+				aria-label="Close image"
+				class="{{
+					'absolute top-3 right-3 z-10 flex min-h-11 min-w-11 items-center '
+					~ 'justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 '
+					~ 'backdrop-blur text-gray-600 dark:text-gray-400 '
+					~ 'hover:text-gray-900 dark:hover:text-white transition-all '
+					~ 'duration-200 active:scale-95 focus-visible:outline-none '
+					~ 'focus-visible:ring-2 focus-visible:ring-gray-900 '
+					~ 'dark:focus-visible:ring-white focus-visible:ring-offset-2 '
+					~ 'focus-visible:ring-offset-white dark:focus-visible:ring-offset-black'
+				}}"
+			>
 				{{ icon('times', 'w-5 h-5') }}
 			</button>
-			<img id="real-lightbox-image" alt="{{ (detail.real_alt if detail else none) or 'Screenshot' }}" {% if real.width %}width="{{ real.width }}"{% endif %}{% if real.height %}height="{{ real.height }}"{% endif %} class="max-h-[calc(100dvh-6rem)] w-full object-contain" />
-			<p id="real-lightbox-caption" class="text-sm text-gray-600 dark:text-gray-400 mt-3">{% if detail and detail.real_caption %}{{ detail.real_caption }}{% else %}{{ title }}, real app{% endif %}</p>
+			<img id="real-lightbox-image"
+				alt="{{ (detail.real_alt if detail else none) or 'Screenshot' }}"
+				{% if real.width %}width="{{ real.width }}"{% endif %}{% if real.height %}height="{{ real.height }}"{% endif %}
+				class="max-h-[calc(100dvh-6rem)] w-full object-contain"
+			/>
+			<p id="real-lightbox-caption" class="text-sm text-gray-600 dark:text-gray-400 mt-3">{{ _caption_text }}</p>
 		</div>
 	</dialog>
 	{% if detail and detail.transcript %}
 	<details class="mt-4">
 	<summary class="cursor-pointer text-sm font-medium">Read transcript</summary>
-	<pre class="mt-3 overflow-x-auto rounded-xl bg-neutral-900 text-neutral-200 p-4 font-mono text-xs leading-relaxed">{{ detail.transcript | join('\n') }}</pre>
+	<pre class="{{
+		'mt-3 overflow-x-auto rounded-xl bg-neutral-900 text-neutral-200 '
+		~ 'p-4 font-mono text-xs leading-relaxed'
+	}}">{{ detail.transcript | join('\n') }}</pre>
 	</details>
 	{% endif %}
 	{% if detail and detail.transcript_en %}
 	<details class="mt-4">
 	<summary class="cursor-pointer text-sm font-medium">English translation</summary>
-	<pre class="mt-3 overflow-x-auto rounded-xl bg-neutral-900 text-neutral-200 p-4 font-mono text-xs leading-relaxed">{{ detail.transcript_en | join('\n') }}</pre>
+	<pre class="{{
+		'mt-3 overflow-x-auto rounded-xl bg-neutral-900 text-neutral-200 '
+		~ 'p-4 font-mono text-xs leading-relaxed'
+	}}">{{ detail.transcript_en | join('\n') }}</pre>
 	</details>
 	{% endif %}
 	{% elif detail and detail.real_note %}
@@ -213,8 +347,19 @@
 {% macro sec_outcome(detail, slug, outcome_text, essay_count, techs=none) %}
 	{% if outcome_text %}
 	{% set _outcome_style = detail.outcome_style if detail and detail.outcome_style else 'band' %}
-	<div class="mt-12 max-w-2xl{% if _outcome_style == 'band' %} rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 p-6{% endif %}"{% if _outcome_style == 'band' %} style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)"{% endif %}>
-	<h2 class="font-serif text-3xl font-bold mb-3">Outcome</h2>
+	{% set _outcome_scale = detail.outcome_scale if detail and detail.outcome_scale else 'text-3xl' %}
+	{% set _outcome_accent = detail.accent if detail and detail.accent else '#34d399' %}
+	{% set _outcome_band_class = (
+		' rounded-2xl border border-gray-200 dark:border-white/10'
+		~ ' bg-gray-50 dark:bg-white/5 p-6'
+	) %}
+	{% set _outcome_band_style = (
+		'border-top: 3px solid ' ~ _outcome_accent
+		~ '; background: color-mix(in srgb, ' ~ _outcome_accent ~ ' 8%, transparent)'
+	) %}
+	<div class="mt-12 max-w-2xl{% if _outcome_style == 'band' %}{{ _outcome_band_class }}{% endif %}"
+		{% if _outcome_style == 'band' %}style="{{ _outcome_band_style }}"{% endif %}>
+	<h2 class="font-serif {{ _outcome_scale }} font-bold mb-3">Outcome</h2>
 	{% if detail and detail.stats %}
 	{% if detail.stats | length == 1 %}
 	{% set _stat = detail.stats[0] %}
@@ -238,16 +383,25 @@
 	{% endif %}
 	{% endif %}
 	{% if _outcome_style == 'quote' %}
-	<p class="font-serif italic text-2xl text-center text-gray-700 dark:text-gray-300 leading-relaxed mt-4">{{ outcome_text }}</p>
+	<p
+		class="font-serif italic text-2xl text-center text-gray-700 dark:text-gray-300 leading-relaxed mt-4"
+	>{{ outcome_text }}</p>
 	{% elif _outcome_style == 'bubble' %}
-	<p class="rounded-2xl bg-sky-100 dark:bg-sky-900/40 px-5 py-4 max-w-[85%] mr-auto text-gray-700 dark:text-gray-300 leading-relaxed mt-4">{{ outcome_text }}</p>
+	<p class="{{
+		'rounded-2xl bg-sky-100 dark:bg-sky-900/40 px-5 py-4 '
+		~ 'max-w-[85%] mr-auto text-gray-700 dark:text-gray-300 leading-relaxed mt-4'
+	}}">{{ outcome_text }}</p>
 	{% elif _outcome_style == 'terminal' %}
-	<p class="bg-neutral-900 rounded-xl p-4 font-mono text-sm text-neutral-100 mt-4"><span aria-hidden="true">→ </span>{{ outcome_text }}</p>
+	<p
+		class="bg-neutral-900 rounded-xl p-4 font-mono text-sm text-neutral-100 mt-4"
+	><span aria-hidden="true">→ </span>{{ outcome_text }}</p>
 	{% else %}
 	<p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mt-4">{{ outcome_text }}</p>
 	{% endif %}
 	{% set _outcome_order = detail.order if detail and detail.order else [] %}
-	{% if detail and techs and 'stack' not in _outcome_order %}<p class="font-mono text-sm text-gray-600 dark:text-gray-400 mt-3">{{ techs | join(' · ') }}</p>{% endif %}
+	{% if detail and techs and 'stack' not in _outcome_order %}
+	<p class="font-mono text-sm text-gray-600 dark:text-gray-400 mt-3">{{ techs | join(' · ') }}</p>
+	{% endif %}
 	</div>
 	{% endif %}
 {% endmacro %}
@@ -269,7 +423,9 @@
 	{% if detail and detail.constraints %}
 	<div class="mt-10">
 	<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>
-	{% if sublabel %}<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">The tradeoffs, stated plainly.</p>{% endif %}
+	{% if sublabel %}
+	<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">The tradeoffs, stated plainly.</p>
+	{% endif %}
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.constraints }}</p>
 	</div>
 	{% endif %}
@@ -290,7 +446,13 @@
 	<div class="mt-8">
 	<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>
 	{% if detail.learnings_style == 'quote' %}
-	<blockquote><p class="font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto mt-6 before:content-['“'] before:block before:font-serif before:text-5xl before:leading-none before:text-gray-500 dark:before:text-gray-400">{{ detail.learnings }}</p></blockquote>
+	{% set _learnings_class = (
+		'font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 '
+		~ 'leading-relaxed max-w-2xl mx-auto mt-6 before:content-[\'“\'] '
+		~ 'before:block before:font-serif before:text-5xl before:leading-none '
+		~ 'before:text-gray-500 dark:before:text-gray-400'
+	) %}
+	<blockquote><p class="{{ _learnings_class | safe }}">{{ detail.learnings }}</p></blockquote>
 	{% else %}
 	<div class="border-l-2 border-gray-300 dark:border-white/20 pl-4">
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.learnings }}</p>
@@ -302,8 +464,10 @@
 
 {% macro cta_native_line(native, wrap_class, native_class) %}
 	<p class="{{ wrap_class }}">
-		{% if native.href %}<a href="{{ native.href }}"{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</a>
-		{% else %}<span{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</span>
+		{% if native.href %}
+		<a href="{{ native.href }}"{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</a>
+		{% else %}
+		<span{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</span>
 		{% endif %}
 	</p>
 {% endmacro %}
@@ -315,7 +479,8 @@
 			{% if _btn and _btn.external %}target="_blank" rel="noopener noreferrer"{% endif %}
 			class="{{ classes.button }}"
 		>
-			{% if _btn %}{{ _btn.label }}{% else %}Start a project{% endif %} {% if style == 'quote' %}<span aria-hidden="true">→</span>{% else %}{{ icon('arrow-right', 'w-4 h-4') }}{% endif %}
+			{% if _btn %}{{ _btn.label }}{% else %}Start a project{% endif %}
+			{% if style == 'quote' %}<span aria-hidden="true">→</span>{% else %}{{ icon('arrow-right', 'w-4 h-4') }}{% endif %}
 		</a>
 {% endmacro %}
 
@@ -384,10 +549,19 @@
 {% endmacro %}
 
 {% macro link_labels(title, gh, dm, ns) %}
-	{% set ns.demo_label = 'npm package' if 'npmjs.com' in dm else ('Open in Telegram' if 't.me' in dm else ('Launch post' if 'x.com' in dm or 'twitter.com' in dm else ('Live site' if 'ollayor.uz' in dm else 'Live demo'))) %}
+	{% set ns.demo_label = (
+		'npm package' if 'npmjs.com' in dm
+		else ('Open in Telegram' if 't.me' in dm
+		else ('Launch post' if 'x.com' in dm or 'twitter.com' in dm
+		else ('Live site' if 'ollayor.uz' in dm else 'Live demo')))
+	) %}
 	{% set ns.github_label = 'GitHub repository for ' ~ title if 'github.com' in gh else 'Repository for ' ~ title %}
 	{% set ns.github_btn_label = 'GitHub' if 'github.com' in gh else 'Repository' %}
-	{% set ns.pill_label = 'Live bot' if 't.me' in dm else ('' if 'npmjs.com' in dm or 'x.com' in dm or 'twitter.com' in dm else ('Live' if dm else '')) %}
+	{% set ns.pill_label = (
+		'Live bot' if 't.me' in dm
+		else ('' if 'npmjs.com' in dm or 'x.com' in dm or 'twitter.com' in dm
+		else ('Live' if dm else ''))
+	) %}
 {% endmacro %}
 
 {% macro project_links(title, gh, dm, mode, lbl) %}
@@ -402,7 +576,15 @@
 			href="{{ gh }}"
 			target="_blank"
 			rel="noopener noreferrer"
-			class="inline-flex items-center justify-center p-2 -m-2 min-h-11 min-w-11 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
+			class="{{
+			'inline-flex items-center justify-center p-2 -m-2 min-h-11 min-w-11 '
+			~ 'text-gray-600 hover:text-gray-900 dark:text-gray-400 '
+			~ 'dark:hover:text-white transition-colors focus-visible:outline-none '
+			~ 'focus-visible:ring-2 focus-visible:ring-gray-900 '
+			~ 'dark:focus-visible:ring-white focus-visible:ring-offset-2 '
+			~ 'focus-visible:ring-offset-white dark:focus-visible:ring-offset-black '
+			~ 'rounded-sm'
+		}}"
 			aria-label="{{ links_github_label }} (opens in new tab)"
 		>
 			{{ icon('github', 'w-5 h-5') }}
@@ -413,29 +595,71 @@
 			href="{{ dm }}"
 			target="_blank"
 			rel="noopener noreferrer"
-			class="inline-flex items-center gap-1.5 min-h-11 px-2 -mx-2 py-2 -my-2 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
+			class="{{
+			'inline-flex items-center gap-1.5 min-h-11 px-2 -mx-2 py-2 -my-2 text-sm '
+			~ 'text-gray-600 hover:text-gray-900 dark:text-gray-400 '
+			~ 'dark:hover:text-white transition-colors focus-visible:outline-none '
+			~ 'focus-visible:ring-2 focus-visible:ring-gray-900 '
+			~ 'dark:focus-visible:ring-white focus-visible:ring-offset-2 '
+			~ 'focus-visible:ring-offset-white dark:focus-visible:ring-offset-black '
+			~ 'rounded-sm'
+		}}"
 			aria-label="{{ links_demo_label }} for {{ title }} (opens in new tab)"
 		>
 			{{ links_demo_label }} {{ icon('external-link', 'w-4 h-4') }}
 		</a>
 		{% endif %}
-		<span class="ml-auto text-sm inline-flex items-center gap-1 text-gray-600 dark:text-gray-400 opacity-100 md:opacity-0 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">Details {{ icon('arrow-right', 'w-4 h-4 inline') }}</span>
+		<span class="{{
+		'ml-auto text-sm inline-flex items-center gap-1 text-gray-600 '
+		~ 'dark:text-gray-400 opacity-100 md:opacity-0 md:group-hover:opacity-100 '
+		~ 'group-focus-within:opacity-100 transition-opacity'
+	}}">Details {{ icon('arrow-right', 'w-4 h-4 inline') }}</span>
 	</div>
 	{% else %}
 	<div class="flex flex-wrap items-center gap-3 mt-4">
 		{% if gh %}
-		<a href="{{ gh }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_github_label }} (opens in new tab)" class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">{{ icon('github', 'w-4 h-4') }}<span>{{ links_github_btn_label }}</span></a>
+		<a href="{{ gh }}"
+			target="_blank" rel="noopener noreferrer"
+			aria-label="{{ links_github_label }} (opens in new tab)"
+			class="{{
+			'inline-flex items-center gap-2 rounded-full border border-gray-300 '
+			~ 'dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform '
+			~ 'duration-200 active:scale-95 hover:border-gray-900 '
+			~ 'dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 '
+			~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+			~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+			~ 'dark:focus-visible:ring-offset-black'
+		}}"
+		>{{ icon('github', 'w-4 h-4') }}<span>{{ links_github_btn_label }}</span></a>
 		{% endif %}
 		{% if dm %}
-		<a href="{{ dm }}" target="_blank" rel="noopener noreferrer" aria-label="{{ links_demo_label }} for {{ title }} (opens in new tab)" class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"><span>{{ links_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
+		<a href="{{ dm }}"
+			target="_blank" rel="noopener noreferrer"
+			aria-label="{{ links_demo_label }} for {{ title }} (opens in new tab)"
+			class="{{
+			'inline-flex items-center gap-2 rounded-full bg-gray-900 text-white '
+			~ 'dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm '
+			~ 'transition-transform duration-200 active:scale-95 hover:opacity-90 '
+			~ 'focus-visible:outline-none focus-visible:ring-2 '
+			~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+			~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+			~ 'dark:focus-visible:ring-offset-black'
+		}}"
+		><span>{{ links_demo_label }}</span> {{ icon('external-link', 'w-4 h-4') }}</a>
 		{% endif %}
 	</div>
 	{% endif %}
 	{% endif %}
 {% endmacro %}
 
-{% macro cover_img(url, variant, alt, eager, sizes, srcset='', hero_srcset='', hero_sizes='', width=0, height=0, img_class='', frame='plain') %}
-	{% if frame == 'picture' %}<picture>{% if variant == 'hero' and hero_srcset %}<source media="(min-width: 768px)" srcset="{{ hero_srcset }}" sizes="{{ hero_sizes }}" />{% endif %}{% endif %}
+{% macro cover_img(
+	url, variant, alt, eager, sizes, srcset='', hero_srcset='', hero_sizes='',
+	width=0, height=0, img_class='', frame='plain'
+) %}
+	{% if frame == 'picture' %}<picture>
+	{% if variant == 'hero' and hero_srcset %}
+	<source media="(min-width: 768px)" srcset="{{ hero_srcset }}" sizes="{{ hero_sizes }}" />
+	{% endif %}{% endif %}
 		<img
 			src="{{ url }}"
 			{% if srcset %}srcset="{{ srcset }}"{% endif %}
@@ -467,14 +691,29 @@
 				{% set dm = project.live_demo_link or '' %}
 				{% set lbl = namespace(demo_label='', github_label='', github_btn_label='', pill_label='') %}
 				{{ link_labels(project.title, gh, dm, lbl) }}
-				{% set _ = data_ns.data.append({"slug": project.title | slugify, "title": project.title, "description": project.description or '', "claim": claim_text, "why": details.get('why', ''), "evidence": evidence_text, "image": (project.image_url or '') | cover_url("-md"), "image_width": (((project.image_url or '') | cover_url("-md")) | image_dims)[0], "image_height": (((project.image_url or '') | cover_url("-md")) | image_dims)[1], "cover_alt": cover_alt, "github": gh, "demo": dm, "github_label": lbl.github_btn_label, "demo_label": lbl.demo_label, "techs": trimmed_techs, "featured": true if project.is_featured else false, "date": project.date_added.strftime('%b %Y') if project.date_added and project.date_added.strftime else ''}) %}
+				{% set _ = data_ns.data.append({
+					"slug": project.title | slugify, "title": project.title,
+					"description": project.description or '', "claim": claim_text,
+					"why": details.get('why', ''), "evidence": evidence_text,
+					"image": (project.image_url or '') | cover_url("-md"),
+					"image_width": (((project.image_url or '') | cover_url("-md")) | image_dims)[0],
+					"image_height": (((project.image_url or '') | cover_url("-md")) | image_dims)[1],
+					"cover_alt": cover_alt, "github": gh, "demo": dm,
+					"github_label": lbl.github_btn_label, "demo_label": lbl.demo_label,
+					"techs": trimmed_techs,
+					"featured": true if project.is_featured else false,
+					"date": project.date_added.strftime('%b %Y') if project.date_added and project.date_added.strftime else '',
+				}) %}
 				{% set is_local_cover = project.image_url and project.image_url.startswith('/static/projects/') %}
 				{% set _card_dims = project.image_url | image_dims %}
 				{% set _card_w = _card_dims[0] %}
 				{% set _card_h = _card_dims[1] %}
 				{% set cover_src = (project.image_url | cover_url) if is_local_cover else (project.image_url | image_thumb) %}
 				{% set cover_srcset = project.image_url | cover_srcset if is_local_cover else '' %}
-				{% set cover_sizes = ("(max-width: 767px) 100vw, " ~ hero_slot_px ~ "px") if wide else ("(max-width: 767px) 100vw, (max-width: 1023px) 50vw, " ~ card_slot_px ~ "px") %}
+				{% set cover_sizes = (
+					("(max-width: 767px) 100vw, " ~ hero_slot_px ~ "px") if wide
+					else ("(max-width: 767px) 100vw, (max-width: 1023px) 50vw, " ~ card_slot_px ~ "px")
+				) %}
 				{% set show_hero_source = wide and is_local_cover and (project.image_url | has_hero_variant) %}
 				{% set hero_srcset = project.image_url | cover_srcset('hero') if show_hero_source else '' %}
 				<article
@@ -484,46 +723,94 @@
 				>
 					<div class="relative">
 					<div
-						class="relative {% if wide %}aspect-[16/10] md:aspect-[21/9]{% else %}aspect-[16/10]{% endif %} w-full block rounded-2xl overflow-hidden"
+						class="relative {{
+							'aspect-[16/10] md:aspect-[21/9]' if wide else 'aspect-[16/10]'
+						}} w-full block rounded-2xl overflow-hidden"
 					>
 						<span
-							class="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-neutral-900 font-serif text-6xl text-gray-500 dark:text-gray-400"
+							class="{{
+							'absolute inset-0 flex items-center justify-center bg-gray-100 '
+							~ 'dark:bg-neutral-900 font-serif text-6xl text-gray-500 dark:text-gray-400'
+						}}"
 							aria-hidden="true"
 							>{{ project.title[0] if project.title else '?' }}</span
 						>
-						{% if project.image_url %}{{ cover_img(cover_src, 'hero' if show_hero_source else 'std', cover_alt, is_eager_image, cover_sizes if cover_srcset else '', srcset=cover_srcset, hero_srcset=hero_srcset, hero_sizes='(max-width: 767px) 100vw, ' ~ hero_slot_px ~ 'px', width=_card_w, height=_card_h, img_class='project-media absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105', frame='picture' if is_local_cover else 'plain') }}{% endif %}
+						{% if project.image_url %}{{
+							cover_img(cover_src, 'hero' if show_hero_source else 'std', cover_alt,
+								is_eager_image, cover_sizes if cover_srcset else '',
+								srcset=cover_srcset, hero_srcset=hero_srcset,
+								hero_sizes='(max-width: 767px) 100vw, ' ~ hero_slot_px ~ 'px',
+								width=_card_w, height=_card_h,
+								img_class=(
+									'project-media absolute inset-0 w-full h-full object-cover '
+									~ 'transition-transform duration-500 group-hover:scale-105'
+								),
+								frame='picture' if is_local_cover else 'plain',
+							)
+						}}{% endif %}
 						<span
 							class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent"
 							aria-hidden="true"
 						></span>
 						{% if project.image_url %}
-						<span class="absolute bottom-2 left-2 rounded-full bg-black/60 text-white text-[10px] leading-none px-2 py-1">Illustration</span>
+						<span class="{{
+							'absolute bottom-2 left-2 rounded-full bg-black/60 '
+							~ 'text-white text-[10px] leading-none px-2 py-1'
+						}}">Illustration</span>
 						{% endif %}
 					</div>
 					<div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-4">
 						{% set title_tag = 'h2' if wide else 'h3' %}
 						<{{ title_tag }}
-							class="font-serif {% if wide %}text-3xl md:text-4xl{% else %}text-2xl md:text-[1.7rem]{% endif %} font-bold leading-tight inline-flex items-start gap-1"
+							class="font-serif {{
+								'text-3xl md:text-4xl' if wide else 'text-2xl md:text-[1.7rem]'
+							}} font-bold leading-tight inline-flex items-start gap-1"
 						>
-							<a class="project-title-link relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm" href="{{ url_for('project_detail', slug=project.title | slugify) }}">{{ project.title }}</a>
-							<span aria-hidden="true"
-								>{{ icon('arrow-right', 'w-5 h-5 mt-1 shrink-0 text-gray-500 dark:text-gray-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-gray-900 dark:group-hover:text-white') }}</span
-							>
+							<a
+								class="{{
+								'project-title-link relative z-10 focus-visible:outline-none '
+								~ 'focus-visible:ring-2 focus-visible:ring-gray-900 '
+								~ 'dark:focus-visible:ring-white focus-visible:ring-offset-2 '
+								~ 'focus-visible:ring-offset-white dark:focus-visible:ring-offset-black '
+								~ 'rounded-sm'
+							}}"
+								href="{{ url_for('project_detail', slug=project.title | slugify) }}"
+							>{{ project.title }}</a>
+							<span aria-hidden="true">{{
+								icon(
+									'arrow-right',
+									'w-5 h-5 mt-1 shrink-0 text-gray-500 dark:text-gray-400 '
+									~ 'transition-all duration-200 group-hover:translate-x-0.5 '
+									~ 'group-hover:text-gray-900 dark:group-hover:text-white',
+								)
+							}}</span>
 						</{{ title_tag }}>
 						{% if project.is_featured %}
 						<span
-							class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
+							class="{{
+							'inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full '
+							~ 'border border-gray-300 dark:border-white/15 text-gray-700 '
+							~ 'dark:text-gray-300'
+						}}"
 							>Featured</span
 						>
 						{% endif %}
 						{% if lbl.pill_label %}
 						<span
-							class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
+							class="{{
+							'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 '
+							~ 'rounded-full border border-gray-300 dark:border-white/15 text-gray-700 '
+							~ 'dark:text-gray-300'
+						}}"
 							><span class="bg-emerald-500 rounded-full w-2 h-2" aria-hidden="true"></span>{{ lbl.pill_label }}</span
 						>
 						{% elif gh %}
 						<span
-							class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
+							class="{{
+							'inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full '
+							~ 'border border-gray-300 dark:border-white/15 text-gray-700 '
+							~ 'dark:text-gray-300'
+						}}"
 							>Open source</span
 						>
 						{% endif %}
@@ -531,14 +818,22 @@
 					<button
 						type="button"
 						tabindex="-1"
-						class="project-open absolute inset-0 z-0 cursor-pointer rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 dark:focus-visible:ring-white"
+						class="{{
+						'project-open absolute inset-0 z-0 cursor-pointer rounded-2xl '
+						~ 'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset '
+						~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white'
+					}}"
 						aria-label="View details for {{ project.title }}"
 						aria-haspopup="dialog"
 					></button>
 					</div>
 					{% if project.description %}
 					<p
-						class="{% if wide %}project-desc-wide{% else %}project-desc{% endif %} text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-2 {% if wide %}max-w-2xl{% else %}max-w-md{% endif %}"
+						class="{{
+							('project-desc-wide' if wide else 'project-desc')
+							~ ' text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-2 '
+							~ ('max-w-2xl' if wide else 'max-w-md')
+						}}"
 					>
 						{{ project.description }}
 					</p>
@@ -556,11 +851,17 @@
 {% block background %}{% endblock %}
 
 {% block head_extra %}
-<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ static_versioned('fonts/newsreader-700.woff2') }}" />
+<link rel="preload" as="font" type="font/woff2" crossorigin
+	href="{{ static_versioned('fonts/newsreader-700.woff2') }}" />
 {% if focus_project %}
 {% if focus_project.image_url and focus_project.image_url.startswith('/static/projects/') %}
-<link rel="preload" as="image" media="(min-width: 768px)" imagesrcset="{{ focus_project.image_url | cover_srcset }}" imagesizes="{{ cover_display_px }}px" fetchpriority="high" href="{{ focus_project.image_url | cover_url("-md") }}" />
-<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ focus_project.image_url | cover_srcset }}" imagesizes="100vw" href="{{ focus_project.image_url | cover_url("-xs") }}" />
+<link rel="preload" as="image" media="(min-width: 768px)"
+	imagesrcset="{{ focus_project.image_url | cover_srcset }}"
+	imagesizes="{{ cover_display_px }}px" fetchpriority="high"
+	href="{{ focus_project.image_url | cover_url("-md") }}" />
+<link rel="preload" as="image" media="(max-width: 767px)"
+	imagesrcset="{{ focus_project.image_url | cover_srcset }}"
+	imagesizes="100vw" href="{{ focus_project.image_url | cover_url("-xs") }}" />
 {% endif %}
 {% else %}
 {% set preload_ns = namespace(project=none) %}
@@ -568,21 +869,69 @@
 		{% if not preload_ns.project and _p.is_featured %}{% set preload_ns.project = _p %}{% endif %}
 	{% endfor %}
 	{% if not preload_ns.project and projects %}{% set preload_ns.project = (projects or [])[0] %}{% endif %}
-{% if preload_ns.project and preload_ns.project.image_url and preload_ns.project.image_url.startswith('/static/projects/') %}
+{% if (
+	preload_ns.project and preload_ns.project.image_url
+	and preload_ns.project.image_url.startswith('/static/projects/')
+) %}
 {% if preload_ns.project.image_url | has_hero_variant %}
-<link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" imagesrcset="{{ preload_ns.project.image_url | cover_srcset('hero') }}" imagesizes="(max-width: 767px) 100vw, {{ hero_slot_px }}px" href="{{ preload_ns.project.image_url | cover_url("-hero-md") }}" />
+<link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high"
+	imagesrcset="{{ preload_ns.project.image_url | cover_srcset('hero') }}"
+	imagesizes="(max-width: 767px) 100vw, {{ hero_slot_px }}px"
+	href="{{ preload_ns.project.image_url | cover_url("-hero-md") }}" />
 {% endif %}
-<link rel="preload" as="image" media="(max-width: 767px)" imagesrcset="{{ preload_ns.project.image_url | cover_srcset }}" imagesizes="(max-width: 767px) 100vw, {{ card_slot_px }}px" href="{{ preload_ns.project.image_url | cover_url("-xs") }}" />
+<link rel="preload" as="image" media="(max-width: 767px)"
+	imagesrcset="{{ preload_ns.project.image_url | cover_srcset }}"
+	imagesizes="(max-width: 767px) 100vw, {{ card_slot_px }}px"
+	href="{{ preload_ns.project.image_url | cover_url("-xs") }}" />
 {% endif %}
 {% endif %}
 {% if not focus_project %}
 {% set ld_ns = namespace(items=[]) %}
 {% for _p in projects or [] %}
-	{% set _ = ld_ns.items.append({"@type": "ListItem", "position": loop.index, "name": _p.title, "description": _p.description or '', "url": site_url + url_for('project_detail', slug=_p.title | slugify)}) %}
+	{% set _ = ld_ns.items.append({
+		"@type": "ListItem", "position": loop.index, "name": _p.title,
+		"description": _p.description or '',
+		"url": site_url + url_for('project_detail', slug=_p.title | slugify),
+	}) %}
 {% endfor %}
-<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "CollectionPage", "name": page_title, "url": page_url, "mainEntity": {"@type": "ItemList", "numberOfItems": ld_ns.items | length, "itemListElement": ld_ns.items}} | tojson }}</script>
+<script type="application/ld+json">{{
+	{
+		"@context": "https://schema.org", "@type": "CollectionPage",
+		"name": page_title, "url": page_url,
+		"mainEntity": {
+			"@type": "ItemList",
+			"numberOfItems": ld_ns.items | length,
+			"itemListElement": ld_ns.items,
+		},
+	} | tojson
+}}</script>
 {% else %}
-<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "name": page_title, "url": page_url}, {"@type": "SoftwareApplication", "name": focus_project.title, "description": (_focus_detail.claim ~ " " ~ _focus_detail.why) if _focus_detail else (focus_project.description or ''), "url": site_url + url_for('project_detail', slug=focus_project.title | slugify), "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "author": {"@type": "Person", "name": "Ollayor Maxammadnabiyev", "url": site_url + url_for('index')}}]} | tojson }}</script>
+<script type="application/ld+json">{{
+	{
+		"@context": "https://schema.org",
+		"@graph": [
+			{"@type": "WebPage", "name": page_title, "url": page_url},
+			{
+				"@type": "SoftwareApplication",
+				"name": focus_project.title,
+				"description": (
+					(_focus_detail.claim ~ " " ~ _focus_detail.why)
+					if _focus_detail else (focus_project.description or '')
+				),
+				"url": site_url + url_for(
+					'project_detail', slug=focus_project.title | slugify
+				),
+				"applicationCategory": "DeveloperApplication",
+				"operatingSystem": "Web",
+				"author": {
+					"@type": "Person",
+					"name": "Ollayor Maxammadnabiyev",
+					"url": site_url + url_for('index'),
+				},
+			},
+		],
+	} | tojson
+}}</script>
 {% endif %}
 <script>
 	document.documentElement.classList.add('projects-js');
@@ -740,13 +1089,21 @@
 {# No featured project: lead with the first curated project (homepage featured logic untouched). #}
 {% if hero_ns.index == -1 and projects %}{% set hero_ns.index = 0 %}{% endif %}
 	{# Focus project renders in the detail block above, never as a grid card. #}
-	{% if _focus_slug and hero_ns.index >= 0 and (projects[hero_ns.index].title | slugify) == _focus_slug %}{% set hero_ns.index = -1 %}{% endif %}
+	{% if _focus_slug and hero_ns.index >= 0 and (projects[hero_ns.index].title | slugify) == _focus_slug %}
+	{% set hero_ns.index = -1 %}
+	{% endif %}
 {% if hero_ns.index >= 0 %}{% set _ = ns.excluded.append(hero_ns.index) %}{% endif %}
-{% for project in projects %}{% if _focus_slug and (project.title | slugify) == _focus_slug %}{% set _ = ns.excluded.append(loop.index0) %}{% endif %}{% endfor %}
+{% for project in projects %}
+{% if _focus_slug and (project.title | slugify) == _focus_slug %}
+{% set _ = ns.excluded.append(loop.index0) %}
+{% endif %}
+{% endfor %}
 {% set group_ns = namespace(years=[]) %}
 {% for project in projects %}
 	{% if loop.index0 not in ns.excluded and project.date_added and project.date_added.strftime %}
-		{% if project.date_added.year not in group_ns.years %}{% set _ = group_ns.years.append(project.date_added.year) %}{% endif %}
+		{% if project.date_added.year not in group_ns.years %}
+		{% set _ = group_ns.years.append(project.date_added.year) %}
+		{% endif %}
 	{% endif %}
 {% endfor %}
 		<main id="main-content" class="w-full max-w-4xl mx-auto px-6 flex-grow py-12">
@@ -780,21 +1137,36 @@
 					{% if _focus_is_local_cover %}
 						<figure class="mt-6 max-w-2xl">
 							<div class="aspect-[16/10] w-full overflow-hidden rounded-2xl">
-								{{ cover_img(_focus_std_url, 'std', _focus_detail.cover_alt if _focus_detail and _focus_detail.cover_alt else (focus_project.title ~ ' project cover'), true, '(max-width: 767px) 100vw, ' ~ cover_display_px ~ 'px', srcset=focus_project.image_url | cover_srcset, width=_focus_dims[0], height=_focus_dims[1], img_class='h-full w-full object-cover') }}
+								{{
+									cover_img(_focus_std_url, 'std',
+										_focus_detail.cover_alt
+										if _focus_detail and _focus_detail.cover_alt
+										else (focus_project.title ~ ' project cover'),
+										true, '(max-width: 767px) 100vw, ' ~ cover_display_px ~ 'px',
+										srcset=focus_project.image_url | cover_srcset,
+										width=_focus_dims[0], height=_focus_dims[1],
+										img_class='h-full w-full object-cover',
+									)
+								}}
 							</div>
 							<figcaption class="text-xs text-gray-600 dark:text-gray-400 mt-2">Illustration</figcaption>
 						</figure>
 					{% endif %}
 					{{ project_links(focus_project.title, _focus_gh, _focus_dm, 'full', _focus_lbl) }}
-					{% set _focus_order = _focus_detail.order if _focus_detail and _focus_detail.order else ['problem', 'process', 'run', 'highlights', 'real', 'outcome', 'stack', 'constraints', 'next', 'learnings'] %}
+					{% set _focus_order = (
+						_focus_detail.order if _focus_detail and _focus_detail.order
+						else ['problem', 'process', 'run', 'highlights', 'real', 'outcome', 'stack', 'constraints', 'next', 'learnings']
+					) %}
 					{% set _real = _focus_slug | real_image %}
 					{% for _section in _focus_order %}
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
-						{% elif _section == 'highlights' %}{% set _hl_lead = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) %}{{ sec_highlights(_focus_detail, _hl_lead) }}
+						{% elif _section == 'highlights' %}{{ sec_highlights(_focus_detail) }}
 						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
-						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count, _focus_techs) }}
+						{% elif _section == 'outcome' %}{{
+							sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count, _focus_techs)
+						}}
 						{% elif _section == 'stack' %}{{ sec_stack(_focus_detail, _focus_techs, focus_project) }}
 						{% elif _section == 'constraints' %}{{ sec_constraints(_focus_detail) }}
 						{% elif _section == 'next' %}{{ sec_next(_focus_detail) }}
@@ -811,7 +1183,14 @@
 						Shipped products and experiments — from a CLI with 2,300+ downloads to a classroom inside Telegram.
 					</p>
 					<p class="text-sm text-gray-600 dark:text-gray-400 mt-3">
-						{{ projects | length }} project{% if projects | length != 1 %}s{% endif %}{% if ns.featured %} · {{ ns.featured }} featured{% endif %}{% if ns.year_min %}{% if ns.year_min != ns.year_max %} · {{ ns.year_min }}—{{ ns.year_max }}{% else %} · {{ ns.year_min }}{% endif %}{% endif %}
+						{{
+							(projects | length | string) ~ ' project'
+							~ ('s' if projects | length != 1 else '')
+							~ ((' · ' ~ ns.featured | string ~ ' featured') if ns.featured else '')
+							~ ((' · ' ~ ns.year_min | string ~ '—' ~ ns.year_max | string)
+								if ns.year_min and ns.year_min != ns.year_max
+								else ((' · ' ~ ns.year_min | string) if ns.year_min else ''))
+						}}
 					</p>
 				</div>
 			{% endif %}
@@ -821,16 +1200,24 @@
 			{% set first_image_project = (projects | selectattr('image_url') | first) %}
 			{% if hero_ns.index >= 0 %}
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
-				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(projects[hero_ns.index], cur, true, first_image_project, ns) }}
+				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}
+				{{ project_card(projects[hero_ns.index], cur, true, first_image_project, ns) }}
 			</div>
 			{% endif %}
 			{% set undated_ns = namespace(count=0) %}
 			{% set grid_ns = namespace(count=0) %}
-			{% for project in projects %}{% if loop.index0 not in ns.excluded %}{% set grid_ns.count = grid_ns.count + 1 %}{% if not (project.date_added and project.date_added.strftime) %}{% set undated_ns.count = undated_ns.count + 1 %}{% endif %}{% endif %}{% endfor %}
+			{% for project in projects %}
+			{% if loop.index0 not in ns.excluded %}
+			{% set grid_ns.count = grid_ns.count + 1 %}
+			{% if not (project.date_added and project.date_added.strftime) %}
+			{% set undated_ns.count = undated_ns.count + 1 %}
+			{% endif %}{% endif %}
+			{% endfor %}
 			{% if group_ns.years | length == 1 %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">Recent work</h2>
-				<span class="text-sm text-gray-600 dark:text-gray-400">{{ grid_ns.count }} more project{% if grid_ns.count != 1 %}s{% endif %}</span>
+				<span class="text-sm text-gray-600 dark:text-gray-400">
+				{{ grid_ns.count }} more project{% if grid_ns.count != 1 %}s{% endif %}</span>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
@@ -842,15 +1229,26 @@
 			{% elif group_ns.years | length >= 2 %}
 			{% for year in group_ns.years | sort(reverse=true) %}
 			{% set yc = namespace(n=0) %}
-			{% for project in projects %}{% if loop.index0 not in ns.excluded and project.date_added and project.date_added.strftime and project.date_added.year == year %}{% set yc.n = yc.n + 1 %}{% endif %}{% endfor %}
+			{% for project in projects %}
+			{% if (
+				loop.index0 not in ns.excluded and project.date_added
+				and project.date_added.strftime and project.date_added.year == year
+			) %}
+			{% set yc.n = yc.n + 1 %}
+			{% endif %}
+			{% endfor %}
 			<div class="flex flex-wrap items-baseline gap-x-3 mt-14 mb-6">
 				<h2 class="font-serif text-2xl font-bold">{{ year }}</h2>
 				<span class="text-sm text-gray-600 dark:text-gray-400">{{ yc.n }} project{% if yc.n != 1 %}s{% endif %}</span>
 			</div>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-12">
 				{% for project in projects %}
-				{% if loop.index0 not in ns.excluded and project.date_added and project.date_added.strftime and project.date_added.year == year %}
-				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}{{ project_card(project, cur, false, first_image_project, ns) }}
+				{% if (
+					loop.index0 not in ns.excluded and project.date_added
+					and project.date_added.strftime and project.date_added.year == year
+				) %}
+				{% set cur = ns.idx %}{% set ns.idx = ns.idx + 1 %}
+				{{ project_card(project, cur, false, first_image_project, ns) }}
 				{% endif %}
 				{% endfor %}
 			</div>
@@ -875,7 +1273,15 @@
 			{% endif %}
 			{% endif %}
 
-			{{ sec_cta(_focus_detail, _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Have an idea that needs building?', _focus_detail.cta_body if focus_project and _focus_detail and _focus_detail.cta_body else 'I take on freelance builds — web apps, bots, and developer tools.', essay_count=essay_count) }}
+			{{ sec_cta(
+					_focus_detail,
+					_focus_detail.cta if _focus_detail and _focus_detail.cta else 'Have an idea that needs building?',
+					_focus_detail.cta_body
+					if focus_project and _focus_detail and _focus_detail.cta_body
+					else 'I take on freelance builds — web apps, bots, and developer tools.',
+					essay_count=essay_count,
+				)
+			}}
 			{% else %}
 			<div class="py-12 text-center">
 				<p class="text-gray-700 dark:text-gray-300">No projects found.</p>
@@ -886,18 +1292,35 @@
 
 		{% if not focus_project %}
 		{% set _dialog_first = (projects or [])[0] if projects else none %}
-		{% set _dialog_src = (_dialog_first.image_url | cover_url("-md")) if _dialog_first and _dialog_first.image_url and _dialog_first.image_url.startswith('/static/projects/') else '' %}
+		{% set _dialog_src = (
+			(_dialog_first.image_url | cover_url("-md"))
+			if _dialog_first and _dialog_first.image_url
+			and _dialog_first.image_url.startswith('/static/projects/') else ''
+		) %}
 		<dialog
 			id="project-dialog"
 			aria-labelledby="project-dialog-title"
-			class="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-neutral-900 text-gray-900 dark:text-gray-100 shadow-2xl p-0 m-auto w-[min(92vw,620px)] max-h-[calc(100dvh-1.5rem)] overflow-y-auto"
+			class="{{
+				'rounded-2xl border border-gray-200 dark:border-white/10 bg-white '
+				~ 'dark:bg-neutral-900 text-gray-900 dark:text-gray-100 shadow-2xl p-0 '
+				~ 'm-auto w-[min(92vw,620px)] max-h-[calc(100dvh-1.5rem)] overflow-y-auto'
+			}}"
 		>
 			<div class="relative">
 				<button
 					id="project-dialog-close"
 					type="button"
 					aria-label="Close project details"
-					class="sticky top-3 z-20 float-right mr-3 -mb-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 backdrop-blur text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
+					class="{{
+						'sticky top-3 z-20 float-right mr-3 -mb-12 flex h-11 w-11 items-center '
+						~ 'justify-center rounded-full bg-white/80 dark:bg-neutral-800/80 '
+						~ 'backdrop-blur text-gray-600 dark:text-gray-400 hover:text-gray-900 '
+						~ 'dark:hover:text-white transition-all duration-200 active:scale-95 '
+						~ 'focus-visible:outline-none focus-visible:ring-2 '
+						~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+						~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+						~ 'dark:focus-visible:ring-offset-black'
+					}}"
 				>
 					{{ icon('times', 'w-5 h-5') }}
 				</button>
@@ -919,7 +1342,11 @@
 					<div class="flex flex-wrap items-center gap-2 mb-3">
 						<span
 							id="project-dialog-featured"
-							class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-300"
+							class="{{
+							'inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full '
+							~ 'border border-gray-300 dark:border-white/15 text-gray-700 '
+							~ 'dark:text-gray-300'
+						}}"
 							>Featured</span
 						>
 						<span id="project-dialog-date" class="text-sm text-gray-600 dark:text-gray-400"></span>
@@ -945,7 +1372,15 @@
 							href=""
 							target="_blank"
 							rel="noopener noreferrer"
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
+							class="{{
+								'inline-flex items-center gap-2 rounded-full border border-gray-300 '
+								~ 'dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform '
+								~ 'duration-200 active:scale-95 hover:border-gray-900 '
+								~ 'dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 '
+								~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+								~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+								~ 'dark:focus-visible:ring-offset-black'
+							}}"
 						>
 							{{ icon('github', 'w-4 h-4') }}<span id="project-dialog-github-label">GitHub</span>
 						</a>
@@ -954,7 +1389,15 @@
 							href=""
 							target="_blank"
 							rel="noopener noreferrer"
-							class="inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
+							class="{{
+								'inline-flex items-center gap-2 rounded-full bg-gray-900 text-white '
+								~ 'dark:bg-white dark:text-black px-4 py-2 min-h-11 text-sm '
+								~ 'transition-transform duration-200 active:scale-95 hover:opacity-90 '
+								~ 'focus-visible:outline-none focus-visible:ring-2 '
+								~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+								~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+								~ 'dark:focus-visible:ring-offset-black'
+							}}"
 						>
 							<span id="project-dialog-demo-label">Live demo</span> {{ icon('external-link', 'w-4 h-4') }}
 						</a>
@@ -964,7 +1407,15 @@
 							id="project-dialog-prev"
 							type="button"
 							aria-keyshortcuts="ArrowLeft"
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
+							class="{{
+								'inline-flex items-center gap-2 rounded-full border border-gray-300 '
+								~ 'dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform '
+								~ 'duration-200 active:scale-95 hover:border-gray-900 '
+								~ 'dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 '
+								~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+								~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+								~ 'dark:focus-visible:ring-offset-black'
+							}}"
 						>
 							{{ icon('arrow-left', 'w-4 h-4') }} Previous
 						</button>
@@ -972,15 +1423,34 @@
 							id="project-dialog-next"
 							type="button"
 							aria-keyshortcuts="ArrowRight"
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
+							class="{{
+								'inline-flex items-center gap-2 rounded-full border border-gray-300 '
+								~ 'dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform '
+								~ 'duration-200 active:scale-95 hover:border-gray-900 '
+								~ 'dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 '
+								~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+								~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+								~ 'dark:focus-visible:ring-offset-black'
+							}}"
 						>
 							Next {{ icon('arrow-right', 'w-4 h-4') }}
 						</button>
-						<p id="project-dialog-counter" role="status" aria-live="polite" class="text-sm text-gray-600 dark:text-gray-400"></p>
+						<p
+							id="project-dialog-counter" role="status" aria-live="polite"
+							class="text-sm text-gray-600 dark:text-gray-400"
+						></p>
 						<a
 							id="project-dialog-page"
 							href=""
-							class="inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform duration-200 active:scale-95 hover:border-gray-900 dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black"
+							class="{{
+								'inline-flex items-center gap-2 rounded-full border border-gray-300 '
+								~ 'dark:border-white/15 px-4 py-2 min-h-11 text-sm transition-transform '
+								~ 'duration-200 active:scale-95 hover:border-gray-900 '
+								~ 'dark:hover:border-white focus-visible:outline-none focus-visible:ring-2 '
+								~ 'focus-visible:ring-gray-900 dark:focus-visible:ring-white '
+								~ 'focus-visible:ring-offset-2 focus-visible:ring-offset-white '
+								~ 'dark:focus-visible:ring-offset-black'
+							}}"
 						>Open page</a>
 						<span class="text-xs text-gray-600 dark:text-gray-400">← → to browse</span>
 					</div>
