@@ -359,7 +359,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account.",
+        "outcome": "New essays go live with the next deploy — no settings pages to visit.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -518,7 +518,7 @@ PROJECT_DETAILS = {
             "The Telegram Bots API limits message formats and send rates. "
             "Rich media and offline access are out of scope inside a chat."
         ),
-        "learnings": "Attendance stops depending on a second app students forget to open.",
+        "learnings": "The chat thread turned out to be the gradebook, the classroom, and the reminder system.",
         "run": [
             "$ open https://t.me/porlabot",
             "> /start",
@@ -596,8 +596,8 @@ PROJECT_DETAILS = {
         "run": [
             "$ git merge feature-branch",
             "$ aimerge",
-            "INFO: Conflict processing completed.",
             "# unattended: aimerge --auto",
+            "INFO: AI suggestion applied.",
         ],
         "transcript": [
             ">>> Processing example.txt",

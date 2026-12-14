@@ -1060,7 +1060,9 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "This website — blog, projects, and notes in one place." in html
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
-    outcome_sentence = "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+    outcome_sentence = (
+        "New essays go live with the next deploy — no settings pages to visit."
+    )
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
 
@@ -1596,7 +1598,7 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
     assert (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
         in section
     )
     assert "13 essays published so far" not in section
@@ -2387,7 +2389,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account.",
+            "New essays go live with the next deploy — no settings pages to visit.",
         ),
         (
             "xCall",
@@ -2561,7 +2563,7 @@ def test_focus_problem_process_run_outcome_sections(app):
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
     assert (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
         in fallback_section
     )
 
@@ -2586,8 +2588,8 @@ def test_focus_terminal_run_lines_per_slug(app):
         "aimerge": [
             "$ git merge feature-branch",
             "$ aimerge",
-            "INFO: Conflict processing completed.",
             "# unattended: aimerge --auto",
+            "INFO: AI suggestion applied.",
         ],
     }
     for slug, lines in expected.items():
@@ -3005,7 +3007,8 @@ def test_aimerge_run_lines_have_no_emoji(app):
 
     run_text = "\n".join(app_module.PROJECT_DETAILS["aimerge"]["run"])
     assert "✅" not in run_text
-    assert "INFO: Conflict processing completed." in run_text
+    assert "INFO: AI suggestion applied." in run_text
+    assert "INFO: Conflict processing completed." not in run_text
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert "✅" not in section
 
@@ -3592,7 +3595,7 @@ def test_outcome_band_accent_and_constraints_wrapper(app):
             "mt-10 pt-8 border-t border-gray-200 dark:border-white/10" not in section
         ), slug
         standalone = re.search(
-            r'<div class="mt-8">\s*<h2[^>]*>Constraints</h2>', section
+            r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', section
         )
         assert standalone is not None, slug
         assert app_module.PROJECT_DETAILS[slug]["constraints"] in unescape(section), (
@@ -4027,7 +4030,7 @@ def test_section_treatment_constraints_spacing_and_learnings_wrapper(app):
         # every slug (no ruled break).
         assert "mt-10 pt-8 border-t" not in section, slug
         _standalone = re.search(
-            r'<div class="mt-8">\s*<h2[^>]*>Constraints</h2>', section
+            r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', section
         )
         assert _standalone is not None, slug
         assert "mt-16 pt-10" not in section, slug
@@ -4462,7 +4465,7 @@ def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["highlights_style"] == "rows"
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
 
 
@@ -4566,7 +4569,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     assert "One deploy ships the whole site" not in qblog["outcome"]
     assert "Mentors check scores" not in porla_detail["outcome"]
@@ -4908,7 +4911,7 @@ def test_round26_spacing_unify_sec_wrappers(app):
         "sec_run": "mt-10",
         "sec_outcome": "mt-12",
         "sec_stack": "mt-8",
-        "sec_constraints": "mt-8",
+        "sec_constraints": "mt-10",
         "sec_next": "mt-8",
         "sec_learnings": "mt-8",
     }
@@ -4931,7 +4934,7 @@ def test_round26_qblog_outcome_disjoint_and_aimerge_no_stats(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     outcome = norm(qblog["outcome"])
     assert "fast" not in outcome
@@ -5000,7 +5003,7 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
 
 
@@ -5084,7 +5087,7 @@ def test_round27_section_wrapper_gaps_by_kind(app):
     expected = {
         "The problem": "mt-10",
         "How it works": "mt-10",
-        "Constraints": "mt-8",
+        "Constraints": "mt-10",
         "Highlights": "mt-8",
         "Outcome": "mt-12",
         "Stack": "mt-8",
@@ -5098,8 +5101,8 @@ def test_round27_section_wrapper_gaps_by_kind(app):
         assert match is not None, heading
         assert match.group(1).startswith(wrapper), (heading, match.group(1))
         if heading == "Constraints":
-            # Round54: exactly mt-8, no pt-8/border-t ruled special.
-            assert match.group(1) == "mt-8", match.group(1)
+            # Round59: exactly mt-10, no pt-8/border-t ruled special.
+            assert match.group(1) == "mt-10", match.group(1)
     assert "mt-10 pt-8 border-t" not in section
     # h2 margins uniform.
     for tag in re.findall(r"<h2[^>]*>", section):
@@ -5247,7 +5250,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "stayed maintainable while everything around it changed."
     )
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     combined = " ".join(
         [
@@ -5276,8 +5279,8 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     assert details["aimerge"]["run"] == [
         "$ git merge feature-branch",
         "$ aimerge",
-        "INFO: Conflict processing completed.",
         "# unattended: aimerge --auto",
+        "INFO: AI suggestion applied.",
     ]
 
 
@@ -5522,7 +5525,7 @@ def test_round29_constraints_wrapper_normalized(app):
     ]
     assert "Deliberate ruled break" not in source
     assert "pt-8 border-t" not in region
-    assert '<div class="mt-8">' in region
+    assert '<div class="mt-10">' in region
     _, section = _slug_focus_html(app, "qblog", "qblog")
     assert '<div class="mt-10">' in section
     # Sublabel paragraph stays under the Constraints heading.
@@ -5689,8 +5692,8 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
     assert aimerge["run"] == [
         "$ git merge feature-branch",
         "$ aimerge",
-        "INFO: Conflict processing completed.",
         "# unattended: aimerge --auto",
+        "INFO: AI suggestion applied.",
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert new_text in unescape(section)
@@ -5756,7 +5759,9 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
         return " ".join(str(text).lower().strip().split())
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
-    new_outcome = "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+    new_outcome = (
+        "New essays go live with the next deploy — no settings pages to visit."
+    )
     assert qblog["outcome"] == new_outcome
     # Old outcome phrases gone from app.py entirely (no substitution path
     # in the template reintroduces them; tile keeps the {essays} count).
@@ -5813,7 +5818,7 @@ def test_round31_constraints_wrapper_no_ruled_break(app):
     ]
     assert "Deliberate ruled break" not in source
     assert "to separate the stack from the closing sections" not in source
-    assert '<div class="mt-8">' in region
+    assert '<div class="mt-10">' in region
     assert "pt-8" not in region and "border-t" not in region
     _, section = _slug_focus_html(app, "qblog", "qblog")
     assert '<div class="mt-10">' in section
@@ -6597,7 +6602,7 @@ def test_round37_merged_h3_ruled_breaks(app):
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert '<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>' in aicom
     assert (
-        re.search(r'<div class="mt-8">\s*<h2[^>]*>Constraints</h2>', aicom) is not None
+        re.search(r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', aicom) is not None
     )
     assert (
         'class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10"' not in aicom
@@ -6676,7 +6681,7 @@ def test_round38_qblog_outcome_and_cta_copy_counts(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     assert qblog["cta_body"] == (
         "I build publishing sites where the essay is the whole page — nothing else competes for attention."
@@ -6904,7 +6909,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
     # qblog outcome copy (round41 wording).
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -7166,7 +7171,7 @@ def test_round40_copy_motion_cta_contrast_heading_and_dialog_guard(app):
         assert _norm(source) not in body, source
 
     porla = app_module.PROJECT_DETAILS["porla"]
-    learnings = "Attendance stops depending on a second app students forget to open."
+    learnings = "The chat thread turned out to be the gradebook, the classroom, and the reminder system."
     assert porla["learnings"] == learnings
     learnings_norm = _norm(learnings)
     for source in (porla["claim"], porla["cta"], porla["outcome"]):
@@ -7248,13 +7253,13 @@ def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
         ) == (1200, 856)
 
 
-def test_round41_copy_outcomes_cta_bodies_disjoint_and_tashkent_outcome(app):
+def test_round41_copy_outcomes_cta_bodies_disjoint_and_deploy_outcome(app):
     import app as app_module
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert (
         qblog["outcome"]
-        == "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        == "New essays go live with the next deploy — no settings pages to visit."
     )
     assert qblog["cta_body"] == (
         "I build publishing sites where the essay is the whole page — nothing else competes for attention."
@@ -7287,18 +7292,18 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_tashkent_outcome(app):
         [qblog["problem"], qblog["process"], *qblog["highlights"], *tile_texts],
     )
 
-    # Round58: "Tashkent" lives only in the qblog outcome (app.py);
-    # no template carries it. The pre-round58 outcome is gone.
+    # Round59: the qblog outcome is the deploy sentence (app.py only);
+    # no template carries a competing outcome. "Tashkent" is gone.
     root = Path(app.root_path)
-    assert qblog["outcome"].count("Tashkent") == 1
-    assert "Tashkent" in (root / "app.py").read_text()
+    assert qblog["outcome"].count("Tashkent") == 0
+    assert "Tashkent" not in (root / "app.py").read_text()
     for tpl in (root / "templates").rglob("*.html"):
         assert "Tashkent" not in tpl.read_text(), tpl
     assert "Essays publish by pushing to git" not in (root / "app.py").read_text()
 
     _, qsection = _slug_focus_html(app, "qblog", "qblog")
     assert qblog["outcome"] in qsection
-    assert "Tashkent" in qsection
+    assert "Tashkent" not in qsection
     qhtml, _ = _slug_focus_html(app, "qblog", "qblog")
     assert qblog["cta_body"] in _cta_segment(qhtml)
 
@@ -7477,7 +7482,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     assert qblog["constraints"] == (
         "No comments or accounts by design — the surface stays small."
@@ -7705,7 +7710,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     qblog = details["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     # "babysit" survives only in the process field (count == 1 overall).
     assert " ".join(all_strings(qblog)).count("babysit") == 1
@@ -9009,7 +9014,7 @@ def test_round49_copy_exact():
     details = app_module.PROJECT_DETAILS
     assert (
         details["qblog"]["outcome"]
-        == "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        == "New essays go live with the next deploy — no settings pages to visit."
     )
     assert (
         details["porla"]["cta_body"]
@@ -9219,7 +9224,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     assert "fast" not in _norm(qblog["outcome"])
     assert "light" not in _norm(qblog["outcome"])
@@ -9531,7 +9536,9 @@ def test_round50_transcripts_per_slug(app):
 def test_round51_qblog_outcome_rendered_at_source(app):
     import app as app_module
 
-    new_outcome = "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+    new_outcome = (
+        "New essays go live with the next deploy — no settings pages to visit."
+    )
     old_outcome = "Essays open quietly, one column, nothing competing for attention."
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == new_outcome
@@ -9910,7 +9917,7 @@ def test_round53_constraints_learnings_standalone_everywhere(app):
         d = details[slug]
         assert h2_constraints in section, slug
         assert (
-            re.search(r'<div class="mt-8">\s*<h2[^>]*>Constraints</h2>', section)
+            re.search(r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', section)
             is not None
         ), slug
         merged_c = (
@@ -10088,7 +10095,7 @@ def test_round54_spacing_by_tier_on_qblog(app):
         "Highlights": "mt-8",
         "Outcome": "mt-12",
         "Stack": "mt-8",
-        "Constraints": "mt-8",
+        "Constraints": "mt-10",
         "Learnings": "mt-8",
     }
     for heading, wrapper in expected.items():
@@ -10633,7 +10640,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     assert_disjoint(
         qblog["outcome"],
@@ -10765,14 +10772,13 @@ def test_round58_qblog_outcome_result_first_rendered_and_disjoint(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     new_outcome = (
-        "The blog looks the same on a phone in Tashkent as on a desktop "
-        "— no app, no account."
+        "New essays go live with the next deploy — no settings pages to visit."
     )
     old_outcome = "Essays publish by pushing to git — the repo is the whole newsroom."
     assert qblog["outcome"] == new_outcome
     # Why checked first: it carries none of the outcome's key words, so
     # no why edit is needed and the outcome stays disjoint from it too.
-    for word in ("tashkent", "app", "account"):
+    for word in ("deploy", "settings", "visit"):
         assert word not in _norm(qblog["why"]), word
 
     def assert_disjoint(text, sources):
@@ -10799,7 +10805,7 @@ def test_round58_qblog_outcome_result_first_rendered_and_disjoint(app):
     assert old_outcome not in app_source
     html, section = _slug_focus_html(app, "qblog", "qblog")
     assert section.count(new_outcome) == 1
-    assert section.count("Tashkent") == 1
+    assert section.count("Tashkent") == 0
     assert new_outcome in html
     assert old_outcome not in html
 
@@ -10811,8 +10817,8 @@ def test_round58_aimerge_unattended_run_line_disjoint_from_highlights(app):
     assert aimerge["run"] == [
         "$ git merge feature-branch",
         "$ aimerge",
-        "INFO: Conflict processing completed.",
         "# unattended: aimerge --auto",
+        "INFO: AI suggestion applied.",
     ]
     assert (
         "# or batch: aimerge --auto" not in (Path(app.root_path) / "app.py").read_text()
@@ -10991,3 +10997,187 @@ def test_round58_vercel_projects_html_cache_rule(app):
     assert by_src["/static/(.*)"]["headers"]["cache-control"] == (
         "public, max-age=31536000, immutable"
     )
+
+
+def _assert_disjoint_both_ways(text, sources):
+    body = _norm(text)
+    for source in sources:
+        assert body not in _norm(source), source
+        assert _norm(source) not in body, source
+        for sentence in re.split(r"(?<=[.!?])\s+", str(source)):
+            if sentence.strip():
+                assert _norm(sentence) not in body, sentence
+                assert body not in _norm(sentence), sentence
+
+
+def test_round59_qblog_outcome_true_source_rendered_once_and_disjoint(app):
+    import app as app_module
+
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    outcome = "New essays go live with the next deploy — no settings pages to visit."
+    assert qblog["outcome"] == outcome
+    root = Path(app.root_path)
+    app_source = (root / "app.py").read_text()
+    tpl_source = (root / "templates" / "projects.html").read_text()
+    # True source is the PROJECT_DETAILS dict via _focus_outcome_text;
+    # no competing hard-coded outcome string in app.py or the template.
+    assert app_source.count(outcome) == 1
+    assert tpl_source.count(outcome) == 0
+    for competing in (
+        "Tashkent",
+        "From draft to published",
+        "Essays open quietly",
+        "One git push publishes",
+    ):
+        assert competing not in app_source, competing
+        assert competing not in tpl_source, competing
+    assert (
+        "{% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}"
+        in tpl_source
+    )
+    tile_texts = [f"{s['value']} {s['label']}" for s in qblog.get("stats", [])] + [
+        qblog["evidence"],
+        "13 essays published so far",
+    ]
+    _assert_disjoint_both_ways(
+        outcome,
+        [
+            qblog["problem"],
+            qblog["process"],
+            qblog["constraints"],
+            qblog["cta"],
+            qblog["cta_body"],
+            *qblog["highlights"],
+            *tile_texts,
+        ],
+    )
+    html, section = _slug_focus_html(app, "qblog", "qblog")
+    assert section.count(outcome) == 1, section.count(outcome)
+    assert html.count(outcome) == 1, html.count(outcome)
+
+
+def test_round59_aimerge_run_tail_ends_at_applied(app):
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["run"] == [
+        "$ git merge feature-branch",
+        "$ aimerge",
+        "# unattended: aimerge --auto",
+        "INFO: AI suggestion applied.",
+    ]
+    assert "INFO: Conflict processing completed." not in "\n".join(aimerge["run"])
+    # Transcript (details) unchanged: still ends at the completed line.
+    assert aimerge["transcript"][-1] == "INFO: Conflict processing completed."
+    assert aimerge["transcript"][-3:] == [
+        "INFO: Updated example.txt with AI resolutions.",
+        "",
+        "INFO: Conflict processing completed.",
+    ]
+    highlight_texts = []
+    for h in aimerge["highlights"]:
+        highlight_texts += [h["label"], h["text"]]
+    for line in aimerge["run"]:
+        _assert_disjoint_both_ways(line, highlight_texts)
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    run_pre = re.search(r"Run it</h2>\s*<pre[^>]*>(.*?)</pre>", section, re.S)
+    assert run_pre is not None
+    run_lines = unescape(run_pre.group(1)).splitlines()
+    assert run_lines[-1] == "INFO: AI suggestion applied.", run_lines
+    assert "INFO: Conflict processing completed." not in run_lines
+
+
+def test_round59_porla_learnings_exact_and_disjoint(app):
+    import app as app_module
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    learnings = (
+        "The chat thread turned out to be the gradebook, the classroom, "
+        "and the reminder system."
+    )
+    assert porla["learnings"] == learnings
+    assert (
+        "Attendance stops depending on a second app"
+        not in (Path(app.root_path) / "app.py").read_text()
+    )
+    highlight_texts = [
+        h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]
+    ]
+    _assert_disjoint_both_ways(
+        learnings,
+        [
+            porla["cta"],
+            porla["why"],
+            porla["outcome"],
+            porla["process"],
+            porla["cta_body"],
+            *highlight_texts,
+        ],
+    )
+    _, section = _slug_focus_html(app, "porla", "porla")
+    assert learnings in section
+
+
+def test_round59_constraints_wrapper_mt10_only(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    region = source.split("{% macro sec_constraints", 1)[1].split("{% endmacro %}", 1)[
+        0
+    ]
+    assert '<div class="mt-10">' in region
+    assert "pt-8" not in region
+    assert "border-t" not in region
+    assert "The tradeoffs, stated plainly." in region
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        match = re.search(r'<div class="([^"]*)">\s*<h2[^>]*>Constraints</h2>', section)
+        assert match is not None, slug
+        assert match.group(1) == "mt-10", (slug, match.group(1))
+        assert "mt-10 pt-8 border-t" not in section, slug
+
+
+def test_round59_sec_cta_single_anchor_dom_order_unchanged(app):
+    import app as app_module
+
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
+    assert sec_cta.count("<a") == 1
+    assert sec_cta.count('<div class="flex flex-col') == 1
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, title in titles.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        style = detail["cta_style"]
+        classes = app_module.CTA_STYLE_CLASSES[style]
+        html, _ = _slug_focus_html(app, title, slug)
+        cta = unescape(_cta_segment(html))
+        marker_idx = {
+            "heading": cta.index(detail["cta"]),
+            "body": cta.index(detail["cta_body"]),
+            "button": cta.index(detail["cta_button"]["label"]),
+        }
+        native = detail.get("cta_native")
+        if native and style in ("terminal", "band", "bubble"):
+            marker_idx["native"] = cta.index(native["text"])
+        dom_order = [
+            name for name, _ in sorted(marker_idx.items(), key=lambda kv: kv[1])
+        ]
+        expected_order = ["heading", "body"]
+        if "native" in marker_idx:
+            expected_order.append("native")
+        expected_order.append("button")
+        assert dom_order == expected_order, (slug, dom_order)
+        label = detail["cta_button"]["label"]
+        anchor = re.search(
+            r"<a\b([^>]*)>\s*" + re.escape(label) + r"\b(.*?)</a>", cta, re.S
+        )
+        assert anchor is not None, slug
+        assert classes["button"] in anchor.group(1), slug
+        assert classes["button_order"] in anchor.group(1), slug
+        assert detail["cta_button"]["href"] in anchor.group(1), slug
+    # Bubble (porla): text inside the bubble-colored inner div (via the
+    # map text_wrap), button sibling after that div closes.
+    porla_html, _ = _slug_focus_html(app, "porla", "porla")
+    cta = unescape(_cta_segment(porla_html))
+    bubble_wrap = app_module.CTA_STYLE_CLASSES["bubble"]["text_wrap"]
+    assert bubble_wrap in cta
+    bubble_close = cta.index("</div>", cta.index("@porlabot"))
+    assert cta.index("@porlabot") < bubble_close < cta.index("Open the bot")

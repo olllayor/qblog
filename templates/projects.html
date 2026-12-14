@@ -260,7 +260,7 @@
 
 {% macro sec_constraints(detail, sublabel=true) %}
 	{% if detail and detail.constraints %}
-	<div class="mt-8">
+	<div class="mt-10">
 	<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>
 	{% if sublabel %}<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">The tradeoffs, stated plainly.</p>{% endif %}
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.constraints }}</p>
