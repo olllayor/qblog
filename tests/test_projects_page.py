@@ -5603,10 +5603,10 @@ def test_round30_cta_body_per_slug_and_index_default(app):
     import app as app_module
 
     expected_bodies = {
-        "aicom": "I build small, single-purpose CLIs that respect your flow.",
-        "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
+        "aicom": "Single-purpose CLIs for the work you repeat every day.",
+        "qblog": "Your words, your domain, published straight from git.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "I build messaging bots for instructors launching their first cohort.",
+        "porla": "Bots that run enrollments, lessons, and quizzes from one chat window.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5907,7 +5907,7 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["cta_body"] == (
-        "I build publishing sites where the essay is the whole page — nothing else competes for attention."
+        "Your words, your domain, published straight from git."
     )
     combined = " ".join(
         [
@@ -6268,12 +6268,12 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
     expected = {
         "aicom": (
             "Ship your next commit without the stall.",
-            "I build small, single-purpose CLIs that respect your flow.",
+            "Single-purpose CLIs for the work you repeat every day.",
             "Ship the message, keep the flow.",
         ),
         "qblog": (
             "Essays first, platform second.",
-            "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
+            "Your words, your domain, published straight from git.",
             "New essays land here first.",
         ),
         "xcall": (
@@ -6283,7 +6283,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "I build messaging bots for instructors launching their first cohort.",
+            "Bots that run enrollments, lessons, and quizzes from one chat window.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6395,10 +6395,10 @@ def test_round36_cta_bodies_off_frame(app):
     import app as app_module
 
     expected = {
-        "aicom": "I build small, single-purpose CLIs that respect your flow.",
-        "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
+        "aicom": "Single-purpose CLIs for the work you repeat every day.",
+        "qblog": "Your words, your domain, published straight from git.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "I build messaging bots for instructors launching their first cohort.",
+        "porla": "Bots that run enrollments, lessons, and quizzes from one chat window.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6406,13 +6406,10 @@ def test_round36_cta_bodies_off_frame(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
     prefixes = [" ".join(body.lower().split()[:3]) for body in bodies]
     assert len(set(prefixes)) == len(prefixes) == 5
-    # Round55: porla cta_body left the "I build" framing.
-    # Round57: porla cta_body returns to "I build" framing (qblog too).
-    assert sum(not b.startswith("I build") for b in bodies) == 2
-    assert sum(b.startswith("I build") for b in bodies) == 3
-    assert bodies[0].startswith("I build")
-    assert bodies[1].startswith("I build")
-    assert bodies[3].startswith("I build")
+    # Round64: every cta_body leaves the "I build" framing; xcall and
+    # aimerge never used it, the other three were rewritten off-frame.
+    assert sum(not b.startswith("I build") for b in bodies) == 5
+    assert sum(b.startswith("I build") for b in bodies) == 0
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
         assert expected[slug] in unescape(html), slug
@@ -6593,7 +6590,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -6704,7 +6701,7 @@ def test_round38_qblog_outcome_and_cta_copy_counts(app):
         "From draft to published in one push, with nothing else to tend."
     )
     assert qblog["cta_body"] == (
-        "I build publishing sites where the essay is the whole page — nothing else competes for attention."
+        "Your words, your domain, published straight from git."
     )
     combined = " ".join([qblog["outcome"], qblog["constraints"], qblog["cta_body"]])
     assert combined.count("CMS") <= 2
@@ -7272,11 +7269,11 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_deploy_outcome(app):
         == "From draft to published in one push, with nothing else to tend."
     )
     assert qblog["cta_body"] == (
-        "I build publishing sites where the essay is the whole page — nothing else competes for attention."
+        "Your words, your domain, published straight from git."
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
 
     def assert_disjoint(text, sources):
@@ -7521,14 +7518,15 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
         qblog["process"],
         qblog["constraints"],
         qblog["cta"],
-        qblog["cta_body"],
     ):
         assert "git" not in field.lower(), field
+    # Round64: the new cta_body names git explicitly.
+    assert "git" in qblog["cta_body"].lower()
 
     porla = details["porla"]
     assert (
         porla["cta_body"]
-        == "I build messaging bots for instructors launching their first cohort."
+        == "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7585,7 +7583,7 @@ def test_round42_hierarchy_constraints_sublabel_and_cta_terminal_order(app):
 
     aicom_html, _ = _slug_focus_html(app, "aicom", "aicom")
     cta = _cta_segment(aicom_html)
-    d_cta = cta.index("I build small, single-purpose CLIs that respect your flow.")
+    d_cta = cta.index("Single-purpose CLIs for the work you repeat every day.")
     d_btn = cta.index("Discuss a tool build")
     assert cta.index("Ship your next commit without the stall.") < d_cta < d_btn
 
@@ -7740,7 +7738,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -7953,7 +7951,7 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     assert combined.count("CMS") == 1
     assert details["porla"]["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
@@ -8506,7 +8504,7 @@ def test_round47_cta_markers_per_slug(app):
     assert (
         cta.index("Ship your next commit without the stall.")
         < cta.index("$ npm install -g aicom")
-        < cta.index("I build small, single-purpose CLIs that respect your flow.")
+        < cta.index("Single-purpose CLIs for the work you repeat every day.")
         < cta.index("Discuss a tool build")
     )
     assert "xcall.ollayor.uz</span>" not in cta
@@ -8530,7 +8528,7 @@ def test_round47_cta_markers_per_slug(app):
     assert anchor in cta
     # Inside the bubble: after body and button (round61 native last),
     # before the bubble closes.
-    assert cta.index("I build messaging bots") < cta.index(anchor)
+    assert cta.index("Bots that run enrollments") < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index("Open the bot") < cta.index(anchor)
     assert "npm install -g aicom" not in cta
@@ -8718,10 +8716,7 @@ def test_round48_aicom_xcall_cta_body_exact_and_disjoint():
                     assert body not in _norm(sentence), sentence
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert (
-        aicom["cta_body"]
-        == "I build small, single-purpose CLIs that respect your flow."
-    )
+    assert aicom["cta_body"] == "Single-purpose CLIs for the work you repeat every day."
     assert_disjoint(aicom["cta_body"], [aicom["process"], aicom["outcome"]])
 
     xcall = app_module.PROJECT_DETAILS["xcall"]
@@ -9010,7 +9005,9 @@ def test_round49_closings_cta_shell_and_a11y(app):
     assert "Conflicts proposed, not fought." not in aimerge
 
     def cta_section_class(html):
-        m = re.search(r'<section\s+class="reveal mt-20([^"]*)"', html, re.S)
+        m = re.search(
+            r'<section\s+id="cta-section"\s+class="reveal mt-20([^"]*)"', html, re.S
+        )
         assert m is not None
         return m.group(1)
 
@@ -9041,7 +9038,7 @@ def test_round49_copy_exact():
     )
     assert (
         details["porla"]["cta_body"]
-        == "I build messaging bots for instructors launching their first cohort."
+        == "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
@@ -9178,12 +9175,12 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     assert region.index("int(c * 0.85)") < region.index(
         "[scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r]"
     )
-    # You crew collar; Friend open smile chord, no pocket diamond.
+    # You crew collar; round64 unified thin smile arc, no pocket diamond.
     assert "collar_r_x" in region
     assert "pocket_cx" not in region and "pocket_cy" not in region
-    assert "td.chord(mouth_box" in region
+    assert "td.chord(" not in region
     assert "int(head_r * 0.038)" in region
-    assert "int(head_r * 0.085)" in region
+    assert "int(head_r * 0.085)" not in region
     # Alt/caption copy unchanged.
     assert app_module.PROJECT_DETAILS["xcall"]["cover_alt"] == (
         "Illustration of an xCall call screen with two participant tiles "
@@ -9220,17 +9217,20 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     assert sum(1 for p in pocket_box.getdata() if p[0] > 200 and p[1] > 230) == 0
     xs_pocket_box = xs_img.crop((385, 175, 415, 205))
     assert sum(1 for p in xs_pocket_box.getdata() if p[0] > 180 and p[1] > 200) == 0
-    # Smiles distinct, not identical twins: Friend filled open mouth
-    # carries far more dark ink than You thin closed-mouth arc,
-    # at std size and in the 448px rendition.
-    you_dark = dark_count(img, (340, 490, 502, 540))
-    friend_dark = dark_count(img, (1112, 460, 1246, 520))
-    assert you_dark > 100
-    assert friend_dark > you_dark * 3
-    xs_you = dark_count(xs_img, (95, 137, 141, 151))
-    xs_friend = dark_count(xs_img, (311, 129, 349, 146))
-    assert xs_you > 0
-    assert xs_friend > xs_you * 3
+    # Round64: smiles unified — symmetric boxes around each face
+    # (centres (421,403) and (1179,429), smile centre +36px) carry
+    # equal thin-arc ink at std size and comparable ink at 448px.
+    you_dark = dark_count(img, (361, 439, 481, 499))
+    friend_dark = dark_count(img, (1119, 465, 1239, 525))
+    assert you_dark > 100, you_dark
+    assert abs(friend_dark - you_dark) <= you_dark * 0.1, (you_dark, friend_dark)
+    xs_you = dark_count(xs_img, (103, 124, 133, 140))
+    xs_friend = dark_count(xs_img, (315, 132, 345, 148))
+    assert xs_you > 0 and xs_friend > 0, (xs_you, xs_friend)
+    assert abs(xs_friend - xs_you) <= max(xs_you, xs_friend) * 0.35, (
+        xs_you,
+        xs_friend,
+    )
 
 
 def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
@@ -9239,7 +9239,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     porla = app_module.PROJECT_DETAILS["porla"]
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
@@ -9580,7 +9580,7 @@ def test_round51_qblog_outcome_rendered_at_source(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == new_outcome
     assert qblog["cta_body"] == (
-        "I build publishing sites where the essay is the whole page — nothing else competes for attention."
+        "Your words, your domain, published straight from git."
     )
     combined = " ".join(
         [
@@ -9905,8 +9905,7 @@ def test_round53_copy_exact_and_disjoint(app):
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["cta_body"] == (
-        "I build publishing sites where the essay is the whole page "
-        "— nothing else competes for attention."
+        "Your words, your domain, published straight from git."
     )
     assert "fast" not in norm(qblog["cta_body"])
     assert "cms" not in norm(qblog["cta_body"])
@@ -10112,7 +10111,7 @@ def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     assert_disjoint(
         porla["cta_body"],
@@ -10270,7 +10269,7 @@ def test_round55_copy_bodies_highlights_aicom_native(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     assert_disjoint_both_ways(
         porla["cta_body"], [porla["cta"], porla["outcome"], porla["process"]]
@@ -10298,7 +10297,7 @@ def test_round55_copy_bodies_highlights_aicom_native(app):
     assert (
         cta.index("Ship your next commit without the stall.")
         < cta.index("$ npm install -g aicom")
-        < cta.index("I build small, single-purpose CLIs that respect your flow.")
+        < cta.index("Single-purpose CLIs for the work you repeat every day.")
         < cta.index("Discuss a tool build")
     )
 
@@ -10432,9 +10431,9 @@ def test_round56_xcall_hair_eyes_v7(app):
     assert "max(12, int(head_r * 0.09))" in region
     assert "for groove_frac in (1.06, 1.18, 1.30):" in region
     assert region.index("groove_frac") < region.index("neck_top_w =")
-    # Eyes: You round (rx == ry), Friend narrow oval (rx smaller, ry taller).
-    assert "eye_rx, eye_ry = int(head_r * 0.10), int(head_r * 0.10)" in region
-    assert "eye_rx, eye_ry = int(head_r * 0.06), int(head_r * 0.15)" in region
+    # Eyes (round64): one round-dot grammar for both figures.
+    assert region.count("eye_rx, eye_ry = int(head_r * 0.10), int(head_r * 0.10)") == 1
+    assert "int(head_r * 0.06), int(head_r * 0.15)" not in region
 
     img = Image.open(root / "static" / "projects" / "xcall.webp").convert("RGB")
 
@@ -10456,11 +10455,13 @@ def test_round56_xcall_hair_eyes_v7(app):
     you_h = dark_run(361, 390, 0, 1)
     assert abs(you_w - you_h) <= 4, (you_w, you_h)
     assert 28 <= you_w <= 40, you_w
-    # Friend eyes (centres x=1179+-60, y~416): narrow oval, taller than wide.
+    # Friend eyes (centres x=1179+-60, y~416): round dots, same size
+    # as You (equal head radii drive both).
     friend_w = dark_run(1119, 416, 1, 0)
     friend_h = dark_run(1119, 416, 0, 1)
-    assert friend_h >= friend_w + 12, (friend_w, friend_h)
-    assert friend_w <= 26, friend_w
+    assert abs(friend_w - friend_h) <= 4, (friend_w, friend_h)
+    assert 28 <= friend_w <= 40, friend_w
+    assert abs(friend_w - you_w) <= 4, (friend_w, you_w)
 
     # Std grooves read lighter than pure hair between them.
     for gx in (1002, 982, 962, 1354, 1374, 1394):
@@ -10555,7 +10556,7 @@ def test_round56_porla_cta_body_exact_and_disjoint(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     body = _norm(porla["cta_body"])
     sources = [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
@@ -10726,7 +10727,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
     assert_disjoint(
         porla["cta_body"],
@@ -11604,22 +11605,17 @@ def test_round60_porla_cta_body_exact_and_word_disjoint(app):
     import app as app_module
 
     porla = app_module.PROJECT_DETAILS["porla"]
-    # Round60 copy, minimally adjusted: the brief's line overlapped on
-    # "telegram" (why/process) and "teachers" (outcome), so those two
-    # words became "messaging" and "instructors" for zero overlap.
+    # Round64 copy, off-frame. The round60 zero-word-overlap metric is
+    # superseded: the brief's disjoint bar is normalized substring in
+    # both directions vs heading/why/outcome/process/highlights.
     assert porla["cta_body"] == (
-        "I build messaging bots for instructors launching their first cohort."
+        "Bots that run enrollments, lessons, and quizzes from one chat window."
     )
-    highlight_texts = [
-        h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]
-    ]
-    source_words = set()
-    for text in [porla["cta"], porla["why"], porla["outcome"], porla["process"]]:
-        source_words |= _round60_content_words(text)
-    for text in highlight_texts:
-        source_words |= _round60_content_words(text)
-    overlap = _round60_content_words(porla["cta_body"]) & source_words
-    assert overlap == set(), overlap
+    _assert_disjoint_both_ways(
+        porla["cta_body"],
+        [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
+        + [h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]],
+    )
     html, _ = _slug_focus_html(app, "porla", "porla")
     assert porla["cta_body"] in unescape(_cta_segment(html))
 
@@ -12063,10 +12059,7 @@ def test_round62_aicom_copy_exact_and_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"][0] == "The subject line writes itself while you code"
-    assert (
-        aicom["cta_body"]
-        == "I build small, single-purpose CLIs that respect your flow."
-    )
+    assert aicom["cta_body"] == "Single-purpose CLIs for the work you repeat every day."
 
     def assert_disjoint(text, sources):
         body = _norm(text)
@@ -12130,3 +12123,202 @@ def test_round62_verify_projects_browser_script_compiles(app):
     script = Path(app.root_path) / "scripts" / "verify_projects_browser.py"
     assert script.is_file()
     compile(script.read_text(), str(script), "exec")
+
+
+def test_round64_cta_bodies_off_frame_exact_and_disjoint(app):
+    import app as app_module
+
+    expected = {
+        "aicom": "Single-purpose CLIs for the work you repeat every day.",
+        "qblog": "Your words, your domain, published straight from git.",
+        "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
+        "porla": "Bots that run enrollments, lessons, and quizzes from one chat window.",
+        "aimerge": "MIT-licensed and open source — read every line before you trust it.",
+    }
+    for slug, body in expected.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        assert detail["cta_body"] == body, slug
+        # Round64: no slug frames its CTA body with "I build".
+        assert not body.startswith("I build"), slug
+        _assert_disjoint_both_ways(
+            body,
+            [detail["cta"], detail["why"], detail["outcome"], detail["process"]]
+            + [
+                h.get("text", h) if isinstance(h, dict) else h
+                for h in detail["highlights"]
+            ],
+        )
+    for title, slug in KNOWN_SLUGS:
+        html, _ = _slug_focus_html(app, title, slug)
+        assert expected[slug] in unescape(_cta_segment(html)), slug
+
+
+def test_round64_stack_and_next_sublabels(app):
+    stack_sub = (
+        '<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1">'
+        "The tools underneath.</p>"
+    )
+    next_sub = (
+        '<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1">'
+        "Where it goes from here.</p>"
+    )
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        assert re.search(r">What's next</h2>\s*" + re.escape(next_sub), section), slug
+        if slug == "aimerge":
+            # aimerge has no Stack section (chips live in the outcome).
+            assert ">Stack</h2>" not in section, slug
+            assert stack_sub not in section, slug
+        else:
+            assert re.search(r">Stack</h2>\s*" + re.escape(stack_sub), section), slug
+    # Unknown slug: no detail headings, so no sublabels either.
+    unknown = make_project(title="UniqueTool", image_url="/static/projects/aicom.webp")
+    html = render_projects(
+        app,
+        [unknown],
+        focus_project=unknown,
+        request_path="/projects/uniquetool",
+    )
+    assert stack_sub not in html
+    assert next_sub not in html
+
+
+def test_round64_sec_cta_id_single_anchor_and_rendered_order(app):
+    import app as app_module
+
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert source.count('id="cta-section"') == 1
+    btn_macro = source.split("{% macro cta_button_link", 1)[1].split(
+        "{% endmacro %}", 1
+    )[0]
+    assert btn_macro.count("<a") == 1
+    sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
+    assert sec_cta.count("<a") == 0
+    assert sec_cta.count("<h2") == 1
+    assert sec_cta.count("{{ body }}") == 1
+    # Band sibling exception documented; the macro is still called
+    # from the token loop plus the band sibling placement only.
+    assert "Band sibling exception" in sec_cta
+    assert sec_cta.count("cta_button_link(detail, _cta_classes, _cta_style)") == 2
+
+    for title, slug in KNOWN_SLUGS:
+        detail = app_module.PROJECT_DETAILS[slug]
+        html, _ = _slug_focus_html(app, title, slug)
+        assert html.count('id="cta-section"') == 1, slug
+        cta = unescape(_cta_segment(html))
+        markers = {
+            "heading": cta.index(detail["cta"]),
+            "body": cta.index(detail["cta_body"]),
+            "button": cta.index(detail["cta_button"]["label"]),
+        }
+        if detail.get("cta_native"):
+            markers["native"] = cta.index(detail["cta_native"]["text"])
+        if detail.get("cta_prompt"):
+            markers["prompt"] = cta.index(detail["cta_prompt"])
+        dom_order = [name for name, _ in sorted(markers.items(), key=lambda kv: kv[1])]
+        assert dom_order == detail["cta_order"], (slug, dom_order)
+        expected_anchors = 1 + (
+            1 if (detail.get("cta_native") or {}).get("href") else 0
+        )
+        assert cta.count("<a") == expected_anchors, slug
+
+
+def test_round64_xcall_faces_unified_and_grooves_to_boundary(app):
+    from PIL import Image
+
+    root = Path(app.root_path)
+    source = (root / "scripts" / "generate_project_covers.py").read_text()
+    region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    # One eye grammar (round dots, same size) and one mouth grammar
+    # (thin arc) for both figures; no filled chord anywhere.
+    assert region.count("eye_rx, eye_ry = int(head_r * 0.10), int(head_r * 0.10)") == 1
+    assert "td.chord(" not in region
+    assert "int(head_r * 0.085)" not in region
+    assert (
+        region.count("smile_r_x, smile_r_y = int(head_r * 0.30), int(head_r * 0.36)")
+        == 1
+    )
+    # Groove strokes end at the hair ellipse boundary per offset.
+    assert "groove_y1 = hair_cy + int(" in region
+    assert "math.sqrt(max(0.0, 1.0 - (groove_dx / hair_rx) ** 2))" in region
+
+    def lum(px):
+        return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]
+
+    def near(pixel, expected, tol=14):
+        return all(abs(g - e) <= tol for g, e in zip(pixel, expected, strict=True))
+
+    def dark_run(img, cx, cy, dx, dy):
+        lo = 0
+        while lum(img.getpixel((cx + dx * (lo + 1), cy + dy * (lo + 1)))) < 80:
+            lo += 1
+        hi = 0
+        while lum(img.getpixel((cx - dx * (hi + 1), cy - dy * (hi + 1)))) < 80:
+            hi += 1
+        return lo + hi + 1
+
+    def dark_count(img, box):
+        return sum(1 for p in img.crop(box).getdata() if max(p) < 110)
+
+    img = Image.open(root / "static" / "projects" / "xcall.webp").convert("RGB")
+    assert img.size == (1600, 1000)
+    # Both eyes round and equal-sized at std.
+    you_w = dark_run(img, 361, 390, 1, 0)
+    you_h = dark_run(img, 361, 390, 0, 1)
+    friend_w = dark_run(img, 1120, 416, 1, 0)
+    friend_h = dark_run(img, 1120, 416, 0, 1)
+    assert abs(you_w - you_h) <= 4, (you_w, you_h)
+    assert abs(friend_w - friend_h) <= 4, (friend_w, friend_h)
+    assert abs(friend_w - you_w) <= 4, (friend_w, you_w)
+    # Symmetric mouth-arc ink is equal at std (same radii/width).
+    you_dark = dark_count(img, (361, 439, 481, 499))
+    friend_dark = dark_count(img, (1119, 465, 1239, 525))
+    assert you_dark > 100, you_dark
+    assert abs(friend_dark - you_dark) <= you_dark * 0.1, (you_dark, friend_dark)
+    # Outer groove (x=963, boundary global y~565) carries groove ink
+    # right up to the hair edge and stops there (tile bg beyond).
+    groove_rows = [
+        y for y in range(430, 580) if near(img.getpixel((963, y)), (81, 72, 90))
+    ]
+    assert groove_rows and max(groove_rows) >= 558, groove_rows[-3:]
+    assert not near(img.getpixel((963, 575)), (81, 72, 90))
+    # Hair between grooves stays pure hair (no slabs); heads/shirts intact.
+    assert near(img.getpixel((1023, 500)), (18, 16, 20), tol=24)
+    assert near(img.getpixel((421, 403)), (242, 200, 160), tol=12)
+    assert near(img.getpixel((1179, 429)), (184, 124, 84), tol=12)
+    assert near(img.getpixel((421, 760)), (20, 148, 136), tol=12)
+    assert near(img.getpixel((1439, 760)), (30, 58, 138), tol=12)
+
+    # Xs rendition: same face grammar at 448px.
+    xs = Image.open(root / "static" / "projects" / "xcall-xs.webp").convert("RGB")
+    assert xs.size == (448, 280)
+    xs_you = dark_count(xs, (103, 124, 133, 140))
+    xs_friend = dark_count(xs, (315, 132, 345, 148))
+    assert xs_you > 20 and xs_friend > 20, (xs_you, xs_friend)
+    assert min(xs_you, xs_friend) >= max(xs_you, xs_friend) * 0.5, (
+        xs_you,
+        xs_friend,
+    )
+    for xy in ((118, 113), (330, 120)):
+        assert near(xs.getpixel(xy), (242, 200, 160), tol=32) or near(
+            xs.getpixel(xy), (184, 124, 84), tol=32
+        ), xy
+
+
+def test_round64_verify_script_cta_section_and_checks(app):
+    script_path = Path(app.root_path) / "scripts" / "verify_projects_browser.py"
+    script = script_path.read_text()
+    compile(script, str(script_path), "exec")
+    # CTA located by id, never by mt-20 class hunting.
+    assert "mt-20" not in script
+    assert script.count('getElementById("cta-section")') == 3
+    # Per-slug DOM + visual order at desktop width.
+    assert "EXPECTED_CTA_ORDER" in script
+    assert "for slug in SLUGS:" in script
+    assert "cta-visual-order" in script
+    assert "cta-dom-order" in script
+    # Lightbox: open on click, Escape closes, focus returns.
+    assert "lightbox-open" in script
+    assert "lightbox-close-focus" in script
+    assert 'page.keyboard.press("Escape")' in script
+    assert "focus_on_trigger" in script

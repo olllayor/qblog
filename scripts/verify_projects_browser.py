@@ -5,15 +5,22 @@ Checks the live site (https://ollayor.uz by default; override with
 QBLOG_BASE_URL) at a 360px viewport:
 
 - no horizontal overflow (scrollWidth - clientWidth <= 1)
-- every anchor/button inside the CTA section is at least 44px tall
-- on /projects/aicom, CTA visual order (bounding-box y) matches DOM
-  order for heading, native, body, button
-- on /projects/xcall at a 1280px viewport, the band CTA button sits
-  beside the heading text (button x > heading x and button y within
-  [heading y, body bottom])
+- every anchor/button inside the CTA section (#cta-section) is at
+  least 44px tall
 - every github/demo link on the /projects index cards is at least 44px
   tall
-- with reduced-motion emulation, .reveal elements compute opacity 1
+
+At a 1280px viewport:
+
+- on every slug page, CTA visual order (bounding-box y, with the
+  band button read after the text block) matches DOM order
+- on /projects/xcall, the band CTA button sits beside the heading
+  text (button x > heading x and button y within
+  [heading y, body bottom])
+- on /projects/porla, clicking .real-zoom opens #real-lightbox,
+  Escape closes it, and focus returns to the trigger
+
+With reduced-motion emulation, .reveal elements compute opacity 1.
 
 Prints one PASS/FAIL line per check and exits 1 on any failure.
 Requires the ``playwright`` Python package and a Playwright browser.
@@ -26,11 +33,18 @@ BASE_URL = os.environ.get("QBLOG_BASE_URL", "https://ollayor.uz").rstrip("/")
 SLUGS = ("aicom", "qblog", "xcall", "porla", "aimerge")
 PATHS = ("/projects",) + tuple(f"/projects/{slug}" for slug in SLUGS)
 
+# Mirrors PROJECT_DETAILS[slug]["cta_order"] in app.py.
+EXPECTED_CTA_ORDER = {
+    "aicom": ["heading", "native", "body", "button"],
+    "qblog": ["heading", "body", "button"],
+    "xcall": ["heading", "body", "native", "button"],
+    "porla": ["heading", "body", "button", "native"],
+    "aimerge": ["prompt", "heading", "body", "button"],
+}
+
 CTA_TARGETS_JS = """
 () => {
-  const section = [...document.querySelectorAll("section")].find(
-    (s) => s.className.includes("mt-20"),
-  );
+  const section = document.getElementById("cta-section");
   if (!section) return [];
   return [...section.querySelectorAll("a, button")].map((el) => {
     const rect = el.getBoundingClientRect();
@@ -52,28 +66,36 @@ OVERFLOW_JS = """
 
 CTA_ORDER_JS = """
 () => {
-  const section = [...document.querySelectorAll("section")].find(
-    (s) => s.className.includes("mt-20"),
-  );
+  const section = document.getElementById("cta-section");
   if (!section) return [];
-  const items = [];
-  const heading = section.querySelector("h2");
-  if (heading) items.push({label: "heading", el: heading});
-  const paragraphs = [...section.querySelectorAll("p")];
-  const native = paragraphs.find((p) =>
-    p.textContent.includes("$ npm install -g aicom"),
+  const raw = [...section.querySelectorAll("h2, p, a")];
+  const paragraphs = raw.filter((el) => el.tagName === "P");
+  // Body is the longest paragraph; a "$ ship ..." paragraph is the
+  // aimerge prompt; any remaining paragraph is the native line.
+  const bodyEl = paragraphs.reduce(
+    (best, p) =>
+      !best ||
+      p.textContent.trim().length > best.textContent.trim().length
+        ? p
+        : best,
+    null,
   );
-  const body = paragraphs.find((p) => p !== native);
-  // DOM order follows cta_order tokens: heading, native, body, button.
-  if (native) items.push({label: "native", el: native});
-  if (body) items.push({label: "body", el: body});
-  const button = section.querySelector("a");
-  if (button) items.push({label: "button", el: button});
-  return items.map(({label, el}, domIndex) => ({
-    label,
-    domIndex,
-    y: el.getBoundingClientRect().y,
-  }));
+  const paraLabel = (p) => {
+    if (p === bodyEl) return "body";
+    if (p.textContent.trim().startsWith("$ ship")) return "prompt";
+    return "native";
+  };
+  const ordered = [];
+  for (const el of raw) {
+    if (el.tagName === "H2") ordered.push({label: "heading", el});
+    else if (el.tagName === "P") ordered.push({label: paraLabel(el), el});
+    else if (el.tagName === "A" && !el.closest("p"))
+      ordered.push({label: "button", el});
+  }
+  return ordered.map(({label, el}, domIndex) => {
+    const r = el.getBoundingClientRect();
+    return {label, domIndex, x: r.x, y: r.y, bottom: r.bottom};
+  });
 }
 """
 
@@ -94,9 +116,7 @@ CARD_PILL_JS = """
 
 XCALL_BAND_JS = """
 () => {
-  const section = [...document.querySelectorAll("section")].find(
-    (s) => s.className.includes("mt-20"),
-  );
+  const section = document.getElementById("cta-section");
   if (!section) return null;
   const heading = section.querySelector("h2");
   const body = section.querySelectorAll("p")[0];
@@ -124,10 +144,51 @@ REDUCED_MOTION_JS = """
 }
 """
 
+LIGHTBOX_STATE_JS = """
+() => {
+  const dialog = document.getElementById("real-lightbox");
+  const trigger = document.querySelector(".real-zoom");
+  return {
+    open: !!(dialog && dialog.open),
+    focus_on_trigger: !!(trigger && document.activeElement === trigger),
+  };
+}
+"""
+
 
 def report(ok, message):
     print(f"{'PASS' if ok else 'FAIL'} {message}")
     return 0 if ok else 1
+
+
+def visual_order(items):
+    """Reading order from bounding boxes.
+
+    Stacked CTAs read top-to-bottom by y. The band CTA (xcall) puts
+    its button in a right column beside the text block, so the
+    button reads after the text items when it sits right of the
+    heading and within the heading-to-body-bottom band.
+    """
+    by_label = {item["label"]: item for item in items}
+    button = by_label.get("button")
+    heading = by_label.get("heading")
+    body = by_label.get("body")
+    if (
+        button
+        and heading
+        and body
+        and button["x"] > heading["x"] + 50
+        and heading["y"] <= button["y"] <= body["bottom"]
+    ):
+        text_labels = [
+            item["label"]
+            for item in sorted(
+                (i for i in items if i["label"] != "button"),
+                key=lambda i: (i["y"], i["x"]),
+            )
+        ]
+        return text_labels + ["button"]
+    return [item["label"] for item in sorted(items, key=lambda i: (i["y"], i["x"]))]
 
 
 def main():
@@ -178,28 +239,25 @@ def main():
                         f"{min_height:.1f} n={len(pills)}"
                         + (f" short={short}" if short else ""),
                     )
-        page.goto(f"{BASE_URL}/projects/aicom", wait_until="load")
-        ordered = page.evaluate(CTA_ORDER_JS)
-        labels = [item["label"] for item in ordered]
-        ys = [item["y"] for item in ordered]
-        visual = [
-            label
-            for label, _ in sorted(
-                zip(labels, ys, strict=True), key=lambda pair: pair[1]
-            )
-        ]
-        failures += report(
-            labels == ["heading", "native", "body", "button"],
-            f"cta-dom-order /projects/aicom dom={labels}",
-        )
-        failures += report(
-            visual == labels,
-            f"cta-visual-order /projects/aicom visual={visual} y={ys}",
-        )
         context.close()
 
         desktop = browser.new_context(viewport={"width": 1280, "height": 900})
         page = desktop.new_page()
+        for slug in SLUGS:
+            path = f"/projects/{slug}"
+            page.goto(f"{BASE_URL}{path}", wait_until="load")
+            ordered = page.evaluate(CTA_ORDER_JS)
+            labels = [item["label"] for item in ordered]
+            ys = [round(item["y"], 1) for item in ordered]
+            visual = visual_order(ordered) if ordered else []
+            failures += report(
+                labels == EXPECTED_CTA_ORDER[slug],
+                f"cta-dom-order {path} viewport=1280 dom={labels}",
+            )
+            failures += report(
+                visual == labels,
+                f"cta-visual-order {path} viewport=1280 visual={visual} y={ys}",
+            )
         page.goto(f"{BASE_URL}/projects/xcall", wait_until="load")
         band = page.evaluate(XCALL_BAND_JS)
         if band is None:
@@ -219,6 +277,29 @@ def main():
                 f"button_x={button_x:.1f} heading_x={heading_x:.1f} "
                 f"button_y={button_y:.1f} heading_y={heading_y:.1f} "
                 f"body_bottom={body_bottom:.1f}",
+            )
+        # Lightbox: porla real figure zoom, Escape close, focus return.
+        page.goto(f"{BASE_URL}/projects/porla", wait_until="load")
+        triggers = page.locator(".real-zoom").count()
+        if triggers != 1:
+            failures += report(
+                False,
+                f"lightbox-open /projects/porla .real-zoom count={triggers}",
+            )
+        else:
+            page.click(".real-zoom")
+            state = page.evaluate(LIGHTBOX_STATE_JS)
+            failures += report(
+                bool(state["open"]),
+                f"lightbox-open /projects/porla open={state['open']}",
+            )
+            page.keyboard.press("Escape")
+            state = page.evaluate(LIGHTBOX_STATE_JS)
+            failures += report(
+                not state["open"] and state["focus_on_trigger"],
+                f"lightbox-close-focus /projects/porla "
+                f"open={state['open']} "
+                f"focus_returned={state['focus_on_trigger']}",
             )
         desktop.close()
 

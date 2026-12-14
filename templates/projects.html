@@ -256,6 +256,7 @@
 	<div class="mt-8">
 	{% if detail %}
 	<h2 class="font-serif text-xl font-bold mb-3">Stack</h2>
+	<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1">The tools underneath.</p>
 	{% endif %}
 	{{ tech_chips(techs, 'full') }}
 	{% if focus_project.date_added and focus_project.date_added.strftime %}
@@ -278,6 +279,7 @@
 	{% if detail and detail.next %}
 	<div class="mt-8">
 	<h2 class="font-serif text-xl font-bold mb-3">What's next</h2>
+	<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1">Where it goes from here.</p>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
 	</div>
 	{% endif %}
@@ -319,6 +321,7 @@
 
 {% macro sec_cta(detail, heading, body) %}
 			<section
+				id="cta-section"
 				class="reveal mt-20{% if not (detail and detail.cta_style in ['band', 'bubble']) %} border-t border-gray-200 dark:border-white/10 pt-12{% endif %}"
 				style="--i: 0"
 			>
@@ -352,6 +355,7 @@
 						{% endif %}
 						{% endfor %}
 					</div>
+					{# Band sibling exception: the button renders after the text wrap (row layout) instead of inside the token loop; still the single anchor from cta_button_link. #}
 					{% if _cta_classes.placement == 'band' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
 				</div>
 			</section>

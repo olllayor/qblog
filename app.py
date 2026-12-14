@@ -302,7 +302,7 @@ PROJECT_DETAILS = {
         "cta": "Ship your next commit without the stall.",
         "cta_style": "terminal",
         "cta_order": ["heading", "native", "body", "button"],
-        "cta_body": "I build small, single-purpose CLIs that respect your flow.",
+        "cta_body": "Single-purpose CLIs for the work you repeat every day.",
         "cta_native": {"text": "$ npm install -g aicom", "href": None},
         "cta_button": {
             "label": "Discuss a tool build",
@@ -364,7 +364,7 @@ PROJECT_DETAILS = {
         "cta": "Essays first, platform second.",
         "cta_style": "quote",
         "cta_order": ["heading", "body", "button"],
-        "cta_body": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
+        "cta_body": "Your words, your domain, published straight from git.",
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
@@ -485,7 +485,7 @@ PROJECT_DETAILS = {
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
         "cta_order": ["heading", "body", "button", "native"],
-        "cta_body": "I build messaging bots for instructors launching their first cohort.",
+        "cta_body": "Bots that run enrollments, lessons, and quizzes from one chat window.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
