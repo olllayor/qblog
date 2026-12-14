@@ -2461,8 +2461,9 @@ def test_focus_problem_process_run_outcome_sections(app):
         # xcall, Highlights first for porla, Constraints early for qblog.
         # The real figure sits at its 'real' token in each order.
         if slug == "aicom":
+            # Round50: the only <pre> is the real-figure transcript.
             pre = re.search(r"<pre[^>]*>(.*?)</pre>", section, re.S)
-            assert pre is None, title
+            assert pre is not None and "$ git add greet.py" in pre.group(1), title
             assert ">Run it</h2>" not in section, title
         elif slug == "qblog":
             # Round49: qblog drops the Run it section (run lines stay in
@@ -2640,7 +2641,8 @@ def test_focus_terminal_run_lines_per_slug(app):
     )
     aicom_section = _focus_section(aicom_html)
     assert ">Run it</h2>" not in aicom_section
-    assert "<pre" not in aicom_section
+    # Round50: aicom transcript <pre> renders under the real figure.
+    assert "$ git add greet.py" in unescape(aicom_section)
     assert "$ git add src/auth.ts" not in aicom_section
     # aimerge still has its Run it block.
     assert ">Run it</h2>" in _slug_focus_html(app, "aimerge", "aimerge")[1]
@@ -2921,7 +2923,8 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
             assert "sm:translate-x-6" not in section, slug
         if slug == "aicom":
             assert ">Run it</h2>" not in section, slug
-            assert "<pre" not in section, slug
+            # Round50: transcript <pre> under the real figure.
+            assert "$ git add greet.py" in unescape(section), slug
         elif slug == "qblog":
             # Round49: qblog drops Run it (dark recapture changed dims).
             assert ">Run it</h2>" not in section, slug
@@ -5592,7 +5595,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "I build bot-powered courses for teachers who live on Telegram.",
+        "porla": "Send /start — the first lesson lands in the same thread.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -6115,9 +6118,9 @@ def test_round34_aimerge_transcript_details_render(app):
     assert lines[26] == "INFO: AI suggestion applied."
     assert lines[27] == "INFO: Updated example.txt with AI resolutions."
     assert lines[29] == "INFO: Conflict processing completed."
-    # aimerge is the only slug carrying a transcript.
+    # Round50: aimerge, qblog, and aicom carry a transcript field.
     for slug, detail in app_module.PROJECT_DETAILS.items():
-        assert ("transcript" in detail) == (slug == "aimerge"), slug
+        assert ("transcript" in detail) == (slug in ("aimerge", "qblog", "aicom")), slug
 
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert '<details class="mt-4">' in section
@@ -6141,9 +6144,10 @@ def test_round34_aimerge_transcript_details_render(app):
     assert section.index("</figure>") < section.index('<details class="mt-4">')
 
     # Every other slug except porla (round48 English-translation
-    # details) renders no transcript details block.
+    # details) and the round50 transcript carriers renders no
+    # transcript details block.
     for title, slug in KNOWN_SLUGS:
-        if slug in ("aimerge", "porla"):
+        if slug in ("aimerge", "porla", "qblog", "aicom"):
             continue
         _, other = _slug_focus_html(app, title, slug)
         assert "<details" not in other, slug
@@ -6226,7 +6230,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "I build bot-powered courses for teachers who live on Telegram.",
+            "Send /start — the first lesson lands in the same thread.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6339,7 +6343,7 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "Publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "I build bot-powered courses for teachers who live on Telegram.",
+        "porla": "Send /start — the first lesson lands in the same thread.",
         "aimerge": "Ship branches without stopping to fight markers.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6347,9 +6351,9 @@ def test_round36_cta_bodies_off_frame(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
     prefixes = [" ".join(body.lower().split()[:3]) for body in bodies]
     assert len(set(prefixes)) == len(prefixes) == 5
-    # Round49: only porla's body uses the "I build" framing.
-    assert sum(not b.startswith("I build") for b in bodies) == 4
-    assert sum(b.startswith("I build") for b in bodies) == 1
+    # Round50: porla's body no longer uses the "I build" framing.
+    assert sum(not b.startswith("I build") for b in bodies) == 5
+    assert sum(b.startswith("I build") for b in bodies) == 0
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
         assert expected[slug] in html, slug
@@ -6527,7 +6531,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build bot-powered courses for teachers who live on Telegram."
+        "Send /start — the first lesson lands in the same thread."
     )
     assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
 
@@ -7167,7 +7171,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "I build bot-powered courses for teachers who live on Telegram."
+        "Send /start — the first lesson lands in the same thread."
     )
 
     def assert_disjoint(text, sources):
@@ -7393,8 +7397,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
 
     porla = details["porla"]
     assert (
-        porla["cta_body"]
-        == "I build bot-powered courses for teachers who live on Telegram."
+        porla["cta_body"] == "Send /start — the first lesson lands in the same thread."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7609,7 +7612,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "I build bot-powered courses for teachers who live on Telegram."
+        "Send /start — the first lesson lands in the same thread."
     )
     assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
     porla_html, _ = _slug_focus_html(app, "porla", "porla")
@@ -7813,7 +7816,7 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     assert combined.count("CMS") == 1
     assert details["porla"]["cta_body"] == (
-        "I build bot-powered courses for teachers who live on Telegram."
+        "Send /start — the first lesson lands in the same thread."
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
@@ -8261,7 +8264,9 @@ def test_round47_xcall_cover_silhouettes_chips_pills_and_dims(app):
     assert "skins = [(242, 200, 160), (184, 124, 84)]" in region
     assert "hairs = [(101, 67, 33), (18, 16, 20)]" in region
     assert "shirts = [(20, 148, 136), (30, 58, 138)]" in region
-    assert "head_d = int(th * 0.55)" in region
+    # Round50 V3: varied head sizes/positions (Friend smaller+lower).
+    assert "head_d = int(th * (0.55 if i == 0 else 0.50))" in region
+    assert "head_cy = int(th * (0.38 if i == 0 else 0.42))" in region
     assert "GaussianBlur" in region
     assert '"YOU"' in region and '"STRANGER"' in region
     # Bottom-left label chips drawn as rounded rects on each tile.
@@ -8286,7 +8291,7 @@ def test_round47_xcall_cover_silhouettes_chips_pills_and_dims(app):
     # Round48: head centers carry the skin tones (you light, friend
     # medium); heads span ~55% of the 640px tile height.
     left_head = img.getpixel((421, 403))
-    right_head = img.getpixel((1179, 403))
+    right_head = img.getpixel((1179, 429))
     for got, expected in (
         (left_head, (242, 200, 160)),
         (right_head, (184, 124, 84)),
@@ -8365,7 +8370,7 @@ def test_round47_cta_markers_per_slug(app):
     assert anchor in cta
     # Inside the bubble: after the body, before the bubble closes and
     # before the CTA button below/outside the bubble.
-    assert cta.index("I build bot-powered courses") < cta.index(anchor)
+    assert cta.index("Send /start") < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index(anchor) < cta.index("Open the bot")
     assert "npm install -g aicom" not in cta
@@ -8408,8 +8413,8 @@ def test_round47_lightbox_caption_describedby_and_aria_label_js(app):
     assert caption.start() < html.index("</dialog>", caption.start())
     # Image height leaves room so the caption stays visible in the cap.
     assert "max-h-[calc(100dvh-6rem)]" in html
-    # JS: label from alt, caption copied from the figure figcaption.
-    assert "dialog.setAttribute('aria-label', imgAlt);" in html
+    # Round50: JS must not overwrite the static dialog aria-label.
+    assert "dialog.setAttribute('aria-label', imgAlt);" not in html
     assert "var imgAlt = figureImage ? figureImage.alt : '';" in html
     assert "lightboxImage.alt = imgAlt;" in html
     assert "captionEl.textContent = figcaption.textContent;" in html
@@ -8422,10 +8427,11 @@ def test_round47_lightbox_caption_describedby_and_aria_label_js(app):
 def test_round47_code_single_sources(app):
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
 
-    # CTA h2: exactly one base size literal in the CTA region source.
+    # Round50: CTA heading classes live in app.py CTA_STYLE_CLASSES;
+    # the template CTA region carries no size literal.
     cta_start = source.index("{% set _cta_style")
     cta_region = source[cta_start : source.index("</section>", cta_start)]
-    assert cta_region.count("text-3xl md:text-4xl") == 1
+    assert cta_region.count("text-3xl md:text-4xl") == 0
 
     # sec_real consumes real.sizes + real.figure_variant exclusively.
     macro = source.split("{% macro sec_real", 1)[1].split("{% endmacro %}", 1)[0]
@@ -8668,11 +8674,12 @@ def test_round48_xcall_cover_figures_pixels(app):
 
     # Skin-tone head centers (you light, stranger medium).
     assert near(img.getpixel((421, 403)), (242, 200, 160)), img.getpixel((421, 403))
-    assert near(img.getpixel((1179, 403)), (184, 124, 84)), img.getpixel((1179, 403))
+    assert near(img.getpixel((1179, 429)), (184, 124, 84)), img.getpixel((1179, 429))
     # You: short brown hair crescent above the face center column.
     assert near(img.getpixel((421, 185)), (101, 67, 33)), img.getpixel((421, 185))
     # Stranger: long black hair beside the face, over the navy shirt.
-    assert near(img.getpixel((984, 403)), (18, 16, 20)), img.getpixel((984, 403))
+    # Round50 V3: strand center shifted with the smaller/lower head.
+    assert near(img.getpixel((1016, 500)), (18, 16, 20)), img.getpixel((1016, 500))
     # Shirt shoulders fill the tile bottoms.
     assert near(img.getpixel((421, 760)), (20, 148, 136)), img.getpixel((421, 760))
     assert near(img.getpixel((1439, 760)), (30, 58, 138)), img.getpixel((1439, 760))
@@ -8682,11 +8689,12 @@ def test_round48_xcall_cover_figures_pixels(app):
         for y in range(160, 800)
         if (lambda p: p[0] > 200 and p[1] > 150)(img.getpixel((421, y)))
     ]
-    assert skin_rows and 300 < (max(skin_rows) - min(skin_rows)) < 400
+    # Round50 V3: neck trapezoid extends the skin column below the chin.
+    assert skin_rows and 300 < (max(skin_rows) - min(skin_rows)) < 430
     # 448px downscale of std keeps both skin tones at the centers.
     small = img.resize((448, 280), Image.LANCZOS)
     assert near(small.getpixel((118, 113)), (242, 200, 160), tol=32)
-    assert near(small.getpixel((330, 113)), (184, 124, 84), tol=32)
+    assert near(small.getpixel((330, 120)), (184, 124, 84), tol=32)
     # Cover alt copy unchanged.
     import app as app_module
 
@@ -8858,7 +8866,7 @@ def test_round49_copy_exact():
     )
     assert (
         details["porla"]["cta_body"]
-        == "I build bot-powered courses for teachers who live on Telegram."
+        == "Send /start — the first lesson lands in the same thread."
     )
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "One keystroke skips a bad proposal",
@@ -8909,7 +8917,7 @@ def test_round49_xcall_cover_facial_features(app):
         return all(abs(g - e) <= tol for g, e in zip(pixel, expected, strict=True))
 
     # Eyes: dark oval centers for both participants.
-    for xy in ((358, 389), (484, 389), (1116, 389), (1242, 389)):
+    for xy in ((358, 389), (484, 389), (1121, 416), (1237, 416)):
         px = img.getpixel(xy)
         assert max(px) < 100, (xy, px)
     # Smile arc: dark ink concentrated in the mouth band, left face.
@@ -8923,15 +8931,15 @@ def test_round49_xcall_cover_facial_features(app):
     assert near(img.getpixel((1000, 600)), (18, 16, 20)), img.getpixel((1000, 600))
     assert near(img.getpixel((1358, 600)), (18, 16, 20)), img.getpixel((1358, 600))
     # Neck shadow sits below the chin over the shirt.
-    assert near(img.getpixel((421, 607)), (189, 156, 125), tol=20), img.getpixel(
+    assert near(img.getpixel((421, 607)), (217, 180, 144), tol=20), img.getpixel(
         (421, 607)
     )
     # Face centers stay skin (features sit off-center).
     assert near(img.getpixel((421, 403)), (242, 200, 160)), img.getpixel((421, 403))
-    assert near(img.getpixel((1179, 403)), (184, 124, 84)), img.getpixel((1179, 403))
+    assert near(img.getpixel((1179, 429)), (184, 124, 84)), img.getpixel((1179, 429))
     # 448px downscale: eyes still read as dark dots.
     xs = Image.open(root / "xcall-xs.webp").convert("RGB")
-    for xy in ((100, 109), (136, 109), (312, 109), (348, 109)):
+    for xy in ((100, 109), (136, 109), (314, 117), (346, 117)):
         px = xs.getpixel(xy)
         assert max(px) < 110, (xy, px)
 
@@ -8950,3 +8958,320 @@ def test_round49_qblog_real_dark_capture(app):
     assert sum(1 for v in row2.getdata() if v > 140) > 3000
     sm = Image.open(root / "qblog-real-sm.webp")
     assert sm.size == (672, 234)
+
+
+def test_round50_xcall_cover_v3_faces_distinct(app):
+    from PIL import Image
+
+    import app as app_module
+
+    source = (
+        Path(app.root_path) / "scripts" / "generate_project_covers.py"
+    ).read_text()
+    region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    # Varied heads: Friend smaller and lower than You.
+    assert "head_d = int(th * (0.55 if i == 0 else 0.50))" in region
+    assert "head_cy = int(th * (0.38 if i == 0 else 0.42))" in region
+    # Soft window-rect highlight panels behind heads.
+    assert "win_w = int(head_d * 1.9)" in region
+    assert "fill=(32, 88, 82)" in region
+    # Neck trapezoid connecting head to shoulders (no detached blob).
+    assert "neck_top_w" in region and "neck_bot_w" in region
+    assert "td.polygon(" in region
+    # You crew collar; Friend pocket-square dot and open smile chord.
+    assert "collar_r_x" in region
+    assert "pocket_cx" in region
+    assert "td.chord(mouth_box" in region
+    assert "int(head_r * 0.038)" in region
+    assert "int(head_r * 0.085)" in region
+    # Alt/caption copy unchanged.
+    assert app_module.PROJECT_DETAILS["xcall"]["cover_alt"] == (
+        "Illustration of an xCall call screen with two participant tiles "
+        "labelled YOU and STRANGER and Next and Stop controls"
+    )
+
+    root = Path(app.root_path) / "static" / "projects"
+    img = Image.open(root / "xcall.webp").convert("RGB")
+    xs_img = Image.open(root / "xcall-xs.webp").convert("RGB")
+
+    def near(pixel, expected, tol=24):
+        return all(abs(g - e) <= tol for g, e in zip(pixel, expected, strict=True))
+
+    def dark_count(src, box):
+        crop = src.crop(box)
+        return sum(1 for p in crop.getdata() if max(p) < 110)
+
+    # Face centers: You (larger, higher) and Friend (smaller, lower).
+    assert near(img.getpixel((421, 403)), (242, 200, 160))
+    assert near(img.getpixel((1179, 429)), (184, 124, 84))
+    # Window-rect panels read behind both heads.
+    assert near(img.getpixel((120, 240)), (32, 88, 82), tol=16)
+    assert near(img.getpixel((900, 250)), (32, 88, 82), tol=16)
+    # Neck trapezoids in skin tones below both chins.
+    assert near(img.getpixel((421, 607)), (217, 180, 144), tol=20)
+    assert near(img.getpixel((1179, 620)), (165, 111, 75), tol=20)
+    # Crew collar line (You) and pocket-square dot (Friend).
+    assert near(img.getpixel((421, 657)), (10, 105, 98), tol=24)
+    assert near(img.getpixel((1420, 691)), (220, 250, 244), tol=16)
+    assert near(xs_img.getpixel((398, 194)), (220, 250, 244), tol=24)
+    # Smiles distinct, not identical twins: Friend filled open mouth
+    # carries far more dark ink than You thin closed-mouth arc,
+    # at std size and in the 448px rendition.
+    you_dark = dark_count(img, (340, 490, 502, 540))
+    friend_dark = dark_count(img, (1112, 460, 1246, 520))
+    assert you_dark > 100
+    assert friend_dark > you_dark * 3
+    xs_you = dark_count(xs_img, (95, 137, 141, 151))
+    xs_friend = dark_count(xs_img, (311, 129, 349, 146))
+    assert xs_you > 0
+    assert xs_friend > xs_you * 3
+
+
+def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
+    import app as app_module
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    assert porla["cta_body"] == (
+        "Send /start — the first lesson lands in the same thread."
+    )
+    # Live qblog outcome already matches the target sentence exactly.
+    assert qblog["outcome"] == (
+        "Essays open quietly, one column, nothing competing for attention."
+    )
+    assert "fast" not in _norm(qblog["outcome"])
+    assert "light" not in _norm(qblog["outcome"])
+
+    def assert_disjoint(text, sources):
+        body = _norm(text)
+        for source in sources:
+            assert body not in _norm(source), source
+            assert _norm(source) not in body, source
+            for sentence in re.split(r"(?<=[.!?])\s+", source):
+                if sentence.strip():
+                    assert _norm(sentence) not in body, sentence
+                    assert body not in _norm(sentence), sentence
+
+    assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
+    porla_html, _ = _slug_focus_html(app, "porla", "porla")
+    assert porla["cta_body"] in _cta_segment(porla_html)
+    assert "I build bot-powered courses for teachers who live on Telegram." not in (
+        porla_html
+    )
+
+
+def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
+    import app as app_module
+
+    plain_button = (
+        "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 text-white "
+        "dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium "
+        "transition-transform duration-200 hover:opacity-90 active:scale-95 "
+        "focus-visible:outline-none focus-visible:ring-2 "
+        "focus-visible:ring-gray-900 dark:focus-visible:ring-white "
+        "focus-visible:ring-offset-2 focus-visible:ring-offset-white "
+        "dark:focus-visible:ring-offset-black"
+    )
+    expected = {
+        "plain": {
+            "wrap": "",
+            "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+            "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
+            "button": plain_button,
+        },
+        "terminal": {
+            "wrap": "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left",
+            "heading": (
+                "font-serif text-3xl md:text-4xl font-bold tracking-tight "
+                "text-neutral-100"
+            ),
+            "body": "text-neutral-400 mt-3 max-w-xl leading-relaxed",
+            "button": (
+                "inline-flex items-center gap-2 rounded-full bg-white "
+                "text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white "
+                "focus-visible:ring-offset-neutral-900 px-5 py-2.5 text-sm "
+                "font-medium transition-transform duration-200 active:scale-95 "
+                "focus-visible:outline-none focus-visible:ring-2 "
+                "focus-visible:ring-offset-2"
+            ),
+        },
+        "quote": {
+            "wrap": "text-center",
+            "heading": (
+                "font-serif italic text-3xl md:text-4xl font-bold tracking-tight"
+            ),
+            "body": (
+                "text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed"
+            ),
+            "button": (
+                "inline-flex items-center gap-2 mt-6 text-sm font-medium "
+                "text-gray-900 dark:text-white underline underline-offset-4 "
+                "hover:opacity-90 transition-opacity focus-visible:outline-none "
+                "focus-visible:ring-2 focus-visible:ring-gray-900 "
+                "dark:focus-visible:ring-white focus-visible:ring-offset-2 "
+                "focus-visible:ring-offset-white "
+                "dark:focus-visible:ring-offset-black rounded-sm"
+            ),
+        },
+        "band": {
+            "wrap": (
+                "p-6 rounded-2xl flex flex-col sm:flex-row items-start "
+                "sm:items-center gap-6"
+            ),
+            "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+            "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
+            "button": (
+                "inline-flex items-center gap-2 rounded-full bg-gray-900 "
+                "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
+                "font-medium transition-transform duration-200 hover:opacity-90 "
+                "active:scale-95 focus-visible:outline-none "
+                "focus-visible:ring-2 focus-visible:ring-gray-900 "
+                "dark:focus-visible:ring-white focus-visible:ring-offset-2 "
+                "focus-visible:ring-offset-white "
+                "dark:focus-visible:ring-offset-black sm:ml-auto shrink-0"
+            ),
+        },
+        "bubble": {
+            "wrap": "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto",
+            "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+            "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
+            "button": plain_button,
+        },
+    }
+    assert app_module.CTA_STYLE_CLASSES == expected
+    for style, classes in app_module.CTA_STYLE_CLASSES.items():
+        assert set(classes) == {"wrap", "heading", "body", "button"}, style
+    assert app_module.inject_globals()["cta_styles"] is app_module.CTA_STYLE_CLASSES
+
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    region = source.split("{% macro cta_button", 1)[1].split("{% macro link_labels", 1)[
+        0
+    ]
+    literals = [
+        "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left",
+        'class="text-center"',
+        "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto",
+        "p-6 rounded-2xl flex flex-col sm:flex-row",
+        "text-neutral-100",
+        "text-neutral-400 mt-3",
+        "max-w-md mx-auto",
+        "bg-white text-neutral-900",
+        "bg-gray-900 text-white dark:bg-white dark:text-black",
+        "underline underline-offset-4",
+        "sm:ml-auto shrink-0",
+    ]
+    for literal in literals:
+        assert literal not in region, literal
+    assert "_cta_classes.wrap" in region
+    assert "_cta_classes.heading" in region
+    assert "_cta_classes.body" in region
+    assert "_cta_classes.button" in region
+    assert "cta_styles.get(_cta_style, cta_styles.plain)" in region
+
+    # Index (no focus detail) falls back to the plain map entry.
+    index_html = render_projects(app, _five_real_projects(), essay_count=13)
+    heading = re.search(r'<h2 class="([^"]*)">', _cta_segment(index_html))
+    assert heading is not None
+    assert heading.group(1) == expected["plain"]["heading"]
+
+
+def test_round50_sec_real_display_width_from_filter(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    macro = source.split("{% macro sec_real", 1)[1].split("{% endmacro %}", 1)[0]
+    # Round50: display width comes from the filter dict (display_width,
+    # the detail real_width single source), never parsed out of sizes.
+    # The filter "width" key stays native px for the img attributes.
+    assert (
+        "{% set _display_w = real.display_width if real and real.display_width "
+        'else "" %}' in macro
+    )
+    assert "sizes.split" not in source
+    assert 'sizes="{{ real.sizes }}"' in macro
+    assert macro.count("{{ _display_w }}px") == 2
+
+    with app.test_request_context("/projects"):
+        real = app.jinja_env.filters["real_image"]("porla")
+        assert real["width"] == 672
+        assert real["display_width"] == 448
+        assert real["sizes"] == "(max-width: 767px) 100vw, 448px"
+    _, section = _slug_focus_html(app, "porla", "porla")
+    assert 'style="max-width:448px"' in section
+
+
+def test_round50_lightbox_gating_and_js_copy(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert (
+        "{% set _has_real = (_focus_slug | real_image) if _focus_slug else {} %}"
+        in source
+    )
+    # Script block gated on _has_real, not merely on a focus project.
+    gate = source.index("var dialog = document.getElementById('real-lightbox');")
+    assert (
+        "{% if _has_real %}" in source[source.rindex("<script>", 0, gate) - 40 : gate]
+    )
+
+    xhtml, xsection = _slug_focus_html(app, "xCall", "xcall")
+    assert "real-lightbox" not in xhtml
+    assert "real-lightbox" not in xsection
+
+    porla_html, _ = _slug_focus_html(app, "porla", "porla")
+    assert "lightboxImage.srcset = figureImage.srcset || '';" in porla_html
+    assert "lightboxImage.sizes = figureImage.sizes || '';" in porla_html
+    assert "lightboxImage.width = figureImage.width;" in porla_html
+    assert "lightboxImage.height = figureImage.height;" in porla_html
+    assert "lightboxImage.alt = imgAlt;" in porla_html
+    assert "dialog.setAttribute('aria-label'" not in porla_html
+    # Static per-slug dialog label stands.
+    dialog = re.search(r'<dialog id="real-lightbox"[^>]*>', porla_html, re.S)
+    assert dialog is not None
+    assert 'aria-label="porla screenshot"' in dialog.group(0)
+    assert 'aria-describedby="real-lightbox-caption"' in dialog.group(0)
+
+
+def test_round50_transcripts_per_slug(app):
+    import app as app_module
+
+    details = app_module.PROJECT_DETAILS
+    qblog_transcript = [
+        "01  aicom (i hate writing commit messages, so i automated them) — Oct 24, 2025 · 2 min read",
+        "02  Payment Systems: the simple map and the messy details (so you don't learn them the hard way) — Sep 24, 2025 · 4 min read",
+    ]
+    aicom_transcript = [
+        "$ git add greet.py",
+        "$ aicom",
+        "feat(greet): add greet function",
+        "[main (root-commit) 6a32d46] feat(greet): add greet function",
+        "1 file changed, 2 insertions(+)",
+        "create mode 100644 greet.py",
+    ]
+    assert details["qblog"]["transcript"] == qblog_transcript
+    assert details["aicom"]["transcript"] == aicom_transcript
+    assert "transcript" not in details["porla"]
+    assert "transcript" not in details["xcall"]
+    for slug in ("aicom", "qblog", "xcall", "aimerge"):
+        assert "transcript_en" not in details[slug], slug
+
+    _, qsection = _slug_focus_html(app, "qblog", "qblog")
+    assert (
+        '<summary class="cursor-pointer text-sm font-medium">Read transcript</summary>'
+        in qsection
+    )
+    for line in qblog_transcript:
+        assert line in unescape(qsection), line
+    assert "English translation" not in qsection
+
+    _, asection = _slug_focus_html(app, "aicom", "aicom")
+    assert (
+        '<summary class="cursor-pointer text-sm font-medium">Read transcript</summary>'
+        in asection
+    )
+    for line in aicom_transcript:
+        assert line in unescape(asection), line
+
+    _, psection = _slug_focus_html(app, "porla", "porla")
+    assert "English translation" in psection
+    assert "Read transcript" not in psection
+
+    _, xsection = _slug_focus_html(app, "xCall", "xcall")
+    assert "Read transcript" not in xsection
+    assert "English translation" not in xsection

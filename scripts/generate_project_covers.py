@@ -507,9 +507,24 @@ def cover_xcall(w, h, detail="full"):
         tx = margin + i * (tw + gap)
         tile = grad_tile(tw, th, (18, 58, 54), (10, 36, 34)).convert("RGBA")
         scx = tw // 2
-        head_d = int(th * 0.55)
+        # Varied heads: You larger/higher, Friend slightly smaller/lower.
+        head_d = int(th * (0.55 if i == 0 else 0.50))
         head_r = head_d // 2
-        head_cy = int(th * 0.38)
+        head_cy = int(th * (0.38 if i == 0 else 0.42))
+        # Soft window-rect highlight panel behind the head.
+        win_w = int(head_d * 1.9)
+        win_h = int(head_d * 1.55)
+        win_cy = head_cy + int(head_d * 0.10)
+        ImageDraw.Draw(tile).rounded_rectangle(
+            [
+                scx - win_w // 2,
+                win_cy - win_h // 2,
+                scx + win_w // 2,
+                win_cy + win_h // 2,
+            ],
+            36,
+            fill=(32, 88, 82),
+        )
         # Soft radial highlight behind the head (blurred ellipse layer).
         glow = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
         gd = ImageDraw.Draw(glow)
@@ -595,6 +610,23 @@ def cover_xcall(w, h, detail="full"):
                     ],
                     fill=ear_fill,
                 )
+        # Neck: skin-tone trapezoid tucked under the chin, widening
+        # into the shoulders so head and shirt connect (no detached blob).
+        # Drawn before the face so the chin overlaps its top edge.
+        neck_fill = tuple(int(c * 0.9) for c in skins[i])
+        neck_top_w = int(head_r * 0.30)
+        neck_bot_w = int(head_r * 0.52)
+        neck_y0 = head_cy + int(head_r * 0.72)
+        neck_y1 = head_cy + int(head_r * 1.35)
+        td.polygon(
+            [
+                (scx - neck_top_w, neck_y0),
+                (scx + neck_top_w, neck_y0),
+                (scx + neck_bot_w, neck_y1),
+                (scx - neck_bot_w, neck_y1),
+            ],
+            fill=neck_fill,
+        )
         td.ellipse(
             [scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r],
             fill=skins[i],
@@ -619,18 +651,37 @@ def cover_xcall(w, h, detail="full"):
                     int(head_r * 0.16),
                     fill=hairs[i],
                 )
-        # Neck shadow under the chin, over the shirt.
-        neck_fill = tuple(int(c * 0.78) for c in skins[i])
-        td.rounded_rectangle(
-            [
-                scx - int(head_r * 0.28),
-                head_cy + int(head_r * 1.0),
-                scx + int(head_r * 0.28),
-                head_cy + int(head_r * 1.32),
-            ],
-            int(head_r * 0.16),
-            fill=neck_fill,
-        )
+        if i == 0:
+            # Crew collar line on the teal shirt, wrapping the neck base.
+            collar_r_x = int(head_r * 0.55)
+            collar_r_y = int(head_r * 0.38)
+            collar_cy = head_cy + int(head_r * 1.10)
+            td.arc(
+                [
+                    scx - collar_r_x,
+                    collar_cy - collar_r_y,
+                    scx + collar_r_x,
+                    collar_cy + collar_r_y,
+                ],
+                0,
+                180,
+                fill=(10, 105, 98),
+                width=max(4, int(head_r * 0.06)),
+            )
+        else:
+            # Pocket square dot on the navy shirt, clear of hair/strands.
+            pocket_cx = scx + int(tw * 0.33)
+            pocket_cy = int(th * 0.83)
+            pocket_r = int(head_r * 0.16)
+            td.polygon(
+                [
+                    (pocket_cx, pocket_cy - pocket_r),
+                    (pocket_cx + pocket_r, pocket_cy),
+                    (pocket_cx, pocket_cy + pocket_r),
+                    (pocket_cx - pocket_r, pocket_cy),
+                ],
+                fill=(220, 250, 244),
+            )
         # Facial features: two dark oval eyes and a simple smile arc.
         feature_col = (38, 30, 26)
         eye_rx, eye_ry = int(head_r * 0.09), int(head_r * 0.13)
@@ -640,20 +691,40 @@ def cover_xcall(w, h, detail="full"):
                 [eye_cx - eye_rx, eye_cy - eye_ry, eye_cx + eye_rx, eye_cy + eye_ry],
                 fill=feature_col,
             )
-        smile_r_x, smile_r_y = int(head_r * 0.42), int(head_r * 0.44)
-        smile_cy = head_cy + int(head_r * 0.18)
-        td.arc(
-            [
+        if i == 0:
+            # You: slight closed-mouth smile (small, thin arc).
+            smile_r_x, smile_r_y = int(head_r * 0.30), int(head_r * 0.36)
+            smile_cy = head_cy + int(head_r * 0.22)
+            td.arc(
+                [
+                    scx - smile_r_x,
+                    smile_cy - smile_r_y,
+                    scx + smile_r_x,
+                    smile_cy + smile_r_y,
+                ],
+                15,
+                165,
+                fill=feature_col,
+                width=max(3, int(head_r * 0.038)),
+            )
+        else:
+            # Friend: open smile (filled mouth cap plus a thicker arc).
+            smile_r_x, smile_r_y = int(head_r * 0.42), int(head_r * 0.40)
+            smile_cy = head_cy + int(head_r * 0.16)
+            mouth_box = [
                 scx - smile_r_x,
                 smile_cy - smile_r_y,
                 scx + smile_r_x,
                 smile_cy + smile_r_y,
-            ],
-            15,
-            165,
-            fill=feature_col,
-            width=max(3, int(head_r * 0.045)),
-        )
+            ]
+            td.chord(mouth_box, 15, 165, fill=(74, 42, 36))
+            td.arc(
+                mouth_box,
+                15,
+                165,
+                fill=feature_col,
+                width=max(5, int(head_r * 0.085)),
+            )
         # Bottom-left participant label chip.
         label = labels[i]
         chip_w = int(td.textlength(label, font=chip_font) + (56 if xs else 36))

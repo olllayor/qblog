@@ -4,6 +4,7 @@
 
 {% set _focus_slug = (focus_project.title | slugify) if focus_project else '' %}
 {% set _focus_detail = project_details.get(_focus_slug) if _focus_slug else none %}
+{% set _has_real = (_focus_slug | real_image) if _focus_slug else {} %}
 {% if focus_project and _focus_detail %}
 	{% set page_title = _focus_detail.tagline ~ ' · Ollayor' %}
 	{% set page_description = (_focus_detail.claim ~ ' ' ~ _focus_detail.why) | sentence_truncate(160) %}
@@ -159,7 +160,7 @@
 {% endmacro %}
 
 {% macro sec_real(detail, real, title) %}
-	{% set _display_w = real.sizes.split(", ")[-1].replace("px", "") if real and real.sizes else "" %}
+	{% set _display_w = real.display_width if real and real.display_width else "" %}
 	{% set _figure_variant = real.figure_variant if real and real.figure_variant else 'standard' %}
 	{% if real and real.src %}
 	<figure
@@ -307,12 +308,12 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro cta_button(style, button) %}
+{% macro cta_button(style, button, button_class) %}
 				{% if style == 'quote' %}
 				<a
 					href="{{ button.href if button else 'mailto:contact@ollayor.uz' }}"
 					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-					class="inline-flex items-center gap-2 mt-6 text-sm font-medium text-gray-900 dark:text-white underline underline-offset-4 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
+					class="{{ button_class }}"
 				>
 					{% if button %}{{ button.label }}{% else %}Let's talk{% endif %} <span aria-hidden="true">→</span>
 				</a>
@@ -320,7 +321,7 @@
 				<a
 					href="{{ button.href if button else 'mailto:contact@ollayor.uz' }}"
 					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-					class="inline-flex items-center gap-2 {% if style not in ['band', 'terminal'] %}mt-6 {% endif %}rounded-full {% if style == 'terminal' %}bg-white text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white focus-visible:ring-offset-neutral-900{% else %}bg-gray-900 text-white dark:bg-white dark:text-black{% endif %} px-5 py-2.5 text-sm font-medium transition-transform duration-200 {% if style != 'terminal' %}hover:opacity-90 {% endif %}active:scale-95 focus-visible:outline-none focus-visible:ring-2 {% if style == 'terminal' %}focus-visible:ring-offset-2{% else %}focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black{% endif %}{% if style == 'band' %} sm:ml-auto shrink-0{% endif %}"
+					class="{{ button_class }}"
 				>
 					{% if button %}{{ button.label }}{% else %}Let's talk{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
 				</a>
@@ -333,29 +334,24 @@
 				style="--i: 0"
 			>
 				{% set _cta_style = detail.cta_style if detail and detail.cta_style else 'plain' %}
+				{% set _cta_classes = cta_styles.get(_cta_style, cta_styles.plain) %}
 				{% set _cta_button = detail.cta_button if detail and detail.cta_button else none %}
 				{% if detail and detail.cta_prompt %}<p class="text-sm font-mono text-gray-600 dark:text-gray-400 mb-2">{{ detail.cta_prompt }}</p>{% endif %}
-				{% if _cta_style == 'terminal' %}
-				<div class="bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left">
-				{% elif _cta_style == 'quote' %}
-				<div class="text-center">
-				{% elif _cta_style == 'band' %}
-				<div class="p-6 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center gap-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
-					<div>
-				{% elif _cta_style == 'bubble' %}
-				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
+				{% if _cta_classes.wrap %}
+				<div class="{{ _cta_classes.wrap }}"{% if _cta_style == 'band' %} style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)"{% endif %}>
+				{% if _cta_style == 'band' %}<div>{% endif %}
 				{% endif %}
-				<h2 class="font-serif{% if _cta_style == 'quote' %} italic{% endif %} text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}">
+				<h2 class="{{ _cta_classes.heading }}">
 					{{ heading }}
 				</h2>
-				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
+				<p class="{{ _cta_classes.body }}">
 					{{ body }}
 				</p>
 				{% if _cta_style in ['terminal', 'band', 'bubble'] and detail and detail.cta_native %}{% set _cta_native_text = detail.cta_native.text %}{% set _cta_native_href = detail.cta_native.href %}<p class="{% if _cta_style == 'terminal' %}font-mono text-sm text-emerald-400 mt-3{% else %}mt-3{% endif %}">{% if _cta_native_href %}<a href="{{ _cta_native_href }}"{% if _cta_style == 'band' %} class="inline-flex font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200"{% elif _cta_style == 'bubble' %} class="font-mono text-sm underline"{% endif %}>{{ _cta_native_text }}</a>{% else %}<span{% if _cta_style == 'band' %} class="inline-flex font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200"{% elif _cta_style == 'bubble' %} class="font-mono text-sm underline"{% endif %}>{{ _cta_native_text }}</span>{% endif %}</p>{% endif %}
-				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button) }}</div>{% endif %}
+				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}</div>{% endif %}
 				{% if _cta_style == 'band' %}</div>{% endif %}
 				{% if _cta_style == 'bubble' %}</div>{% endif %}
-				{% if _cta_style != 'terminal' %}{{ cta_button(_cta_style, _cta_button) }}{% endif %}
+				{% if _cta_style != 'terminal' %}{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}{% endif %}
 				{% if _cta_style in ['terminal', 'quote', 'band'] %}
 				</div>
 				{% endif %}
@@ -649,7 +645,7 @@
 		}
 	}
 	{% endif %}
-	{% if focus_project %}
+	{% if _has_real %}
 	#real-lightbox::backdrop {
 		background: rgb(0 0 0 / 0.55);
 		backdrop-filter: blur(6px);
@@ -1247,7 +1243,7 @@
 			})();
 		</script>
 {% endif %}
-	{% if focus_project %}
+	{% if _has_real %}
 		<script>
 			(function () {
 				var dialog = document.getElementById('real-lightbox');
@@ -1262,7 +1258,12 @@
 						lightboxImage.src = link.href;
 						var imgAlt = figureImage ? figureImage.alt : '';
 						lightboxImage.alt = imgAlt;
-						dialog.setAttribute('aria-label', imgAlt);
+						if (figureImage) {
+							lightboxImage.srcset = figureImage.srcset || '';
+							lightboxImage.sizes = figureImage.sizes || '';
+							lightboxImage.width = figureImage.width;
+							lightboxImage.height = figureImage.height;
+						}
 						var captionEl = document.getElementById('real-lightbox-caption');
 						var figcaption = figure ? figure.querySelector('figcaption') : null;
 						if (captionEl && figcaption) captionEl.textContent = figcaption.textContent;
