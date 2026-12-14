@@ -4502,7 +4502,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Retries stay in the terminal, never in your editor",
+            "text": "Wrong answers loop back to the prompt, files untouched",
         },
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -5474,7 +5474,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Retries stay in the terminal, never in your editor",
+            "text": "Wrong answers loop back to the prompt, files untouched",
         },
     ]
     am_others = norm(" ".join([aimerge["process"], aimerge["outcome"]]))
@@ -5584,7 +5584,7 @@ def test_round30_aimerge_interactive_highlight_learnings_sole_approval():
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["highlights"][2]["text"]
-        == "Retries stay in the terminal, never in your editor"
+        == "Wrong answers loop back to the prompt, files untouched"
     )
     assert aimerge["learnings"] == (
         "Most conflicts are one line long; the tool earns its keep "
@@ -5606,7 +5606,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Single-purpose CLIs for the work you repeat every day.",
         "qblog": "Your words, your domain, published straight from git.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Bots that run enrollments, lessons, and quizzes from one chat window.",
+        "porla": "Built for teachers tired of chasing homework over email.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5691,7 +5691,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    new_text = "Retries stay in the terminal, never in your editor"
+    new_text = "Wrong answers loop back to the prompt, files untouched"
     assert aimerge["highlights"][2]["text"] == new_text
     assert aimerge["highlights"][2]["label"] == "@@ proposal 3/3 @@"
     assert all("Batch mode available" not in h["text"] for h in aimerge["highlights"])
@@ -6220,7 +6220,7 @@ def test_round34_copy_aimerge_interactive_aicom_constraints_and_cta(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    hl3_text = "Retries stay in the terminal, never in your editor"
+    hl3_text = "Wrong answers loop back to the prompt, files untouched"
     assert aimerge["highlights"][2]["text"] == hl3_text
     # Disjoint from process/outcome and highlights[0..1], both ways.
     hl = norm(hl3_text)
@@ -6283,7 +6283,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "Bots that run enrollments, lessons, and quizzes from one chat window.",
+            "Built for teachers tired of chasing homework over email.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6398,7 +6398,7 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Single-purpose CLIs for the work you repeat every day.",
         "qblog": "Your words, your domain, published straight from git.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Bots that run enrollments, lessons, and quizzes from one chat window.",
+        "porla": "Built for teachers tired of chasing homework over email.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6447,7 +6447,7 @@ def test_round36_aimerge_highlight3_interactive_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    hl3 = "Retries stay in the terminal, never in your editor"
+    hl3 = "Wrong answers loop back to the prompt, files untouched"
     assert aimerge["highlights"][2]["text"] == hl3
     sources = [
         aimerge["process"],
@@ -6590,7 +6590,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -6722,7 +6722,7 @@ def test_round38_aimerge_highlights_copy_and_disjoint():
     assert [h["text"] for h in aimerge["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
         "A repo-wide queue of conflicts clears in one batch pass",
-        "Retries stay in the terminal, never in your editor",
+        "Wrong answers loop back to the prompt, files untouched",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
         "@@ proposal 1/3 @@",
@@ -6960,9 +6960,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
     cta = _cta_segment(qblog_html)
     assert '<div class="flex flex-col items-center text-center">' in cta
-    assert (
-        'class="font-serif italic text-3xl md:text-4xl font-bold tracking-tight"' in cta
-    )
+    assert 'class="font-serif italic text-3xl font-bold tracking-tight"' in cta
     assert "max-w-md mx-auto" in cta
     # Round48: quote CTA button is a text link, not a pill.
     assert button_class not in cta
@@ -7226,13 +7224,10 @@ def test_round40_copy_motion_cta_contrast_heading_and_dialog_guard(app):
         in xcta
     )
 
-    # qblog quote CTA heading matches the md:text-4xl parity class.
+    # Round65: qblog quote CTA heading drops md:text-4xl (stays text-3xl).
     qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
     qcta = _cta_segment(qblog_html)
-    assert (
-        'class="font-serif italic text-3xl md:text-4xl font-bold tracking-tight"'
-        in qcta
-    )
+    assert 'class="font-serif italic text-3xl font-bold tracking-tight"' in qcta
 
 
 def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
@@ -7273,7 +7268,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_deploy_outcome(app):
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
 
     def assert_disjoint(text, sources):
@@ -7525,8 +7520,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
 
     porla = details["porla"]
     assert (
-        porla["cta_body"]
-        == "Bots that run enrollments, lessons, and quizzes from one chat window."
+        porla["cta_body"] == "Built for teachers tired of chasing homework over email."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7534,7 +7528,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
         assert _norm(source) not in body, source
 
     aimerge = details["aimerge"]
-    hl3 = "Retries stay in the terminal, never in your editor"
+    hl3 = "Wrong answers loop back to the prompt, files untouched"
     assert aimerge["highlights"][2]["text"] == hl3
     hl = _norm(hl3)
     for source in (
@@ -7738,7 +7732,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -7754,7 +7748,7 @@ def test_round43_copy_exact_and_disjoint(app):
     assert [h["text"] for h in aimerge["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
         "A repo-wide queue of conflicts clears in one batch pass",
-        "Retries stay in the terminal, never in your editor",
+        "Wrong answers loop back to the prompt, files untouched",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
         "@@ proposal 1/3 @@",
@@ -7819,9 +7813,9 @@ def test_round43_highlights_lead_and_cta_heading_scales(app):
 
     expected_cta_classes = {
         "aicom": "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100",
-        "qblog": "font-serif italic text-3xl md:text-4xl font-bold tracking-tight",
+        "qblog": "font-serif italic text-3xl font-bold tracking-tight",
         "xcall": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
-        "porla": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "porla": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
         "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
     }
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -7951,7 +7945,7 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     assert combined.count("CMS") == 1
     assert details["porla"]["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
@@ -8227,14 +8221,14 @@ def test_round45_qblog_cover_hero_copy(app):
 
 
 def test_round46_porla_cta_heading_text_3xl(app):
-    # Round46 supersedes the round45 text-2xl expectation: bubble CTA
-    # headings join quote/plain at text-3xl md:text-4xl.
+    # Round65 supersedes round46: bubble CTA heading scales down to
+    # text-2xl md:text-3xl (quote drops its md tier; plain/band keep).
     html, _ = _slug_focus_html(app, "porla", "porla")
     cta = _cta_segment(html)
     heading = re.search(r'<h2 class="([^"]*)">', cta)
     assert heading is not None
-    assert heading.group(1) == (
-        "font-serif text-3xl md:text-4xl font-bold tracking-tight"
+    assert (
+        heading.group(1) == "font-serif text-2xl md:text-3xl font-bold tracking-tight"
     )
 
 
@@ -8372,9 +8366,9 @@ def test_round46_cta_heading_scale_all_styles(app):
         "aicom": (
             "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100"
         ),
-        "qblog": "font-serif italic text-3xl md:text-4xl font-bold tracking-tight",
+        "qblog": "font-serif italic text-3xl font-bold tracking-tight",
         "xcall": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
-        "porla": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "porla": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
         "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
     }
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -8383,8 +8377,15 @@ def test_round46_cta_heading_scale_all_styles(app):
         heading = re.search(r'<h2 class="([^"]*)">', _cta_segment(html))
         assert heading is not None, slug
         assert heading.group(1) == expected_class, slug
-        assert "text-3xl" in heading.group(1), slug
-        assert "md:text-4xl" in heading.group(1), slug
+        # Round65 scales: terminal/band/plain keep md:text-4xl, quote
+        # is text-3xl only, bubble is text-2xl md:text-3xl.
+        if slug in ("aicom", "xcall", "aimerge"):
+            assert "text-3xl md:text-4xl" in heading.group(1), slug
+        elif slug == "qblog":
+            assert "italic text-3xl font-bold" in heading.group(1), slug
+            assert "md:text-4xl" not in heading.group(1), slug
+        else:
+            assert "text-2xl md:text-3xl" in heading.group(1), slug
 
 
 def test_round46_lightbox_img_static_attrs(app):
@@ -8528,7 +8529,9 @@ def test_round47_cta_markers_per_slug(app):
     assert anchor in cta
     # Inside the bubble: after body and button (round61 native last),
     # before the bubble closes.
-    assert cta.index("Bots that run enrollments") < cta.index(anchor)
+    assert cta.index(
+        "Built for teachers tired of chasing homework over email."
+    ) < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index("Open the bot") < cta.index(anchor)
     assert "npm install -g aicom" not in cta
@@ -8743,8 +8746,12 @@ def test_round48_cta_native_single_source(app):
         "text": "@porlabot",
         "href": "https://t.me/porlabot",
     }
-    for slug in ("qblog", "aimerge"):
-        assert "cta_native" not in details[slug], slug
+    # Round65: qblog gains a count-aware native line; aimerge has none.
+    assert details["qblog"]["cta_native"] == {
+        "text": "{essays} essays published",
+        "href": None,
+    }
+    assert "cta_native" not in details["aimerge"]
 
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     assert source.count("$ npm install -g aicom") == 0
@@ -9038,12 +9045,12 @@ def test_round49_copy_exact():
     )
     assert (
         details["porla"]["cta_body"]
-        == "Bots that run enrollments, lessons, and quizzes from one chat window."
+        == "Built for teachers tired of chasing homework over email."
     )
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
         "A repo-wide queue of conflicts clears in one batch pass",
-        "Retries stay in the terminal, never in your editor",
+        "Wrong answers loop back to the prompt, files untouched",
     ]
     assert details["aicom"]["highlights"] == [
         "The subject line writes itself while you code",
@@ -9078,15 +9085,21 @@ def test_round49_cover_img_and_cta_native_single_sources(app):
     assert native_macro.count("native.href") == 2
     assert native_macro.count("<a href=") == 1
     assert native_macro.count("<span") == 1
-    # Round54: one native render block for all three styles.
-    assert cta_region.count("cta_native_line(detail.cta_native") == 1
-    # Round62: native renders when native_wrap is non-empty (data-driven).
-    assert cta_region.count("cta_native_line(detail.cta_native,") == 1
+    # Round54: one native render block for all styles.
+    # Round65: sec_cta builds the substituted native text (essay
+    # count placeholder) and passes a namespace to the macro.
+    assert cta_region.count("cta_native_line(namespace(text=_native_text") == 1
+    assert (
+        cta_region.count(
+            "cta_native_line(namespace(text=_native_text, href=detail.cta_native.href),"
+        )
+        == 1
+    )
     assert "_cta_classes.native_wrap" in cta_region
     assert "_cta_classes.native_order" not in cta_region
     assert "_cta_style in ['terminal', 'band', 'bubble']" not in cta_region
-    assert "detail.cta_native.text" not in cta_region
-    assert "detail.cta_native.href" not in cta_region
+    assert cta_region.count("detail.cta_native.text") == 1
+    assert cta_region.count("detail.cta_native.href") == 1
     # Native text literals stay out of the template entirely.
     for literal in ("$ npm install -g aicom", "xcall.ollayor.uz", "@porlabot"):
         assert literal not in native_macro + cta_region, literal
@@ -9239,7 +9252,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     porla = app_module.PROJECT_DETAILS["porla"]
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
@@ -9324,13 +9337,11 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
         },
         "quote": {
             "wrap": "text-center",
-            "heading": (
-                "font-serif italic text-3xl md:text-4xl font-bold tracking-tight"
-            ),
+            "heading": "font-serif italic text-3xl font-bold tracking-tight",
             "body": (
                 "text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed"
             ),
-            "native_wrap": "",
+            "native_wrap": "mt-3",
             "native": "",
             "button": (
                 "inline-flex items-center gap-2 mt-6 inline-flex items-center min-h-11 py-2 text-sm font-medium "
@@ -9369,7 +9380,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
         },
         "bubble": {
             "wrap": "",
-            "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+            "heading": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
             "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
             "native_wrap": "mt-3",
             # Round61: porla native anchor gains a focus ring.
@@ -9702,12 +9713,15 @@ def test_round51_sec_cta_single_wrapper_no_slug_literals(app):
     # no wrapper open/close split across style branches. Round57: the
     # wrapper is the flex flex-col sec_cta wrapper carrying the style's
     # wrap classes from the map.
-    assert cta_region.count('<div class="flex flex-col') == 1
+    # Round65: wrapper class computed into _cta_outer_class (line wrap).
+    assert cta_region.count('<div class="{{ _cta_outer_class }}"') == 1
     assert "_cta_classes.wrap" in cta_region
     assert "if _cta_classes.wrap" not in cta_region
     assert "['terminal', 'quote', 'band']" not in cta_region
     wrapper_line = next(
-        line for line in cta_region.splitlines() if "_cta_classes.wrap" in line
+        line
+        for line in cta_region.splitlines()
+        if '<div class="{{ _cta_outer_class }}"' in line
     )
     assert wrapper_line.strip().startswith("<div class=")
     assert "\t\t\t\t</div>" in cta_region
@@ -10111,7 +10125,7 @@ def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     assert_disjoint(
         porla["cta_body"],
@@ -10174,7 +10188,8 @@ def test_round54_motion_finite_pulse_and_native_single_block(app):
 
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     cta_region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
-    assert cta_region.count("cta_native_line(detail.cta_native") == 1
+    # Round65: substituted native passed as a namespace.
+    assert cta_region.count("cta_native_line(namespace(text=_native_text") == 1
     assert "_cta_style in ['terminal', 'band', 'bubble']" not in cta_region
     assert "detail.cta_native and _cta_classes.native_wrap" in cta_region
     native_macro = source.split("{% macro cta_native_line", 1)[1].split(
@@ -10269,7 +10284,7 @@ def test_round55_copy_bodies_highlights_aicom_native(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     assert_disjoint_both_ways(
         porla["cta_body"], [porla["cta"], porla["outcome"], porla["process"]]
@@ -10556,7 +10571,7 @@ def test_round56_porla_cta_body_exact_and_disjoint(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     body = _norm(porla["cta_body"])
     sources = [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
@@ -10718,7 +10733,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["highlights"][2] == {
         "label": "@@ proposal 3/3 @@",
-        "text": "Retries stay in the terminal, never in your editor",
+        "text": "Wrong answers loop back to the prompt, files untouched",
     }
     assert_disjoint(
         aimerge["highlights"][2]["text"],
@@ -10727,7 +10742,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     assert_disjoint(
         porla["cta_body"],
@@ -10801,8 +10816,9 @@ def test_round57_sec_cta_single_button_order_and_rendered_classes(app):
         at_button = cta.index(label)
         assert at_heading < at_body < at_button, slug
         native = detail.get("cta_native")
-        if native and style in ("terminal", "band", "bubble"):
-            at_native = cta.index(native["text"])
+        if native:
+            # Round65: qblog native renders with the fixture essay count.
+            at_native = cta.index(native["text"].replace("{essays}", "13"))
             if slug == "aicom":
                 assert at_heading < at_native < at_body, slug
             elif slug == "porla":
@@ -10815,7 +10831,7 @@ def test_round57_sec_cta_single_button_order_and_rendered_classes(app):
     cta = unescape(_cta_segment(aicom_html))
     assert "mt-6 rounded-md font-mono" in cta
     assert cta.index("Discuss a tool build") < cta.rindex("</div>")
-    # Quote (qblog): centered flow, arrow span, no native line.
+    # Quote (qblog): centered flow, arrow span (native added round65).
     qblog_html, _ = _slug_focus_html(app, "qblog", "qblog")
     cta = unescape(_cta_segment(qblog_html))
     assert "items-center" in cta
@@ -11287,7 +11303,9 @@ def test_round61_sec_cta_dom_order_per_slug(app):
     # Round61: anchor markup in cta_button_link; loop + band calls.
     assert sec_cta.count("<a") == 0
     assert sec_cta.count("cta_button_link(detail, _cta_classes, _cta_style)") == 2
-    assert sec_cta.count('<div class="flex flex-col') == 1
+    # Round65: wrapper class computed into _cta_outer_class (line wrap).
+    assert sec_cta.count('<div class="{{ _cta_outer_class }}"') == 1
+    assert "{% set _cta_outer_class = 'flex flex-col' %}" in sec_cta
     titles = {slug: title for title, slug in KNOWN_SLUGS}
     for slug, title in titles.items():
         detail = app_module.PROJECT_DETAILS[slug]
@@ -11301,8 +11319,8 @@ def test_round61_sec_cta_dom_order_per_slug(app):
             "button": cta.index(detail["cta_button"]["label"]),
         }
         native = detail.get("cta_native")
-        if native and style in ("terminal", "band", "bubble"):
-            marker_idx["native"] = cta.index(native["text"])
+        if native:
+            marker_idx["native"] = cta.index(native["text"].replace("{essays}", "13"))
         dom_order = [
             name for name, _ in sorted(marker_idx.items(), key=lambda kv: kv[1])
         ]
@@ -11361,7 +11379,7 @@ def test_muse59_aimerge_highlight3_and_constraints_key_sentence(app):
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["highlights"][2] == {
         "label": "@@ proposal 3/3 @@",
-        "text": "Retries stay in the terminal, never in your editor",
+        "text": "Wrong answers loop back to the prompt, files untouched",
     }
     assert aimerge["constraints"] == (
         "Conflicts spanning renames or binary files do not reduce to "
@@ -11596,7 +11614,7 @@ def test_round61_aicom_highlights_exact_and_substring_disjoint(app):
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Retries stay in the terminal, never in your editor",
+            "text": "Wrong answers loop back to the prompt, files untouched",
         },
     ]
 
@@ -11609,7 +11627,7 @@ def test_round60_porla_cta_body_exact_and_word_disjoint(app):
     # superseded: the brief's disjoint bar is normalized substring in
     # both directions vs heading/why/outcome/process/highlights.
     assert porla["cta_body"] == (
-        "Bots that run enrollments, lessons, and quizzes from one chat window."
+        "Built for teachers tired of chasing homework over email."
     )
     _assert_disjoint_both_ways(
         porla["cta_body"],
@@ -11677,7 +11695,7 @@ def test_round61_cta_placement_from_style_map_and_dom_order(app):
     # Rendered DOM order per slug follows cta_order (round61).
     expected_orders = {
         "aicom": ["heading", "native", "body", "button"],
-        "qblog": ["heading", "body", "button"],
+        "qblog": ["heading", "body", "native", "button"],
         "xcall": ["heading", "body", "native", "button"],
         "porla": ["heading", "body", "button", "native"],
         "aimerge": ["prompt", "heading", "body", "button"],
@@ -11695,7 +11713,9 @@ def test_round61_cta_placement_from_style_map_and_dom_order(app):
             "button": cta.index(detail["cta_button"]["label"]),
         }
         if detail.get("cta_native"):
-            marker_idx["native"] = cta.index(detail["cta_native"]["text"])
+            marker_idx["native"] = cta.index(
+                detail["cta_native"]["text"].replace("{essays}", "13")
+            )
         if detail.get("cta_prompt"):
             marker_idx["prompt"] = cta.index(detail["cta_prompt"])
         dom_order = [
@@ -11869,7 +11889,7 @@ def test_round61_highlights_heading_tiers_and_cta_dom_orders(app):
 
     expected_orders = {
         "aicom": ["heading", "native", "body", "button"],
-        "qblog": ["heading", "body", "button"],
+        "qblog": ["heading", "body", "native", "button"],
         "xcall": ["heading", "body", "native", "button"],
         "porla": ["heading", "body", "button", "native"],
         "aimerge": ["prompt", "heading", "body", "button"],
@@ -11886,7 +11906,9 @@ def test_round61_highlights_heading_tiers_and_cta_dom_orders(app):
             "button": cta.index(detail["cta_button"]["label"]),
         }
         if detail.get("cta_native"):
-            markers["native"] = cta.index(detail["cta_native"]["text"])
+            markers["native"] = cta.index(
+                detail["cta_native"]["text"].replace("{essays}", "13")
+            )
         if detail.get("cta_prompt"):
             markers["prompt"] = cta.index(detail["cta_prompt"])
         dom_order = [name for name, _ in sorted(markers.items(), key=lambda kv: kv[1])]
@@ -12002,7 +12024,9 @@ def test_round62_cta_no_order_utilities_dom_drives_visual(app):
             "button": cta.index(detail["cta_button"]["label"]),
         }
         if detail.get("cta_native"):
-            markers["native"] = cta.index(detail["cta_native"]["text"])
+            markers["native"] = cta.index(
+                detail["cta_native"]["text"].replace("{essays}", "13")
+            )
         if detail.get("cta_prompt"):
             markers["prompt"] = cta.index(detail["cta_prompt"])
         dom_order = [name for name, _ in sorted(markers.items(), key=lambda kv: kv[1])]
@@ -12092,18 +12116,19 @@ def test_round62_sec_cta_native_gate_data_driven(app):
     import app as app_module
 
     assert app_module.CTA_STYLE_CLASSES["plain"]["native_wrap"] == ""
-    assert app_module.CTA_STYLE_CLASSES["quote"]["native_wrap"] == ""
-    for style in ("terminal", "band", "bubble"):
+    # Round65: quote gains a native_wrap so the qblog count line renders.
+    for style in ("terminal", "band", "bubble", "quote"):
         assert app_module.CTA_STYLE_CLASSES[style]["native_wrap"], style
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     assert "detail.cta_native and _cta_classes.native_wrap" in region
     assert "_cta_style in ['terminal', 'band', 'bubble']" not in region
     titles = {slug: title for title, slug in KNOWN_SLUGS}
-    for slug in ("aicom", "xcall", "porla"):
+    for slug in ("aicom", "xcall", "porla", "qblog"):
         detail = app_module.PROJECT_DETAILS[slug]
         html, _ = _slug_focus_html(app, titles[slug], slug)
-        assert detail["cta_native"]["text"] in unescape(_cta_segment(html)), slug
+        rendered = detail["cta_native"]["text"].replace("{essays}", "13")
+        assert rendered in unescape(_cta_segment(html)), slug
 
 
 def test_round62_sec_cta_region_lines_at_most_200(app):
@@ -12132,7 +12157,7 @@ def test_round64_cta_bodies_off_frame_exact_and_disjoint(app):
         "aicom": "Single-purpose CLIs for the work you repeat every day.",
         "qblog": "Your words, your domain, published straight from git.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Bots that run enrollments, lessons, and quizzes from one chat window.",
+        "porla": "Built for teachers tired of chasing homework over email.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     for slug, body in expected.items():
@@ -12212,7 +12237,9 @@ def test_round64_sec_cta_id_single_anchor_and_rendered_order(app):
             "button": cta.index(detail["cta_button"]["label"]),
         }
         if detail.get("cta_native"):
-            markers["native"] = cta.index(detail["cta_native"]["text"])
+            markers["native"] = cta.index(
+                detail["cta_native"]["text"].replace("{essays}", "13")
+            )
         if detail.get("cta_prompt"):
             markers["prompt"] = cta.index(detail["cta_prompt"])
         dom_order = [name for name, _ in sorted(markers.items(), key=lambda kv: kv[1])]
@@ -12322,3 +12349,173 @@ def test_round64_verify_script_cta_section_and_checks(app):
     assert "lightbox-close-focus" in script
     assert 'page.keyboard.press("Escape")' in script
     assert "focus_on_trigger" in script
+
+
+def test_round65_copy_exact_and_disjoint(app):
+    import app as app_module
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    # (a) porla CTA body.
+    assert (
+        porla["cta_body"] == "Built for teachers tired of chasing homework over email."
+    )
+    _assert_disjoint_both_ways(
+        porla["cta_body"],
+        [porla["cta"], porla["why"], porla["outcome"], porla["process"]],
+    )
+    # (b) aimerge highlight 3 (the terminal/editor retry hunk).
+    assert aimerge["highlights"] == [
+        {
+            "label": "@@ proposal 1/3 @@",
+            "text": "Your working tree stays exactly as git left it until you decide",
+        },
+        {
+            "label": "@@ proposal 2/3 @@",
+            "text": "A repo-wide queue of conflicts clears in one batch pass",
+        },
+        {
+            "label": "@@ proposal 3/3 @@",
+            "text": "Wrong answers loop back to the prompt, files untouched",
+        },
+    ]
+    _assert_disjoint_both_ways(
+        aimerge["highlights"][2]["text"],
+        [aimerge["process"], aimerge["outcome"]],
+    )
+    app_source = (Path(app.root_path) / "app.py").read_text()
+    assert "Bots that run enrollments, lessons, and quizzes" not in app_source
+    assert "Retries stay in the terminal, never in your editor" not in app_source
+    # Rendered: new copy shows on the slug pages.
+    porla_html, _ = _slug_focus_html(app, "porla", "porla")
+    assert porla["cta_body"] in unescape(_cta_segment(porla_html))
+    _, aimerge_section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert aimerge["highlights"][2]["text"] in aimerge_section
+
+
+def test_round65_cta_heading_scales_rendered(app):
+    import app as app_module
+
+    expected = {
+        "aicom": "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100",
+        "qblog": "font-serif italic text-3xl font-bold tracking-tight",
+        "xcall": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "porla": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
+        "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+    }
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, expected_class in expected.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        style = detail["cta_style"]
+        assert app_module.CTA_STYLE_CLASSES[style]["heading"] == expected_class, slug
+        html, _ = _slug_focus_html(app, titles[slug], slug)
+        heading = re.search(r'<h2 class="([^"]*)">', _cta_segment(html))
+        assert heading is not None, slug
+        assert heading.group(1) == expected_class, slug
+    # Style-level scales: terminal/band/plain keep md:text-4xl.
+    for style in ("terminal", "band", "plain"):
+        assert "text-3xl md:text-4xl" in app_module.CTA_STYLE_CLASSES[style]["heading"]
+    assert app_module.CTA_STYLE_CLASSES["quote"]["heading"] == (
+        "font-serif italic text-3xl font-bold tracking-tight"
+    )
+    assert "md:text-4xl" not in app_module.CTA_STYLE_CLASSES["quote"]["heading"]
+    assert app_module.CTA_STYLE_CLASSES["bubble"]["heading"] == (
+        "font-serif text-2xl md:text-3xl font-bold tracking-tight"
+    )
+
+
+def test_round65_qblog_cta_native_count_and_order(app):
+    import app as app_module
+
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    assert qblog["cta_native"] == {"text": "{essays} essays published", "href": None}
+    assert qblog["cta_order"] == ["heading", "body", "native", "button"]
+    # Other slugs keep their existing orders.
+    assert app_module.PROJECT_DETAILS["aicom"]["cta_order"] == [
+        "heading",
+        "native",
+        "body",
+        "button",
+    ]
+    assert app_module.PROJECT_DETAILS["xcall"]["cta_order"] == [
+        "heading",
+        "body",
+        "native",
+        "button",
+    ]
+    assert app_module.PROJECT_DETAILS["porla"]["cta_order"] == [
+        "heading",
+        "body",
+        "button",
+        "native",
+    ]
+    assert app_module.PROJECT_DETAILS["aimerge"]["cta_order"] == [
+        "prompt",
+        "heading",
+        "body",
+        "button",
+    ]
+    # Generic placeholder substitution lives in the sec_cta native branch.
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
+    assert "replace('{essays}', essay_count | string)" in region
+    assert "detail.cta_native and _cta_classes.native_wrap" in region
+
+    # Rendered with the fixture count (13 via _slug_focus_html).
+    html, _ = _slug_focus_html(app, "qblog", "qblog", essay_count=13)
+    cta = unescape(_cta_segment(html))
+    assert "13 essays published" in cta
+    assert "{essays}" not in cta
+    assert (
+        cta.index(qblog["cta"])
+        < cta.index(qblog["cta_body"])
+        < cta.index("13 essays published")
+        < cta.index(qblog["cta_button"]["label"])
+    )
+    # Fallback without a live count: token stripped, capitalised line.
+    fallback_html, _ = _slug_focus_html(app, "qblog", "qblog", essay_count=None)
+    fallback_cta = unescape(_cta_segment(fallback_html))
+    assert "<span>Essays published</span>" in fallback_cta
+    assert "{essays}" not in fallback_cta
+    assert (
+        fallback_cta.index(qblog["cta"])
+        < fallback_cta.index(qblog["cta_body"])
+        < fallback_cta.index("Essays published")
+        < fallback_cta.index(qblog["cta_button"]["label"])
+    )
+
+
+def test_round65_sec_cta_region_lines_at_most_120(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
+    assert region
+    assert max(len(line) for line in region.splitlines()) <= 120
+
+
+def test_round65_verify_script_extensions(app):
+    script_path = Path(app.root_path) / "scripts" / "verify_projects_browser.py"
+    script = script_path.read_text()
+    compile(script, str(script_path), "exec")
+    # (a) Overflow widths across all paths.
+    assert "OVERFLOW_WIDTHS = (360, 768, 1024, 1440)" in script
+    assert "for width in OVERFLOW_WIDTHS:" in script
+    assert "for path in PATHS:" in script
+    # (b) Lightbox per real-figure slug; xcall asserts absence.
+    assert 'LIGHTBOX_SLUGS = ("aicom", "qblog", "porla", "aimerge")' in script
+    assert "for slug in LIGHTBOX_SLUGS:" in script
+    assert "lightbox-absent /projects/xcall" in script
+    assert 'page.keyboard.press("Escape")' in script
+    # (c) Dark pass: zero overflow + dialog/lightbox alts.
+    assert 'color_scheme="dark"' in script
+    assert "dark-overflow /projects/porla" in script
+    assert "dark-dialog-alt /projects/porla" in script
+    assert "DARK_DIALOG_ALT_JS" in script
+    # (d) Performance budget on qblog via performance entries.
+    assert "PERF_BUDGET_JS" in script
+    assert "perf-budget /projects/qblog" in script
+    assert "500_000" in script
+    assert "transferSize" in script
+    # Expected order sourced from app.py with an embedded fallback.
+    assert "from app import PROJECT_DETAILS" in script
+    assert "sys.path.insert(0, str(Path(__file__).resolve().parent.parent))" in script
+    assert '"qblog": ["heading", "body", "native", "button"]' in script
