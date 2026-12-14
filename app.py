@@ -150,6 +150,8 @@ CTA_STYLE_CLASSES = {
         "wrap": "",
         "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
         "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
+        "native_wrap": "",
+        "native": "",
         "button": (
             "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 "
             "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
@@ -168,6 +170,8 @@ CTA_STYLE_CLASSES = {
             "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100"
         ),
         "body": "text-neutral-400 mt-3 max-w-xl leading-relaxed",
+        "native_wrap": "font-mono text-sm text-emerald-400 mt-3",
+        "native": "",
         "button": (
             "inline-flex items-center gap-2 rounded-full bg-white "
             "text-neutral-900 hover:bg-neutral-200 "
@@ -183,6 +187,8 @@ CTA_STYLE_CLASSES = {
         "body": (
             "text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed"
         ),
+        "native_wrap": "",
+        "native": "",
         "button": (
             "inline-flex items-center gap-2 mt-6 text-sm font-medium "
             "text-gray-900 dark:text-white underline underline-offset-4 "
@@ -201,6 +207,12 @@ CTA_STYLE_CLASSES = {
         ),
         "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
         "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
+        "native_wrap": "mt-3",
+        "native": (
+            "inline-flex font-mono text-xs px-2 py-1 rounded-md "
+            "border border-gray-300/60 dark:border-white/10 "
+            "bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200"
+        ),
         "button": (
             "inline-flex items-center gap-2 rounded-full bg-gray-900 "
             "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
@@ -217,6 +229,8 @@ CTA_STYLE_CLASSES = {
         "wrap": "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto",
         "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
         "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
+        "native_wrap": "mt-3",
+        "native": "font-mono text-sm underline",
         "button": (
             "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 "
             "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
@@ -251,9 +265,9 @@ PROJECT_DETAILS = {
             {"value": "2,300+", "label": "downloads on npm"},
         ],
         "highlights": [
-            "Conventional format, every time",
-            "Staged scope only — nothing unstaged is sent",
-            "Free model via OpenRouter, zero config beyond the key",
+            "Every commit reads the same, whoever wrote the code",
+            "Your unstaged work never leaves the laptop",
+            "A free API key is the only setup there is",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "rows",
@@ -438,7 +452,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "Send /start — the first lesson lands in the same thread.",
+        "cta_body": "Attendance and homework tracked without a separate LMS login.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
@@ -506,7 +520,7 @@ PROJECT_DETAILS = {
             "Review cycles shrink from marker-editing sessions to a single "
             "approval prompt."
         ),
-        "real_width": 464,
+        "real_width": 640,
         "highlights_style": "hunks",
         "outcome_style": "terminal",
         "accent": "#a78bfa",

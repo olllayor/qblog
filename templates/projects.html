@@ -20,7 +20,6 @@
 {% set _focus_claim_text = _focus_detail.claim if _focus_detail else ((focus_project.description or '') if focus_project else '') %}
 {% set _focus_why_text = _focus_detail.why if _focus_detail else '' %}
 {% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}
-{% set _display_w = _focus_detail.real_width if _focus_detail and _focus_detail.real_width else cover_display_px %}
 {% if not focus_project %}
 {% set _dlg_dims = ((((projects or [])[0].image_url) if projects else none) | cover_url("-md")) | image_dims %}
 {% set _dlg_slug = ((projects or [])[0].title | slugify) if projects and (projects or [])[0].title else '' %}
@@ -160,15 +159,13 @@
 {% endmacro %}
 
 {% macro sec_real(detail, real, title) %}
-	{% set _display_w = real.display_width if real and real.display_width else "" %}
-	{% set _figure_variant = real.figure_variant if real and real.figure_variant else 'standard' %}
 	{% if real and real.src %}
 	<figure
-		class="mt-8{% if _figure_variant == 'breakout' %} relative left-1/2 -translate-x-1/2{% endif %}{% if _figure_variant == 'framed' %} bg-white dark:bg-neutral-900 rounded-2xl p-2 ring-1 ring-gray-200 dark:ring-white/10{% endif %}"
-		{% if _figure_variant == 'breakout' %}
-		style="width:min({{ _display_w }}px, calc(100vw - 3rem))"
+		class="mt-8{% if real.figure_variant == 'breakout' %} relative left-1/2 -translate-x-1/2{% endif %}{% if real.figure_variant == 'framed' %} bg-white dark:bg-neutral-900 rounded-2xl p-2 ring-1 ring-gray-200 dark:ring-white/10{% endif %}"
+		{% if real.figure_variant == 'breakout' %}
+		style="width:min({{ real.display_width }}px, calc(100vw - 3rem))"
 		{% else %}
-		style="max-width:{{ _display_w }}px"
+		style="max-width:{{ real.display_width }}px"
 		{% endif %}
 	>
 		<a href="{{ real.src }}" aria-label="View {{ title }} screenshot full size" class="real-zoom block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black">
@@ -271,8 +268,7 @@
 
 {% macro sec_constraints(detail, sublabel=true) %}
 	{% if detail and detail.constraints %}
-	{# Deliberate ruled break before the constraints block, wherever it sits in slug order. #}
-	<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">
+	<div class="mt-10">
 	<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>
 	{% if sublabel %}<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">The tradeoffs, stated plainly.</p>{% endif %}
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.constraints }}</p>
@@ -328,6 +324,8 @@
 				{% endif %}
 {% endmacro %}
 
+{% macro cta_native_line(native, wrap_class, native_class) %}<p class="{{ wrap_class }}">{% if native.href %}<a href="{{ native.href }}"{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</a>{% else %}<span{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</span>{% endif %}</p>{% endmacro %}
+
 {% macro sec_cta(detail, heading, body) %}
 			<section
 				class="reveal mt-20{% if not (detail and detail.cta_style in ['band', 'bubble']) %} border-t border-gray-200 dark:border-white/10 pt-12{% endif %}"
@@ -345,7 +343,9 @@
 				<p class="{{ _cta_classes.body }}">
 					{{ body }}
 				</p>
-				{% if _cta_style in ['terminal', 'band', 'bubble'] and detail and detail.cta_native %}{% set _cta_native_text = detail.cta_native.text %}{% set _cta_native_href = detail.cta_native.href %}<p class="{% if _cta_style == 'terminal' %}font-mono text-sm text-emerald-400 mt-3{% else %}mt-3{% endif %}">{% if _cta_native_href %}<a href="{{ _cta_native_href }}"{% if _cta_style == 'band' %} class="inline-flex font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200"{% elif _cta_style == 'bubble' %} class="font-mono text-sm underline"{% endif %}>{{ _cta_native_text }}</a>{% else %}<span{% if _cta_style == 'band' %} class="inline-flex font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200"{% elif _cta_style == 'bubble' %} class="font-mono text-sm underline"{% endif %}>{{ _cta_native_text }}</span>{% endif %}</p>{% endif %}
+				{% if _cta_style == 'terminal' and detail and detail.cta_native %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap, _cta_classes.native) }}{% endif %}
+				{% if _cta_style == 'band' and detail and detail.cta_native %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap, _cta_classes.native) }}{% endif %}
+				{% if _cta_style == 'bubble' and detail and detail.cta_native %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap, _cta_classes.native) }}{% endif %}
 				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}</div>{% endif %}
 				{% if _cta_style not in ['terminal', 'band', 'bubble'] %}{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}{% endif %}
 				</div>
