@@ -2181,7 +2181,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "Runs entirely in your terminal",
+            "Every commit reads the same, whoever wrote the code",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
@@ -3033,8 +3033,10 @@ def test_project_details_stats_and_constraints_shape():
         constraints = detail["constraints"]
         sentences = [s for s in constraints.split(". ") if s.strip()]
         # qblog constraints are one em-dash sentence after the round-28
-        # copy disjoint pass; every other slug keeps two sentences.
-        assert len(sentences) == (1 if slug == "qblog" else 2), (slug, constraints)
+        # copy disjoint pass; aimerge carries three (round59 key
+        # sentence appended); every other slug keeps two sentences.
+        expected_sentences = {"qblog": 1, "aimerge": 3}.get(slug, 2)
+        assert len(sentences) == expected_sentences, (slug, constraints)
         assert constraints.endswith("."), slug
     assert details["aicom"]["stats"][0] == {
         "value": "2,300+",
@@ -3924,7 +3926,8 @@ def test_focus_section_heading_order_per_slug(app):
         }
         for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section):
             expected_scale = scale_by_heading[heading.strip()]
-            if heading.strip() == "Highlights" and slug == "porla":
+            if heading.strip() == "Highlights" and slug in ("porla", "aimerge"):
+                # Round59: aimerge hunks join porla at the lead tier.
                 expected_scale = "text-3xl"
             # Round51: aicom rows highlights keep the default text-xl.
             other_scale = "text-xl" if expected_scale == "text-2xl" else "text-2xl"
@@ -4243,9 +4246,9 @@ def test_highlight_variants_per_slug_markers(app):
     assert "diff-line" not in rows
     assert "text-rose-400" not in rows
     for line in (
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ):
         assert line in rows, line
 
@@ -4422,9 +4425,9 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
 
     detail = app_module.PROJECT_DETAILS["aicom"]
     assert detail["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     assert "run" not in detail["order"]
     _, section = _slug_focus_html(app, "aicom", "aicom")
@@ -4489,7 +4492,7 @@ def test_round24_aimerge_hunk_labels_and_tiles_disjoint(app):
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Your Gemini key stays in the environment, never in the repo",
+            "text": "Retries stay in the terminal, never in your editor",
         },
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
@@ -4691,7 +4694,7 @@ def test_round25_copy_echoes_disjoint_from_process_and_why():
     assert norm(qblog["highlights"][0]) not in q_others
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["highlights"][2] == "A free API key is the only setup there is"
+    assert aicom["highlights"][2] == "Works on the branch you are already on"
     a_others = norm(" ".join([aicom["why"], aicom["problem"], aicom["process"]]))
     assert norm(aicom["highlights"][2]) not in a_others
 
@@ -4994,9 +4997,9 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
     assert "+ staged scope only: what you added, nothing else" not in aicom_section
@@ -5272,9 +5275,9 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
 
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     assert details["aimerge"]["run"] == [
         "$ git merge feature-branch",
@@ -5438,9 +5441,9 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         "conventional message ready to commit on Enter."
     )
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     a_others = norm(
         " ".join([aicom["why"], aicom["problem"], aicom["process"], aicom["outcome"]])
@@ -5460,7 +5463,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         },
         {
             "label": "@@ proposal 3/3 @@",
-            "text": "Your Gemini key stays in the environment, never in the repo",
+            "text": "Retries stay in the terminal, never in your editor",
         },
     ]
     am_others = norm(" ".join([aimerge["process"], aimerge["outcome"]]))
@@ -5540,9 +5543,9 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
     combined_sentences = [
@@ -5570,7 +5573,7 @@ def test_round30_aimerge_interactive_highlight_learnings_sole_approval():
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["highlights"][2]["text"]
-        == "Your Gemini key stays in the environment, never in the repo"
+        == "Retries stay in the terminal, never in your editor"
     )
     assert aimerge["learnings"] == (
         "Most conflicts are one line long; the tool earns its keep "
@@ -5674,7 +5677,7 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    new_text = "Your Gemini key stays in the environment, never in the repo"
+    new_text = "Retries stay in the terminal, never in your editor"
     assert aimerge["highlights"][2]["text"] == new_text
     assert aimerge["highlights"][2]["label"] == "@@ proposal 3/3 @@"
     assert all("Batch mode available" not in h["text"] for h in aimerge["highlights"])
@@ -5721,13 +5724,13 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     # Round51: rows highlights; free-model row appears exactly once;
     # staged-scope row is present as the second row (was removed in diff).
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     assert (
         sum(
-            line == "A free API key is the only setup there is"
+            line == "Works on the branch you are already on"
             for line in aicom["highlights"]
         )
         == 1
@@ -5746,9 +5749,9 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
         for sentence in sentences:
             assert sentence not in stripped, (line, sentence)
     _, section = _slug_focus_html(app, "aicom", "aicom")
-    assert "A free API key is the only setup there is" in section
-    assert section.count("A free API key is the only setup there is") == 1
-    assert "One global npm install puts aicom on your PATH." in section
+    assert "Works on the branch you are already on" in section
+    assert section.count("Works on the branch you are already on") == 1
+    assert "Friday-night hotfixes still land with a clear subject line" in section
     assert "- wip: stuff" not in section
 
 
@@ -5915,11 +5918,15 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
     ).lower()
     assert "chore(deps): bump pytest to 8.4" not in others
     serialized = str(aicom).lower()
-    # Round52: the free-API-key row is the sole carrier; the old
-    # free-model/OpenRouter wording is gone; no diff_lines field.
-    assert serialized.count("a free api key is the only setup there is") == 1
+    # Round59: the branch row is the sole carrier; the old
+    # free-API-key/free-model/OpenRouter wording is gone; no
+    # diff_lines field.
+    assert serialized.count("works on the branch you are already on") == 1
     assert serialized.count("free model via openrouter") == 0
-    assert sum("free api key" in line.lower() for line in aicom["highlights"]) == 1
+    assert serialized.count("free api key") == 0
+    assert (
+        sum("works on the branch" in line.lower() for line in aicom["highlights"]) == 1
+    )
     assert "diff_lines" not in aicom
 
 
@@ -6054,8 +6061,8 @@ def test_round33_highlights_heading_text_xl_problem_and_outcome_text_3xl(app):
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        # Round51: porla lead text-3xl; aicom rows text-xl.
-        _hl_cls = {"porla": "text-3xl"}.get(slug, "text-xl")
+        # Round59: porla lead + aimerge hunks text-3xl; aicom rows text-xl.
+        _hl_cls = {"porla": "text-3xl", "aimerge": "text-3xl"}.get(slug, "text-xl")
         _hl_other = "text-xl" if _hl_cls == "text-2xl" else "text-2xl"
         assert _hl_cls in tags["Highlights"], (slug, tags["Highlights"])
         assert _hl_other not in tags["Highlights"], (slug, tags["Highlights"])
@@ -6201,7 +6208,7 @@ def test_round34_copy_aimerge_interactive_aicom_constraints_and_cta(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    hl3_text = "Your Gemini key stays in the environment, never in the repo"
+    hl3_text = "Retries stay in the terminal, never in your editor"
     assert aimerge["highlights"][2]["text"] == hl3_text
     # Disjoint from process/outcome and highlights[0..1], both ways.
     hl = norm(hl3_text)
@@ -6406,9 +6413,9 @@ def test_round36_aicom_diff_line1_wip_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
     combined = norm(" ".join(sources))
@@ -6430,7 +6437,7 @@ def test_round36_aimerge_highlight3_interactive_disjoint(app):
         return " ".join(str(text).lower().strip().split())
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
-    hl3 = "Your Gemini key stays in the environment, never in the repo"
+    hl3 = "Retries stay in the terminal, never in your editor"
     assert aimerge["highlights"][2]["text"] == hl3
     sources = [
         aimerge["process"],
@@ -6705,7 +6712,7 @@ def test_round38_aimerge_highlights_copy_and_disjoint():
     assert [h["text"] for h in aimerge["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
         "A repo-wide queue of conflicts clears in one batch pass",
-        "Your Gemini key stays in the environment, never in the repo",
+        "Retries stay in the terminal, never in your editor",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
         "@@ proposal 1/3 @@",
@@ -6723,9 +6730,9 @@ def test_round38_aicom_diff_lines_final_list_and_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     assert len(set(aicom["highlights"])) == 3
     assert "no editor opens mid-flow" not in " ".join(aicom["highlights"]).lower()
@@ -6865,11 +6872,11 @@ def test_round39_aicom_diff_line2_fix_api_disjoint(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     # Round51: second rows highlight replaces the old diff line 2.
-    new_line = "One global npm install puts aicom on your PATH."
+    new_line = "Friday-night hotfixes still land with a clear subject line"
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     assert len(set(aicom["highlights"])) == 3
     assert "feat: conventional format, every time" not in aicom["highlights"]
@@ -7345,11 +7352,15 @@ def test_round41_cta_structure_per_style(app):
         in cta
     )
 
-    # qblog quote: centered heading, body, button stacked.
+    # qblog quote: centered heading, button, body (round59 order).
     qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
     cta = _cta_segment(qblog_html)
     d = app_module.PROJECT_DETAILS["qblog"]
-    _cta_order(cta, d["cta"], d["cta_body"], d["cta_button"]["label"])
+    assert (
+        cta.index(d["cta"])
+        < cta.index(d["cta_button"]["label"])
+        < cta.index(d["cta_body"])
+    )
     assert '<div class="flex flex-col items-center text-center">' in cta
     assert "max-w-md mx-auto" in cta
 
@@ -7367,8 +7378,8 @@ def test_round41_cta_structure_per_style(app):
     assert "sm:ml-auto" in anchor.group(1)
     assert "shrink-0" in anchor.group(1)
 
-    # porla bubble: heading+body inside the sky bubble, button below
-    # and outside it (bubble closes before the button).
+    # porla bubble: heading+body+button inside the sky bubble (round59);
+    # the button sits after the body and before the bubble div closes.
     porla_html, _ = _slug_focus_html(app, titles["porla"], "porla")
     cta = _cta_segment(porla_html)
     d = app_module.PROJECT_DETAILS["porla"]
@@ -7377,10 +7388,8 @@ def test_round41_cta_structure_per_style(app):
         'class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto flex flex-col order-1"'
         in cta
     )
-    between = cta[
-        cta.index("I build Telegram bots") : cta.index(d["cta_button"]["label"])
-    ]
-    assert "</div>" in between
+    bubble_close = cta.index("</div>", cta.index("@porlabot"))
+    assert cta.index(d["cta_body"]) < cta.index(d["cta_button"]["label"]) < bubble_close
     assert "sm:ml-auto" not in cta
 
     # aimerge plain: stacked heading, body, button; no wrapper chrome.
@@ -7434,8 +7443,8 @@ def test_round41_highlights_promotion_per_slug(app):
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        # Round51: porla lead text-3xl; all others (incl. aicom rows) text-xl.
-        expected = {"porla": "text-3xl"}.get(slug, "text-xl")
+        # Round59: porla lead + aimerge hunks text-3xl; others text-xl.
+        expected = {"porla": "text-3xl", "aimerge": "text-3xl"}.get(slug, "text-xl")
         other = "text-xl" if expected == "text-2xl" else "text-2xl"
         assert expected in tags["Highlights"], (slug, tags["Highlights"])
         assert other not in tags["Highlights"], (slug, tags["Highlights"])
@@ -7518,7 +7527,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
         assert _norm(source) not in body, source
 
     aimerge = details["aimerge"]
-    hl3 = "Your Gemini key stays in the environment, never in the repo"
+    hl3 = "Retries stay in the terminal, never in your editor"
     assert aimerge["highlights"][2]["text"] == hl3
     hl = _norm(hl3)
     for source in (
@@ -7532,9 +7541,9 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
 
     aicom = details["aicom"]
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     stripped = _norm(aicom["highlights"][2])
     for source in (
@@ -7557,12 +7566,13 @@ def test_round42_hierarchy_constraints_sublabel_and_cta_terminal_order(app):
         # Round53: sublabel rides on every standalone Constraints
         # section (all five slugs now standalone).
         assert sublabel in section, slug
-        # Highlights rule (round51): porla lead text-3xl, others text-xl.
+        # Highlights rule (round59): porla lead + aimerge hunks text-3xl,
+        # others (incl. aicom rows) text-xl.
         tags = {
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        expected = {"porla": "text-3xl"}.get(slug, "text-xl")
+        expected = {"porla": "text-3xl", "aimerge": "text-3xl"}.get(slug, "text-xl")
         assert expected in tags["Highlights"], (slug, tags["Highlights"])
 
     aicom_html, _ = _slug_focus_html(app, "aicom", "aicom")
@@ -7738,7 +7748,7 @@ def test_round43_copy_exact_and_disjoint(app):
     assert [h["text"] for h in aimerge["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
         "A repo-wide queue of conflicts clears in one batch pass",
-        "Your Gemini key stays in the environment, never in the repo",
+        "Retries stay in the terminal, never in your editor",
     ]
     assert [h["label"] for h in aimerge["highlights"]] == [
         "@@ proposal 1/3 @@",
@@ -7750,9 +7760,9 @@ def test_round43_copy_exact_and_disjoint(app):
 
     aicom = details["aicom"]
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     for line in aicom["highlights"]:
         stripped = line[1:].strip() if line[:1] in "+-" else line
@@ -7795,6 +7805,10 @@ def test_round43_highlights_lead_and_cta_heading_scales(app):
     # Round51: aicom rows highlights are not primary; default text-xl.
     assert highlights_tag(("aicom", "aicom")) == (
         '<h2 class="font-serif text-xl font-bold mb-3">Highlights</h2>'
+    )
+    # Round59: aimerge hunks highlights join the lead tier.
+    assert highlights_tag(("aimerge", "aimerge")) == (
+        '<h2 class="font-serif text-3xl font-bold mb-3">Highlights</h2>'
     )
 
     expected_cta_classes = {
@@ -8506,7 +8520,7 @@ def test_round47_cta_markers_per_slug(app):
     anchor = '<a href="https://t.me/porlabot" class="font-mono text-sm underline">@porlabot</a>'
     assert anchor in cta
     # Inside the bubble: after the body, before the bubble closes and
-    # before the CTA button below/outside the bubble.
+    # before the CTA button (also inside the bubble, round59).
     assert cta.index("I build Telegram bots") < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index(anchor) < cta.index("Open the bot")
@@ -9023,12 +9037,12 @@ def test_round49_copy_exact():
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
         "A repo-wide queue of conflicts clears in one batch pass",
-        "Your Gemini key stays in the environment, never in the repo",
+        "Retries stay in the terminal, never in your editor",
     ]
     assert details["aicom"]["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     assert details["xcall"]["cover_alt"] == (
         "Illustration of an xCall call screen with two participant tiles "
@@ -9418,7 +9432,15 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
     assert "_cta_classes.wrap" in region
     assert "_cta_classes.heading" in region
     assert "_cta_classes.body" in region
-    assert "_cta_classes.button" in region
+    # Round59: the anchor markup lives once in cta_button_link (above
+    # sec_cta); sec_cta places it via three conditional calls.
+    assert "_cta_classes.button" not in region
+    assert region.count("cta_button_link(detail, _cta_classes, _cta_style)") == 3
+    button_macro = source.split("{% macro cta_button_link", 1)[1].split(
+        "{% endmacro %}", 1
+    )[0]
+    assert "classes.button" in button_macro
+    assert button_macro.count("<a") == 1
     assert "cta_styles.get(_cta_style, cta_styles.plain)" in region
 
     # Index (no focus detail) falls back to the plain map entry.
@@ -9602,9 +9624,9 @@ def test_round51_aicom_rows_highlights_no_diff(app):
     assert "diff_lines" not in aicom
     assert aicom["highlights_style"] == "rows"
     assert aicom["highlights"] == [
-        "Runs entirely in your terminal",
-        "One global npm install puts aicom on your PATH.",
-        "A free API key is the only setup there is",
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
     for row in aicom["highlights"]:
@@ -9680,11 +9702,19 @@ def test_round51_sec_cta_single_wrapper_no_slug_literals(app):
         if wrap:
             assert wrap in cta, slug
         cta = unescape(cta)
-        assert (
-            cta.index(detail["cta"])
-            < cta.index(detail["cta_body"])
-            < cta.index(detail["cta_button"]["label"])
-        ), slug
+        if slug == "qblog":
+            # Round59: quote CTA order is heading, button, body.
+            assert (
+                cta.index(detail["cta"])
+                < cta.index(detail["cta_button"]["label"])
+                < cta.index(detail["cta_body"])
+            ), slug
+        else:
+            assert (
+                cta.index(detail["cta"])
+                < cta.index(detail["cta_body"])
+                < cta.index(detail["cta_button"]["label"])
+            ), slug
         assert cta.count("<div") == cta.count("</div>"), slug
     # Band keeps its accent inline style on the single wrapper.
     xhtml, _ = _slug_focus_html(app, "xCall", "xcall")
@@ -9891,7 +9921,9 @@ def test_round53_copy_exact_and_disjoint(app):
     )
 
     aicom = details["aicom"]
-    assert aicom["highlights"][0] == "Runs entirely in your terminal"
+    assert (
+        aicom["highlights"][0] == "Every commit reads the same, whoever wrote the code"
+    )
     assert_disjoint(
         aicom["highlights"][0],
         [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]],
@@ -10080,7 +10112,10 @@ def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     # README (olllayor/aicom master): `npm install -g aicom`.
-    assert aicom["highlights"][1] == "One global npm install puts aicom on your PATH."
+    assert (
+        aicom["highlights"][1]
+        == "Friday-night hotfixes still land with a clear subject line"
+    )
     assert_disjoint(
         aicom["highlights"][1],
         [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]],
@@ -10511,12 +10546,13 @@ def test_round56_sec_cta_single_anchor_source_and_rendered_classes(app):
     import app as app_module
 
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    # Round57: the cta_button macro is gone; sec_cta carries exactly
-    # one anchor (the button), placed by CSS order from the map.
-    assert "{% macro cta_button" not in source
+    # Round59: the anchor markup lives once in cta_button_link; sec_cta
+    # carries no anchor itself, only three conditional calls placing
+    # the single rendered button per style.
+    assert source.count("{% macro cta_button_link") == 1
     sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
-    assert sec_cta.count("<a") == 1
-    assert "cta_button(" not in sec_cta
+    assert sec_cta.count("<a") == 0
+    assert sec_cta.count("cta_button_link(detail, _cta_classes, _cta_style)") == 3
     # Every style carries button classes in the map, quote included.
     for style, classes in app_module.CTA_STYLE_CLASSES.items():
         assert classes["button"], style
@@ -10654,7 +10690,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["highlights"][2] == {
         "label": "@@ proposal 3/3 @@",
-        "text": "Your Gemini key stays in the environment, never in the repo",
+        "text": "Retries stay in the terminal, never in your editor",
     }
     assert_disjoint(
         aimerge["highlights"][2]["text"],
@@ -10708,10 +10744,10 @@ def test_round57_sec_cta_single_button_order_and_rendered_classes(app):
 
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
-    # Exactly one anchor in sec_cta source; the old cta_button macro
-    # and its four conditional calls are gone.
-    assert sec_cta.count("<a") == 1
-    assert "cta_button(" not in sec_cta
+    # Round59: one anchor total, in cta_button_link; sec_cta calls it
+    # three times (quote inside, bubble inside, others outside).
+    assert sec_cta.count("<a") == 0
+    assert sec_cta.count("cta_button_link(detail, _cta_classes, _cta_style)") == 3
     assert "flex flex-col" in sec_cta
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -10731,11 +10767,15 @@ def test_round57_sec_cta_single_button_order_and_rendered_classes(app):
         assert classes["button"] in anchor.group(1), slug
         assert classes["button_order"] in anchor.group(1), slug
         assert detail["cta_button"]["href"] in anchor.group(1), slug
-        # DOM order: heading, body, native line (when present), button.
+        # DOM order: heading, body, native line (when present), button;
+        # round59 quote (qblog) is heading, button, body.
         at_heading = cta.index(detail["cta"])
         at_body = cta.index(detail["cta_body"])
         at_button = cta.index(label)
-        assert at_heading < at_body < at_button, slug
+        if slug == "qblog":
+            assert at_heading < at_button < at_body, slug
+        else:
+            assert at_heading < at_body < at_button, slug
         native = detail.get("cta_native")
         if native and style in ("terminal", "band", "bubble"):
             at_native = cta.index(native["text"])
@@ -10759,12 +10799,12 @@ def test_round57_sec_cta_single_button_order_and_rendered_classes(app):
     assert band_button is not None
     assert "order-last" in band_button.group(1)
     assert "sm:ml-auto" in band_button.group(1)
-    # Bubble (porla): heading/body/native inside the bubble div, the
-    # button is a sibling after the bubble div closes.
+    # Bubble (porla): heading/body/native/button all inside the bubble
+    # div (round59); the button closes before the bubble div does.
     porla_html, _ = _slug_focus_html(app, "porla", "porla")
     cta = unescape(_cta_segment(porla_html))
     bubble_close = cta.index("</div>", cta.index("@porlabot"))
-    assert cta.index("@porlabot") < bubble_close < cta.index("Open the bot")
+    assert cta.index("@porlabot") < cta.index("Open the bot") < bubble_close
 
 
 def test_round58_qblog_outcome_result_first_rendered_and_disjoint(app):
@@ -11135,12 +11175,14 @@ def test_round59_constraints_wrapper_mt10_only(app):
         assert "mt-10 pt-8 border-t" not in section, slug
 
 
-def test_round59_sec_cta_single_anchor_dom_order_unchanged(app):
+def test_round59_sec_cta_dom_order_quote_and_bubble_changed(app):
     import app as app_module
 
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
-    assert sec_cta.count("<a") == 1
+    # Round59: anchor markup in cta_button_link, three calls in sec_cta.
+    assert sec_cta.count("<a") == 0
+    assert sec_cta.count("cta_button_link(detail, _cta_classes, _cta_style)") == 3
     assert sec_cta.count('<div class="flex flex-col') == 1
     titles = {slug: title for title, slug in KNOWN_SLUGS}
     for slug, title in titles.items():
@@ -11160,10 +11202,14 @@ def test_round59_sec_cta_single_anchor_dom_order_unchanged(app):
         dom_order = [
             name for name, _ in sorted(marker_idx.items(), key=lambda kv: kv[1])
         ]
-        expected_order = ["heading", "body"]
-        if "native" in marker_idx:
-            expected_order.append("native")
-        expected_order.append("button")
+        if slug == "qblog":
+            # Round59: quote order is heading, button, body.
+            expected_order = ["heading", "button", "body"]
+        else:
+            expected_order = ["heading", "body"]
+            if "native" in marker_idx:
+                expected_order.append("native")
+            expected_order.append("button")
         assert dom_order == expected_order, (slug, dom_order)
         label = detail["cta_button"]["label"]
         anchor = re.search(
@@ -11173,11 +11219,134 @@ def test_round59_sec_cta_single_anchor_dom_order_unchanged(app):
         assert classes["button"] in anchor.group(1), slug
         assert classes["button_order"] in anchor.group(1), slug
         assert detail["cta_button"]["href"] in anchor.group(1), slug
-    # Bubble (porla): text inside the bubble-colored inner div (via the
-    # map text_wrap), button sibling after that div closes.
+    # Bubble (porla): text and button inside the bubble-colored inner
+    # div (via the map text_wrap), round59; button before its close.
     porla_html, _ = _slug_focus_html(app, "porla", "porla")
     cta = unescape(_cta_segment(porla_html))
     bubble_wrap = app_module.CTA_STYLE_CLASSES["bubble"]["text_wrap"]
     assert bubble_wrap in cta
     bubble_close = cta.index("</div>", cta.index("@porlabot"))
-    assert cta.index("@porlabot") < bubble_close < cta.index("Open the bot")
+    assert cta.index("@porlabot") < cta.index("Open the bot") < bubble_close
+
+
+def test_muse59_aicom_highlights_exact_and_disjoint(app):
+    import app as app_module
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    assert aicom["highlights"] == [
+        "Every commit reads the same, whoever wrote the code",
+        "Friday-night hotfixes still land with a clear subject line",
+        "Works on the branch you are already on",
+    ]
+    sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
+    for row in aicom["highlights"]:
+        _assert_disjoint_both_ways(row, sources)
+    _, section = _slug_focus_html(app, "aicom", "aicom")
+    for row in aicom["highlights"]:
+        assert row in section, row
+
+
+def test_muse59_aimerge_highlight3_and_constraints_key_sentence(app):
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["highlights"][2] == {
+        "label": "@@ proposal 3/3 @@",
+        "text": "Retries stay in the terminal, never in your editor",
+    }
+    assert aimerge["constraints"] == (
+        "Conflicts spanning renames or binary files do not reduce to "
+        "text hunks. Those still need a human, and the tool should say "
+        "so instead of guessing. The key lives in GEMINI_API_KEY, "
+        "never in the repo."
+    )
+    hl_texts = [h["text"] for h in aimerge["highlights"]]
+    _assert_disjoint_both_ways(
+        hl_texts[2],
+        [
+            aimerge["process"],
+            aimerge["outcome"],
+            hl_texts[0],
+            hl_texts[1],
+            aimerge["constraints"],
+        ],
+    )
+    _assert_disjoint_both_ways(
+        "The key lives in GEMINI_API_KEY, never in the repo.", hl_texts
+    )
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert hl_texts[2] in section
+    assert "The key lives in GEMINI_API_KEY, never in the repo." in section
+
+
+def test_muse59_highlights_tiers(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    assert "_focus_detail.highlights_style == 'hunks'" in source
+    expected = {
+        "porla": "text-3xl",
+        "aimerge": "text-3xl",
+        "aicom": "text-xl",
+        "xcall": "text-xl",
+        "qblog": "text-xl",
+    }
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        tag = re.search(r"(<h2[^>]*>Highlights</h2>)", section).group(1)
+        assert expected[slug] in tag, (slug, tag)
+        for other in ("text-3xl", "text-2xl", "text-xl"):
+            if other != expected[slug]:
+                assert other not in tag, (slug, tag)
+
+
+def test_muse59_cta_bubble_button_inside_and_quote_button_above_body(app):
+    import app as app_module
+
+    # Bubble (porla): button inside the bubble div, after the body.
+    porla_html, _ = _slug_focus_html(app, "porla", "porla")
+    cta = unescape(_cta_segment(porla_html))
+    detail = app_module.PROJECT_DETAILS["porla"]
+    bubble_close = cta.index("</div>", cta.index("@porlabot"))
+    assert cta.index(detail["cta_body"]) < cta.index("Open the bot") < bubble_close
+
+    # Quote (qblog): heading, button, body in DOM order.
+    qblog_html, _ = _slug_focus_html(app, "qblog", "qblog")
+    cta = unescape(_cta_segment(qblog_html))
+    detail = app_module.PROJECT_DETAILS["qblog"]
+    assert (
+        cta.index(detail["cta"])
+        < cta.index(detail["cta_button"]["label"])
+        < cta.index(detail["cta_body"])
+    )
+    assert "flex flex-col items-center order-1" in cta
+
+    # Exactly one rendered CTA anchor per slug.
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, title in titles.items():
+        html, _ = _slug_focus_html(app, title, slug)
+        seg = unescape(_cta_segment(html))
+        label = app_module.PROJECT_DETAILS[slug]["cta_button"]["label"]
+        assert seg.count(label) == 1, slug
+
+
+def test_muse59_cta_tuples_compact_and_unpacked(app):
+    import app as app_module
+
+    src = (Path(app.root_path) / "app.py").read_text()
+    block = src.split("# fmt: off", 1)[1].split("# fmt: on", 1)[0]
+    assert len(block.strip().splitlines()) <= 20
+    assert set(app_module._CTA_TUPLES) == {
+        "plain",
+        "terminal",
+        "quote",
+        "band",
+        "bubble",
+    }
+    for style, values in app_module._CTA_TUPLES.items():
+        assert len(values) == 9, style
+        classes = app_module.CTA_STYLE_CLASSES[style]
+        for key, value in zip(app_module._CTA_KEYS, values, strict=True):
+            assert classes[key] == value, (style, key)
+        assert classes["heading_order"] == "order-1", style
+        assert classes["body_order"] == "order-2", style
+        assert classes["native_order"] == "order-3", style
+    assert app_module.inject_globals()["cta_styles"] is app_module.CTA_STYLE_CLASSES

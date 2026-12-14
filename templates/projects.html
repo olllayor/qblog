@@ -294,6 +294,17 @@
 
 {% macro cta_native_line(native, wrap_class, native_class) %}<p class="{{ wrap_class }}">{% if native.href %}<a href="{{ native.href }}"{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</a>{% else %}<span{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</span>{% endif %}</p>{% endmacro %}
 
+{% macro cta_button_link(detail, classes, style) %}
+		{% set _btn = detail.cta_button if detail else none %}
+		<a
+			href="{{ _btn.href if _btn else 'mailto:contact@ollayor.uz' }}"
+			{% if _btn and _btn.external %}target="_blank" rel="noopener noreferrer"{% endif %}
+			class="{{ classes.button }} {{ classes.button_order }}"
+		>
+			{% if _btn %}{{ _btn.label }}{% else %}Start a project{% endif %} {% if style == 'quote' %}<span aria-hidden="true">→</span>{% else %}{{ icon('arrow-right', 'w-4 h-4') }}{% endif %}
+		</a>
+{% endmacro %}
+
 {% macro sec_cta(detail, heading, body) %}
 			<section
 				class="reveal mt-20{% if not (detail and detail.cta_style in ['band', 'bubble']) %} border-t border-gray-200 dark:border-white/10 pt-12{% endif %}"
@@ -301,25 +312,20 @@
 			>
 				{% set _cta_style = detail.cta_style if detail and detail.cta_style else 'plain' %}
 				{% set _cta_classes = cta_styles.get(_cta_style, cta_styles.plain) %}
-				{% set _cta_button = detail.cta_button if detail and detail.cta_button else none %}
 				{% if detail and detail.cta_prompt %}<p class="text-sm font-mono text-gray-600 dark:text-gray-400 mb-2">{{ detail.cta_prompt }}</p>{% endif %}
 				<div class="flex flex-col{% if _cta_classes.outer %} {{ _cta_classes.outer }}{% endif %} {{ _cta_classes.wrap }}"{% if _cta_style == 'band' %} style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)"{% endif %}>
 					<div class="{{ _cta_classes.text_wrap }}">
 						<h2 class="{{ _cta_classes.heading }} {{ _cta_classes.heading_order }}">
 							{{ heading }}
 						</h2>
+						{% if _cta_style == 'quote' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
 						<p class="{{ _cta_classes.body }} {{ _cta_classes.body_order }}">
 							{{ body }}
 						</p>
 						{% if detail and detail.cta_native and _cta_style in ['terminal', 'band', 'bubble'] %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap ~ ' ' ~ _cta_classes.native_order, _cta_classes.native) }}{% endif %}
+						{% if _cta_style == 'bubble' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
 					</div>
-					<a
-						href="{{ _cta_button.href if _cta_button else 'mailto:contact@ollayor.uz' }}"
-						{% if _cta_button and _cta_button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-						class="{{ _cta_classes.button }} {{ _cta_classes.button_order }}"
-					>
-						{% if _cta_button %}{{ _cta_button.label }}{% else %}Start a project{% endif %} {% if _cta_style == 'quote' %}<span aria-hidden="true">→</span>{% else %}{{ icon('arrow-right', 'w-4 h-4') }}{% endif %}
-					</a>
+					{% if _cta_style not in ['bubble', 'quote'] %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
 				</div>
 			</section>
 {% endmacro %}
@@ -732,7 +738,7 @@
 					{% for _section in _focus_order %}
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
-						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) %}{% set _hl_lead = (_section == _focus_detail.order[0]) if _focus_detail.order else false %}{{ sec_highlights(_focus_detail, _hl_primary, _hl_lead) }}
+						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) %}{% set _hl_lead = (((_section == _focus_detail.order[0]) or (_focus_detail.highlights_style == 'hunks')) if _focus_detail.order else false) %}{{ sec_highlights(_focus_detail, _hl_primary, _hl_lead) }}
 						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count, _focus_techs) }}
