@@ -199,10 +199,7 @@ CTA_STYLE_CLASSES = {
     },
     "quote": {
         "wrap": "text-center",
-        "heading": (
-            "font-serif italic text-3xl md:text-4xl "
-            "font-bold tracking-tight"
-        ),
+        "heading": "font-serif italic text-3xl font-bold tracking-tight",
         "body": (
             "text-gray-600 dark:text-gray-400 mt-3 "
             "max-w-md mx-auto leading-relaxed"
@@ -214,7 +211,7 @@ CTA_STYLE_CLASSES = {
             "underline-offset-4 hover:opacity-90 transition-opacity "
             f"{_BUTTON_FOCUS} rounded-sm"
         ),
-        "native_wrap": "",
+        "native_wrap": "mt-3",
         "native": "",
         "outer": "items-center",
         "text_wrap": "flex flex-col items-center",
@@ -245,7 +242,7 @@ CTA_STYLE_CLASSES = {
     },
     "bubble": {
         "wrap": "",
-        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "heading": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
         "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
         "button": (
             f"{BUTTON_BASE} mt-6 rounded-full bg-gray-900 "
@@ -363,8 +360,9 @@ PROJECT_DETAILS = {
         "closing": "New essays land here first.",
         "cta": "Essays first, platform second.",
         "cta_style": "quote",
-        "cta_order": ["heading", "body", "button"],
+        "cta_order": ["heading", "body", "native", "button"],
         "cta_body": "Your words, your domain, published straight from git.",
+        "cta_native": {"text": "{essays} essays published", "href": None},
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
@@ -485,7 +483,7 @@ PROJECT_DETAILS = {
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
         "cta_order": ["heading", "body", "button", "native"],
-        "cta_body": "Bots that run enrollments, lessons, and quizzes from one chat window.",
+        "cta_body": "Built for teachers tired of chasing homework over email.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
@@ -546,7 +544,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Retries stay in the terminal, never in your editor",
+                "text": "Wrong answers loop back to the prompt, files untouched",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",

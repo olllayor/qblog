@@ -2,13 +2,13 @@
 """Browser checks for the public /projects pages.
 
 Checks the live site (https://ollayor.uz by default; override with
-QBLOG_BASE_URL) at a 360px viewport:
+QBLOG_BASE_URL):
 
-- no horizontal overflow (scrollWidth - clientWidth <= 1)
-- every anchor/button inside the CTA section (#cta-section) is at
-  least 44px tall
-- every github/demo link on the /projects index cards is at least 44px
-  tall
+- no horizontal overflow (scrollWidth - clientWidth <= 1) on the
+  index and every slug page at 360/768/1024/1440px viewports
+- at 360px, every anchor/button inside the CTA section
+  (#cta-section) is at least 44px tall, and every github/demo link
+  on the /projects index cards is at least 44px tall
 
 At a 1280px viewport:
 
@@ -17,8 +17,17 @@ At a 1280px viewport:
 - on /projects/xcall, the band CTA button sits beside the heading
   text (button x > heading x and button y within
   [heading y, body bottom])
-- on /projects/porla, clicking .real-zoom opens #real-lightbox,
-  Escape closes it, and focus returns to the trigger
+- on every slug page with a .real-zoom figure, clicking it opens
+  #real-lightbox, Escape closes it, and focus returns to the
+  trigger; /projects/xcall has no .real-zoom
+- performance budget on /projects/qblog: summed transfer sizes of
+  document + stylesheet + image performance entries stay under
+  500,000 bytes (value printed)
+
+Dark color scheme on /projects/porla:
+
+- no horizontal overflow (scrollWidth - clientWidth == 0)
+- every img inside the dialog/lightbox has a non-empty alt
 
 With reduced-motion emulation, .reveal elements compute opacity 1.
 
@@ -28,19 +37,35 @@ Requires the ``playwright`` Python package and a Playwright browser.
 
 import os
 import sys
+from pathlib import Path
 
 BASE_URL = os.environ.get("QBLOG_BASE_URL", "https://ollayor.uz").rstrip("/")
 SLUGS = ("aicom", "qblog", "xcall", "porla", "aimerge")
 PATHS = ("/projects",) + tuple(f"/projects/{slug}" for slug in SLUGS)
+OVERFLOW_WIDTHS = (360, 768, 1024, 1440)
+LIGHTBOX_SLUGS = ("aicom", "qblog", "porla", "aimerge")
 
-# Mirrors PROJECT_DETAILS[slug]["cta_order"] in app.py.
-EXPECTED_CTA_ORDER = {
-    "aicom": ["heading", "native", "body", "button"],
-    "qblog": ["heading", "body", "button"],
-    "xcall": ["heading", "body", "native", "button"],
-    "porla": ["heading", "body", "button", "native"],
-    "aimerge": ["prompt", "heading", "body", "button"],
-}
+# Source of truth is PROJECT_DETAILS[slug]["cta_order"] in app.py.
+# Import it when the repo root is importable from this script; the
+# embedded table below is the fallback for standalone runs where
+# importing the app module is not possible.
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from app import PROJECT_DETAILS as _PROJECT_DETAILS
+
+    EXPECTED_CTA_ORDER = {
+        slug: list(detail["cta_order"])
+        for slug, detail in _PROJECT_DETAILS.items()
+        if "cta_order" in detail
+    }
+except Exception:  # noqa: BLE001 - fallback table mirrors app.py
+    EXPECTED_CTA_ORDER = {
+        "aicom": ["heading", "native", "body", "button"],
+        "qblog": ["heading", "body", "native", "button"],
+        "xcall": ["heading", "body", "native", "button"],
+        "porla": ["heading", "body", "button", "native"],
+        "aimerge": ["prompt", "heading", "body", "button"],
+    }
 
 CTA_TARGETS_JS = """
 () => {
@@ -155,6 +180,37 @@ LIGHTBOX_STATE_JS = """
 }
 """
 
+PERF_BUDGET_JS = """
+() => {
+  const nav = performance.getEntriesByType("navigation")[0];
+  let total = nav ? nav.transferSize || 0 : 0;
+  for (const entry of performance.getEntriesByType("resource")) {
+    const isStyle =
+      entry.initiatorType === "stylesheet" ||
+      /\\.css(\\?|$)/.test(entry.name);
+    const isImage =
+      entry.initiatorType === "image" ||
+      entry.initiatorType === "img" ||
+      /\\.(webp|png|jpe?g|gif|svg|avif)(\\?|$)/.test(entry.name);
+    if (isStyle || isImage) total += entry.transferSize || 0;
+  }
+  return total;
+}
+"""
+
+DARK_DIALOG_ALT_JS = """
+() => {
+  const alts = [];
+  for (const id of ["project-dialog", "real-lightbox"]) {
+    const dialog = document.getElementById(id);
+    if (!dialog) continue;
+    for (const img of dialog.querySelectorAll("img"))
+      alts.push(img.getAttribute("alt") || "");
+  }
+  return alts;
+}
+"""
+
 
 def report(ok, message):
     print(f"{'PASS' if ok else 'FAIL'} {message}")
@@ -201,16 +257,26 @@ def main():
     failures = 0
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
+        for width in OVERFLOW_WIDTHS:
+            overflow_ctx = browser.new_context(
+                viewport={"width": width, "height": 740 if width == 360 else 900}
+            )
+            overflow_page = overflow_ctx.new_page()
+            for path in PATHS:
+                overflow_page.goto(f"{BASE_URL}{path}", wait_until="load")
+                overflow = overflow_page.evaluate(OVERFLOW_JS)
+                failures += report(
+                    overflow <= 1,
+                    f"overflow {path} viewport={width} "
+                    f"scrollWidth-clientWidth={overflow}",
+                )
+            overflow_ctx.close()
+
         context = browser.new_context(viewport={"width": 360, "height": 740})
         page = context.new_page()
         for path in PATHS:
             url = f"{BASE_URL}{path}"
             page.goto(url, wait_until="load")
-            overflow = page.evaluate(OVERFLOW_JS)
-            failures += report(
-                overflow <= 1,
-                f"overflow {path} scrollWidth-clientWidth={overflow}",
-            )
             targets = page.evaluate(CTA_TARGETS_JS)
             if not targets:
                 failures += report(False, f"cta-height {path} no CTA targets")
@@ -278,30 +344,73 @@ def main():
                 f"button_y={button_y:.1f} heading_y={heading_y:.1f} "
                 f"body_bottom={body_bottom:.1f}",
             )
-        # Lightbox: porla real figure zoom, Escape close, focus return.
-        page.goto(f"{BASE_URL}/projects/porla", wait_until="load")
-        triggers = page.locator(".real-zoom").count()
-        if triggers != 1:
-            failures += report(
-                False,
-                f"lightbox-open /projects/porla .real-zoom count={triggers}",
-            )
-        else:
+        # Lightbox per slug with a real figure: click opens
+        # #real-lightbox, Escape closes, focus returns to trigger.
+        for slug in LIGHTBOX_SLUGS:
+            path = f"/projects/{slug}"
+            page.goto(f"{BASE_URL}{path}", wait_until="load")
+            triggers = page.locator(".real-zoom").count()
+            if triggers != 1:
+                failures += report(
+                    False,
+                    f"lightbox-open {path} .real-zoom count={triggers}",
+                )
+                continue
             page.click(".real-zoom")
             state = page.evaluate(LIGHTBOX_STATE_JS)
             failures += report(
                 bool(state["open"]),
-                f"lightbox-open /projects/porla open={state['open']}",
+                f"lightbox-open {path} open={state['open']}",
             )
             page.keyboard.press("Escape")
             state = page.evaluate(LIGHTBOX_STATE_JS)
             failures += report(
                 not state["open"] and state["focus_on_trigger"],
-                f"lightbox-close-focus /projects/porla "
+                f"lightbox-close-focus {path} "
                 f"open={state['open']} "
                 f"focus_returned={state['focus_on_trigger']}",
             )
+        # xcall has no real figure: no zoom trigger at all.
+        page.goto(f"{BASE_URL}/projects/xcall", wait_until="load")
+        triggers = page.locator(".real-zoom").count()
+        failures += report(
+            triggers == 0,
+            f"lightbox-absent /projects/xcall .real-zoom count={triggers}",
+        )
         desktop.close()
+
+        # Performance budget on qblog: document + stylesheet + image
+        # transfer sizes from performance entries. Fresh context so
+        # cached responses (transferSize 0) do not undercount.
+        perf_ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        perf_page = perf_ctx.new_page()
+        perf_page.goto(f"{BASE_URL}/projects/qblog", wait_until="load")
+        perf_bytes = perf_page.evaluate(PERF_BUDGET_JS)
+        failures += report(
+            perf_bytes < 500_000,
+            f"perf-budget /projects/qblog viewport=1280 "
+            f"bytes={perf_bytes} budget=500000",
+        )
+        perf_ctx.close()
+
+        dark = browser.new_context(
+            viewport={"width": 1280, "height": 900},
+            color_scheme="dark",
+        )
+        page = dark.new_page()
+        page.goto(f"{BASE_URL}/projects/porla", wait_until="load")
+        overflow = page.evaluate(OVERFLOW_JS)
+        failures += report(
+            overflow == 0,
+            f"dark-overflow /projects/porla viewport=1280 "
+            f"scrollWidth-clientWidth={overflow}",
+        )
+        alts = page.evaluate(DARK_DIALOG_ALT_JS)
+        failures += report(
+            bool(alts) and all(alt.strip() for alt in alts),
+            f"dark-dialog-alt /projects/porla alts={alts}",
+        )
+        dark.close()
 
         reduced = browser.new_context(
             viewport={"width": 360, "height": 740},

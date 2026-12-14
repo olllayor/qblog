@@ -319,10 +319,14 @@
 		</a>
 {% endmacro %}
 
-{% macro sec_cta(detail, heading, body) %}
+{% macro sec_cta(detail, heading, body, essay_count=none) %}
+			{% set _cta_section_class = 'reveal mt-20' %}
+			{% if not (detail and detail.cta_style in ['band', 'bubble']) %}
+			{% set _cta_section_class = _cta_section_class ~ ' border-t border-gray-200 dark:border-white/10 pt-12' %}
+			{% endif %}
 			<section
 				id="cta-section"
-				class="reveal mt-20{% if not (detail and detail.cta_style in ['band', 'bubble']) %} border-t border-gray-200 dark:border-white/10 pt-12{% endif %}"
+				class="{{ _cta_section_class }}"
 				style="--i: 0"
 			>
 				{% set _cta_style = detail.cta_style if detail and detail.cta_style else 'plain' %}
@@ -330,12 +334,19 @@
 				{% set _cta_order = detail.cta_order if detail and detail.cta_order else ['heading', 'body', 'button'] %}
 				{% set _cta_accent = detail.accent if detail and detail.accent else '#34d399' %}
 				{% set _cta_band_style = 'border-top: 3px solid ' ~ _cta_accent %}
-				{% set _cta_band_style = _cta_band_style ~ '; background: color-mix(in srgb, ' ~ _cta_accent ~ ' 8%, transparent)' %}
-				<div class="flex flex-col{% if _cta_classes.outer %} {{ _cta_classes.outer }}{% endif %} {{ _cta_classes.wrap }}"{% if _cta_style == 'band' %} style="{{ _cta_band_style }}"{% endif %}>
+				{% set _cta_band_style = _cta_band_style
+					~ '; background: color-mix(in srgb, ' ~ _cta_accent ~ ' 8%, transparent)' %}
+				{% set _cta_prompt_class = 'text-sm font-mono text-gray-600 dark:text-gray-400 mb-2' %}
+				{% set _cta_outer_class = 'flex flex-col' %}
+				{% if _cta_classes.outer %}
+				{% set _cta_outer_class = _cta_outer_class ~ ' ' ~ _cta_classes.outer %}
+				{% endif %}
+				{% set _cta_outer_class = _cta_outer_class ~ ' ' ~ _cta_classes.wrap %}
+				<div class="{{ _cta_outer_class }}"{% if _cta_style == 'band' %} style="{{ _cta_band_style }}"{% endif %}>
 					<div class="{{ _cta_classes.text_wrap }}">
 						{% for _token in _cta_order %}
 						{% if _token == 'prompt' %}
-						{% if detail and detail.cta_prompt %}<p class="text-sm font-mono text-gray-600 dark:text-gray-400 mb-2">{{ detail.cta_prompt }}</p>{% endif %}
+						{% if detail and detail.cta_prompt %}<p class="{{ _cta_prompt_class }}">{{ detail.cta_prompt }}</p>{% endif %}
 						{% elif _token == 'heading' %}
 						<h2 class="{{ _cta_classes.heading }}">
 							{{ heading }}
@@ -346,7 +357,16 @@
 						</p>
 						{% elif _token == 'native' %}
 						{% if detail and detail.cta_native and _cta_classes.native_wrap %}
-						{{ cta_native_line(detail.cta_native,
+						{% set _native_text = detail.cta_native.text %}
+						{% if '{essays}' in _native_text %}
+						{% if essay_count %}
+						{% set _native_text = _native_text | replace('{essays}', essay_count | string) %}
+						{% else %}
+						{% set _stripped = _native_text | replace('{essays} ', '') | replace('{essays}', '') %}
+						{% set _native_text = ((_stripped[:1] | upper) ~ _stripped[1:]) %}
+						{% endif %}
+						{% endif %}
+						{{ cta_native_line(namespace(text=_native_text, href=detail.cta_native.href),
 							_cta_classes.native_wrap,
 							_cta_classes.native) }}
 						{% endif %}
@@ -355,7 +375,9 @@
 						{% endif %}
 						{% endfor %}
 					</div>
-					{# Band sibling exception: the button renders after the text wrap (row layout) instead of inside the token loop; still the single anchor from cta_button_link. #}
+					{# Band sibling exception: the button renders after the text wrap (row
+						layout) instead of inside the token loop; still the single anchor
+						from cta_button_link. #}
 					{% if _cta_classes.placement == 'band' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
 				</div>
 			</section>
@@ -853,7 +875,7 @@
 			{% endif %}
 			{% endif %}
 
-			{{ sec_cta(_focus_detail, _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Have an idea that needs building?', _focus_detail.cta_body if focus_project and _focus_detail and _focus_detail.cta_body else 'I take on freelance builds — web apps, bots, and developer tools.') }}
+			{{ sec_cta(_focus_detail, _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Have an idea that needs building?', _focus_detail.cta_body if focus_project and _focus_detail and _focus_detail.cta_body else 'I take on freelance builds — web apps, bots, and developer tools.', essay_count=essay_count) }}
 			{% else %}
 			<div class="py-12 text-center">
 				<p class="text-gray-700 dark:text-gray-300">No projects found.</p>
