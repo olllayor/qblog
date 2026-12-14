@@ -13,6 +13,7 @@ instead of a plain downscale of the standard frame.
 Run: uv run --with pillow python scripts/generate_project_covers.py
 """
 
+import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -575,19 +576,44 @@ def cover_xcall(w, h, detail="full"):
             # Friend hair: one silhouette ellipse wider than the head,
             # behind head and shoulders, so the sides merge into a
             # single mass framing the face.
+            hair_rx = int(head_r * 1.24)
+            hair_top = head_cy - head_r - int(head_d * 0.06)
+            hair_bot = int(th * 0.92)
             td.ellipse(
                 [
-                    scx - int(head_r * 1.24),
-                    head_cy - head_r - int(head_d * 0.06),
-                    scx + int(head_r * 1.24),
-                    int(th * 0.92),
+                    scx - hair_rx,
+                    hair_top,
+                    scx + hair_rx,
+                    hair_bot,
                 ],
                 fill=hairs[i],
             )
+            # Strand grooves over the hair sides: three darker
+            # vertical strokes per side starting beside the cheek
+            # and running below chin level, each ending at the hair
+            # silhouette. Drawn before neck/shirt/face so those
+            # shapes trim the groove ends naturally.
+            groove_fill = tuple(int(c * 0.35) for c in hairs[i])
+            groove_y0 = head_cy + int(head_r * 0.35)
+            hair_cy = (hair_top + hair_bot) // 2
+            hair_ry = hair_bot - hair_cy
+            groove_w = max(4, int(head_r * 0.035))
+            for groove_frac in (1.03, 1.09, 1.14):
+                groove_dx = int(head_r * groove_frac)
+                groove_y1 = hair_cy + int(
+                    hair_ry * math.sqrt(max(0.0, 1.0 - (groove_dx / hair_rx) ** 2))
+                )
+                for groove_cx in (scx - groove_dx, scx + groove_dx):
+                    td.line(
+                        [(groove_cx, groove_y0), (groove_cx, groove_y1)],
+                        fill=groove_fill,
+                        width=groove_w,
+                    )
         # Neck: tapered skin trapezoid under the chin, narrower at the
-        # top, seated into the shirt collar drawn after it below.
+        # top (0.30 of head radius for both figures), seated into the
+        # shirt collar drawn after it below.
         neck_fill = tuple(int(c * 0.9) for c in skins[i])
-        neck_top_w = int(head_r * 0.22)
+        neck_top_w = int(head_r * 0.30)
         neck_bot_w = int(head_r * 0.52)
         neck_y0 = head_cy + int(head_r * 0.72)
         neck_y1 = head_cy + int(head_r * 1.30)
@@ -662,6 +688,23 @@ def cover_xcall(w, h, detail="full"):
                 width=max(4, int(head_r * 0.06)),
             )
         else:
+            # Collar arc on the navy shirt, wrapping the widened
+            # neck base the same way the crew collar wraps You neck.
+            collar_r_x = int(head_r * 0.55)
+            collar_r_y = int(head_r * 0.38)
+            collar_cy = head_cy + int(head_r * 1.22)
+            td.arc(
+                [
+                    scx - collar_r_x,
+                    collar_cy - collar_r_y,
+                    scx + collar_r_x,
+                    collar_cy + collar_r_y,
+                ],
+                0,
+                180,
+                fill=(22, 44, 104),
+                width=max(4, int(head_r * 0.06)),
+            )
             # Pocket square dot on the navy shirt, clear of the hair mass.
             pocket_cx = scx + int(tw * 0.33)
             pocket_cy = int(th * 0.83)

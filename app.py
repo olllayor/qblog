@@ -265,7 +265,7 @@ PROJECT_DETAILS = {
             {"value": "2,300+", "label": "downloads on npm"},
         ],
         "highlights": [
-            "Every commit reads the same, whoever wrote the code",
+            "Runs entirely in your terminal",
             "Your unstaged work never leaves the laptop",
             "A free API key is the only setup there is",
         ],
@@ -277,7 +277,6 @@ PROJECT_DETAILS = {
         "cta": "Ship your next commit without the stall.",
         "cta_style": "terminal",
         "cta_body": "Commits that explain themselves, without opening an editor.",
-        "cta_native": {"text": "$ npm install -g aicom", "href": None},
         "cta_button": {
             "label": "Discuss a tool build",
             "href": "mailto:contact@ollayor.uz",
@@ -300,6 +299,7 @@ PROJECT_DETAILS = {
             "real",
             "outcome",
             "stack",
+            "constraints",
             "learnings",
         ],
         "constraints": (
@@ -335,7 +335,7 @@ PROJECT_DETAILS = {
         "closing": "New essays land here first.",
         "cta": "Essays first, platform second.",
         "cta_style": "quote",
-        "cta_body": "I build publishing sites that put the essay first and the machinery last.",
+        "cta_body": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "cta_button": {"label": "Read the essays", "href": "/blog"},
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
@@ -404,6 +404,7 @@ PROJECT_DETAILS = {
             "highlights",
             "run",
             "stack",
+            "constraints",
             "next",
             "learnings",
         ],
@@ -472,6 +473,7 @@ PROJECT_DETAILS = {
             "run",
             "outcome",
             "stack",
+            "constraints",
             "next",
             "learnings",
         ],
@@ -504,7 +506,7 @@ PROJECT_DETAILS = {
         "highlights": [
             {
                 "label": "@@ proposal 1/3 @@",
-                "text": "One keystroke skips a bad proposal",
+                "text": "Your working tree stays exactly as git left it until you decide",
             },
             {
                 "label": "@@ proposal 2/3 @@",
@@ -535,7 +537,7 @@ PROJECT_DETAILS = {
             "external": True,
         },
         "real_caption": "Example terminal transcript: conflict proposed and resolved (path shortened)",
-        "real_alt": "Example terminal transcript showing a merge conflict, AI proposal applied, and resolved prompt; local path shortened",
+        "real_alt": "Example terminal transcript showing a merge conflict, AI proposal applied, and processing completed; local path shortened",
         "cover_alt": "Illustration of a split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",
@@ -546,6 +548,7 @@ PROJECT_DETAILS = {
             "outcome",
             "constraints",
             "next",
+            "learnings",
         ],
         "constraints": (
             "Conflicts spanning renames or binary files do not reduce to "
