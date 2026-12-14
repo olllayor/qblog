@@ -288,20 +288,8 @@
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.learnings }}</p>
 	</div>
 	{% endif %}
-	{% set _learnings_order = detail.order if detail and detail.order else [] %}
-	{% if detail.next and 'next' not in _learnings_order %}<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">Next: {{ detail.next }}</p>{% endif %}
 	</div>
 	{% endif %}
-{% endmacro %}
-
-{% macro cta_button(style, button, button_class) %}
-				<a
-					href="{{ button.href if button else 'mailto:contact@ollayor.uz' }}"
-					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-					class="{{ button_class }}"
-				>
-					{% if button %}{{ button.label }}{% else %}Start a project{% endif %} {% if style == 'quote' %}<span aria-hidden="true">→</span>{% else %}{{ icon('arrow-right', 'w-4 h-4') }}{% endif %}
-				</a>
 {% endmacro %}
 
 {% macro cta_native_line(native, wrap_class, native_class) %}<p class="{{ wrap_class }}">{% if native.href %}<a href="{{ native.href }}"{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</a>{% else %}<span{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</span>{% endif %}</p>{% endmacro %}
@@ -315,21 +303,24 @@
 				{% set _cta_classes = cta_styles.get(_cta_style, cta_styles.plain) %}
 				{% set _cta_button = detail.cta_button if detail and detail.cta_button else none %}
 				{% if detail and detail.cta_prompt %}<p class="text-sm font-mono text-gray-600 dark:text-gray-400 mb-2">{{ detail.cta_prompt }}</p>{% endif %}
-				<div class="{{ _cta_classes.wrap }}"{% if _cta_style == 'band' %} style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)"{% endif %}>
-				<div>
-				<h2 class="{{ _cta_classes.heading }}">
-					{{ heading }}
-				</h2>
-				<p class="{{ _cta_classes.body }}">
-					{{ body }}
-				</p>
-				{% if detail and detail.cta_native and _cta_style in ['terminal', 'band', 'bubble'] %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap, _cta_classes.native) }}{% endif %}
-				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}</div>{% endif %}
-				{% if _cta_style not in ['terminal', 'band', 'bubble'] %}{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}{% endif %}
+				<div class="flex flex-col{% if _cta_classes.outer %} {{ _cta_classes.outer }}{% endif %} {{ _cta_classes.wrap }}"{% if _cta_style == 'band' %} style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)"{% endif %}>
+					<div class="{{ _cta_classes.text_wrap }}">
+						<h2 class="{{ _cta_classes.heading }} {{ _cta_classes.heading_order }}">
+							{{ heading }}
+						</h2>
+						<p class="{{ _cta_classes.body }} {{ _cta_classes.body_order }}">
+							{{ body }}
+						</p>
+						{% if detail and detail.cta_native and _cta_style in ['terminal', 'band', 'bubble'] %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap ~ ' ' ~ _cta_classes.native_order, _cta_classes.native) }}{% endif %}
+					</div>
+					<a
+						href="{{ _cta_button.href if _cta_button else 'mailto:contact@ollayor.uz' }}"
+						{% if _cta_button and _cta_button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
+						class="{{ _cta_classes.button }} {{ _cta_classes.button_order }}"
+					>
+						{% if _cta_button %}{{ _cta_button.label }}{% else %}Start a project{% endif %} {% if _cta_style == 'quote' %}<span aria-hidden="true">→</span>{% else %}{{ icon('arrow-right', 'w-4 h-4') }}{% endif %}
+					</a>
 				</div>
-				{% if _cta_style == 'band' %}{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}{% endif %}
-				</div>
-				{% if _cta_style == 'bubble' %}{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}{% endif %}
 			</section>
 {% endmacro %}
 

@@ -18,7 +18,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "static" / "projects"
 
@@ -602,36 +602,49 @@ def cover_xcall(w, h, detail="full"):
                 ],
                 fill=hairs[i],
             )
-            # Strand grooves over the hair sides: three lighter
-            # vertical strokes per side beside the face, drawn before
-            # neck/shirt/face so those shapes trim the groove ends.
-            # Groove color is the hair lightened x2.2 (clamped). Width
+            # Strand grooves over the hair sides and dome: three
+            # lighter vertical strokes per side starting at the dome
+            # (head_cy - 0.85r) and running down the sides, drawn on a
+            # layer clipped to the hair ellipse mask so the stroke
+            # tops follow the dome contour, then composited over the
+            # hair before neck/shirt/face trim the inner ends.
+            # Groove color is the hair lightened x3.2 (clamped). Width
             # is max(6, 0.05r) at std; the xs rendition is rendered at
             # full size then downscaled to 448px, so its width is
             # bumped (0.09r) to keep the streaks legible at 448px.
             # Fractions sit well outside the face (r) and inside the
             # 1.35r hair ellipse, spaced 0.12r apart so three distinct
-            # streaks resolve beside the face at xs size. Grooves
-            # start beside the mid-cheek so the streaks run the full
-            # visible hair band beside the face, not just below it.
-            groove_fill = tuple(min(255, int(c * 2.2)) for c in hairs[i])
-            groove_y0 = head_cy + int(head_r * 0.15)
+            # streaks resolve beside the face at xs size.
+            groove_fill = tuple(min(255, int(c * 3.2)) for c in hairs[i])
+            groove_y0 = head_cy - int(head_r * 0.85)
             hair_cy = (hair_top + hair_bot) // 2
             hair_ry = hair_bot - hair_cy
             groove_w = (
                 max(6, int(head_r * 0.05)) if not xs else max(12, int(head_r * 0.09))
             )
+            groove_layer = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+            groove_mask = Image.new("L", (tw, th), 0)
+            ImageDraw.Draw(groove_mask).ellipse(
+                [scx - hair_rx, hair_top, scx + hair_rx, hair_bot],
+                fill=255,
+            )
+            gd = ImageDraw.Draw(groove_layer)
             for groove_frac in (1.06, 1.18, 1.30):
                 groove_dx = int(head_r * groove_frac)
                 groove_y1 = hair_cy + int(
                     hair_ry * math.sqrt(max(0.0, 1.0 - (groove_dx / hair_rx) ** 2))
                 )
                 for groove_cx in (scx - groove_dx, scx + groove_dx):
-                    td.line(
+                    gd.line(
                         [(groove_cx, groove_y0), (groove_cx, groove_y1)],
                         fill=groove_fill,
                         width=groove_w,
                     )
+            groove_layer.putalpha(
+                ImageChops.multiply(groove_layer.split()[3], groove_mask)
+            )
+            tile.alpha_composite(groove_layer)
+            td = ImageDraw.Draw(tile)
         # Neck: tapered skin trapezoid under the chin, narrower at the
         # top (0.30 of head radius for both figures), seated into the
         # shirt collar drawn after it below.
