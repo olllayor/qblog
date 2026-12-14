@@ -10,26 +10,33 @@ QBLOG_BASE_URL):
   (#cta-section) is at least 44px tall, and every github/demo link
   on the /projects index cards is at least 44px tall
 
-At a 1280px viewport:
+At 360px, 768px and 1280px viewports:
 
 - on every slug page, CTA visual order (bounding-box y, with the
   band button read after the text block) matches DOM order
-- on /projects/xcall, the band CTA button sits beside the heading
-  text (button x > heading x and button y within
-  [heading y, body bottom])
+- on /projects/xcall at >=768px, the band CTA button sits beside
+  the heading text (button x > heading x and button y within
+  [heading y, body bottom]); at 360px the band stacks as a column
+  so visual order is plain y order
+
+At a 1280px viewport:
+
 - on every slug page with a .real-zoom figure, clicking it opens
   #real-lightbox, Escape closes it, and focus returns to the
   trigger; /projects/xcall has no .real-zoom
-- performance budget on /projects/qblog: summed transfer sizes of
-  document + stylesheet + image performance entries stay under
-  500,000 bytes (value printed)
 
-Dark color scheme on /projects/porla:
+Performance budget on every slug page (fresh context per slug):
+summed transfer sizes of document + stylesheet + image
+performance entries stay under 500,000 bytes (value printed)
+
+Dark color scheme on every slug page:
 
 - no horizontal overflow (scrollWidth - clientWidth == 0)
 - every img inside the dialog/lightbox has a non-empty alt
+  (xcall has no dialog/lightbox img, so its alt list is empty)
 
-With reduced-motion emulation, .reveal elements compute opacity 1.
+With reduced-motion emulation on every slug page, .reveal
+elements compute opacity 1.
 
 Prints one PASS/FAIL line per check and exits 1 on any failure.
 Requires the ``playwright`` Python package and a Playwright browser.
@@ -46,26 +53,8 @@ OVERFLOW_WIDTHS = (360, 768, 1024, 1440)
 LIGHTBOX_SLUGS = ("aicom", "qblog", "porla", "aimerge")
 
 # Source of truth is PROJECT_DETAILS[slug]["cta_order"] in app.py.
-# Import it when the repo root is importable from this script; the
-# embedded table below is the fallback for standalone runs where
-# importing the app module is not possible.
-try:
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from app import PROJECT_DETAILS as _PROJECT_DETAILS
-
-    EXPECTED_CTA_ORDER = {
-        slug: list(detail["cta_order"])
-        for slug, detail in _PROJECT_DETAILS.items()
-        if "cta_order" in detail
-    }
-except Exception:  # noqa: BLE001 - fallback table mirrors app.py
-    EXPECTED_CTA_ORDER = {
-        "aicom": ["heading", "native", "body", "button"],
-        "qblog": ["heading", "body", "native", "button"],
-        "xcall": ["heading", "body", "native", "button"],
-        "porla": ["heading", "body", "button", "native"],
-        "aimerge": ["prompt", "heading", "body", "button"],
-    }
+# main() imports it and exits 2 when the import fails; there is no
+# embedded fallback table to drift from app.py.
 
 CTA_TARGETS_JS = """
 () => {
@@ -254,6 +243,21 @@ def main():
         print("FAIL playwright is not installed (pip install playwright)")
         return 2
 
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    try:
+        from app import PROJECT_DETAILS
+    except Exception as exc:  # noqa: BLE001 - no fallback table by design
+        print(
+            "FAIL cannot import PROJECT_DETAILS from app "
+            f"(single source of truth, no fallback table): {exc}"
+        )
+        return 2
+    expected_cta_order = {
+        slug: list(detail["cta_order"])
+        for slug, detail in PROJECT_DETAILS.items()
+        if "cta_order" in detail
+    }
+
     failures = 0
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -307,43 +311,59 @@ def main():
                     )
         context.close()
 
+        # CTA DOM/visual order at 360, 768 and 1280. Stacked CTAs and
+        # the 360px xcall band (column) read in y order; at >=768px the
+        # xcall band button sits beside the text and visual_order()
+        # reads it after the text block.
+        for width in (360, 768, 1280):
+            cta_ctx = browser.new_context(
+                viewport={"width": width, "height": 740 if width == 360 else 900}
+            )
+            page = cta_ctx.new_page()
+            for slug in SLUGS:
+                path = f"/projects/{slug}"
+                page.goto(f"{BASE_URL}{path}", wait_until="load")
+                ordered = page.evaluate(CTA_ORDER_JS)
+                labels = [item["label"] for item in ordered]
+                ys = [round(item["y"], 1) for item in ordered]
+                visual = visual_order(ordered) if ordered else []
+                failures += report(
+                    labels == expected_cta_order[slug],
+                    f"cta-dom-order {path} viewport={width} dom={labels}",
+                )
+                failures += report(
+                    visual == labels,
+                    f"cta-visual-order {path} viewport={width} visual={visual} y={ys}",
+                )
+            if width >= 768:
+                page.goto(f"{BASE_URL}/projects/xcall", wait_until="load")
+                band = page.evaluate(XCALL_BAND_JS)
+                if band is None:
+                    failures += report(
+                        False,
+                        "xcall-band-order /projects/xcall "
+                        f"viewport={width} missing elements",
+                    )
+                else:
+                    heading_x = band["heading"]["x"]
+                    heading_y = band["heading"]["y"]
+                    body_bottom = band["bodyBottom"]
+                    button_x = band["button"]["x"]
+                    button_y = band["button"]["y"]
+                    side_by_side = (
+                        button_x > heading_x and heading_y <= button_y <= body_bottom
+                    )
+                    failures += report(
+                        side_by_side,
+                        f"xcall-band-order /projects/xcall viewport={width} "
+                        f"button_x={button_x:.1f} heading_x={heading_x:.1f} "
+                        f"button_y={button_y:.1f} heading_y={heading_y:.1f} "
+                        f"body_bottom={body_bottom:.1f}",
+                    )
+            cta_ctx.close()
+
         desktop = browser.new_context(viewport={"width": 1280, "height": 900})
         page = desktop.new_page()
-        for slug in SLUGS:
-            path = f"/projects/{slug}"
-            page.goto(f"{BASE_URL}{path}", wait_until="load")
-            ordered = page.evaluate(CTA_ORDER_JS)
-            labels = [item["label"] for item in ordered]
-            ys = [round(item["y"], 1) for item in ordered]
-            visual = visual_order(ordered) if ordered else []
-            failures += report(
-                labels == EXPECTED_CTA_ORDER[slug],
-                f"cta-dom-order {path} viewport=1280 dom={labels}",
-            )
-            failures += report(
-                visual == labels,
-                f"cta-visual-order {path} viewport=1280 visual={visual} y={ys}",
-            )
-        page.goto(f"{BASE_URL}/projects/xcall", wait_until="load")
-        band = page.evaluate(XCALL_BAND_JS)
-        if band is None:
-            failures += report(
-                False, "xcall-band-order /projects/xcall viewport=1280 missing elements"
-            )
-        else:
-            heading_x = band["heading"]["x"]
-            heading_y = band["heading"]["y"]
-            body_bottom = band["bodyBottom"]
-            button_x = band["button"]["x"]
-            button_y = band["button"]["y"]
-            side_by_side = button_x > heading_x and heading_y <= button_y <= body_bottom
-            failures += report(
-                side_by_side,
-                f"xcall-band-order /projects/xcall viewport=1280 "
-                f"button_x={button_x:.1f} heading_x={heading_x:.1f} "
-                f"button_y={button_y:.1f} heading_y={heading_y:.1f} "
-                f"body_bottom={body_bottom:.1f}",
-            )
         # Lightbox per slug with a real figure: click opens
         # #real-lightbox, Escape closes, focus returns to trigger.
         for slug in LIGHTBOX_SLUGS:
@@ -379,37 +399,42 @@ def main():
         )
         desktop.close()
 
-        # Performance budget on qblog: document + stylesheet + image
-        # transfer sizes from performance entries. Fresh context so
-        # cached responses (transferSize 0) do not undercount.
-        perf_ctx = browser.new_context(viewport={"width": 1280, "height": 900})
-        perf_page = perf_ctx.new_page()
-        perf_page.goto(f"{BASE_URL}/projects/qblog", wait_until="load")
-        perf_bytes = perf_page.evaluate(PERF_BUDGET_JS)
-        failures += report(
-            perf_bytes < 500_000,
-            f"perf-budget /projects/qblog viewport=1280 "
-            f"bytes={perf_bytes} budget=500000",
-        )
-        perf_ctx.close()
+        # Performance budget per slug: document + stylesheet + image
+        # transfer sizes from performance entries. Fresh context per
+        # slug so cached responses (transferSize 0) do not undercount.
+        for slug in SLUGS:
+            path = f"/projects/{slug}"
+            perf_ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+            perf_page = perf_ctx.new_page()
+            perf_page.goto(f"{BASE_URL}{path}", wait_until="load")
+            perf_bytes = perf_page.evaluate(PERF_BUDGET_JS)
+            failures += report(
+                perf_bytes < 500_000,
+                f"perf-budget {path} viewport=1280 bytes={perf_bytes} budget=500000",
+            )
+            perf_ctx.close()
 
         dark = browser.new_context(
             viewport={"width": 1280, "height": 900},
             color_scheme="dark",
         )
         page = dark.new_page()
-        page.goto(f"{BASE_URL}/projects/porla", wait_until="load")
-        overflow = page.evaluate(OVERFLOW_JS)
-        failures += report(
-            overflow == 0,
-            f"dark-overflow /projects/porla viewport=1280 "
-            f"scrollWidth-clientWidth={overflow}",
-        )
-        alts = page.evaluate(DARK_DIALOG_ALT_JS)
-        failures += report(
-            bool(alts) and all(alt.strip() for alt in alts),
-            f"dark-dialog-alt /projects/porla alts={alts}",
-        )
+        for slug in SLUGS:
+            path = f"/projects/{slug}"
+            page.goto(f"{BASE_URL}{path}", wait_until="load")
+            overflow = page.evaluate(OVERFLOW_JS)
+            failures += report(
+                overflow == 0,
+                f"dark-overflow {path} viewport=1280 "
+                f"scrollWidth-clientWidth={overflow}",
+            )
+            alts = page.evaluate(DARK_DIALOG_ALT_JS)
+            # xcall has no dialog/lightbox img: empty list passes
+            # vacuously; any img present must carry a non-empty alt.
+            failures += report(
+                all(alt.strip() for alt in alts),
+                f"dark-dialog-alt {path} alts={alts}",
+            )
         dark.close()
 
         reduced = browser.new_context(
@@ -417,13 +442,15 @@ def main():
             reduced_motion="reduce",
         )
         page = reduced.new_page()
-        page.goto(f"{BASE_URL}/projects/aicom", wait_until="load")
-        motion = page.evaluate(REDUCED_MOTION_JS)
-        failures += report(
-            motion["reduce"] and motion["opacity"] == "1",
-            "reduced-motion /projects/aicom "
-            f"reduce={motion['reduce']} reveal opacity={motion['opacity']}",
-        )
+        for slug in SLUGS:
+            path = f"/projects/{slug}"
+            page.goto(f"{BASE_URL}{path}", wait_until="load")
+            motion = page.evaluate(REDUCED_MOTION_JS)
+            failures += report(
+                motion["reduce"] and motion["opacity"] == "1",
+                f"reduced-motion {path} "
+                f"reduce={motion['reduce']} reveal opacity={motion['opacity']}",
+            )
         reduced.close()
         browser.close()
 

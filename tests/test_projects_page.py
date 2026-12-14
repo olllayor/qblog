@@ -3930,9 +3930,10 @@ def test_focus_section_heading_order_per_slug(app):
         }
         for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section):
             expected_scale = scale_by_heading[heading.strip()]
-            if heading.strip() == "Highlights" and slug == "porla":
-                # Round61: only the lead (first-in-order) slug promotes.
-                expected_scale = "text-3xl"
+            if heading.strip() == "Outcome" and slug == "aicom":
+                # Round66: aicom CTA terminal is the sole peak; its
+                # Outcome heading demotes to text-2xl.
+                expected_scale = "text-2xl"
             other_scale = "text-xl" if expected_scale == "text-2xl" else "text-2xl"
             assert expected_scale in tag, (slug, heading, tag)
             assert other_scale not in tag, (slug, heading, tag)
@@ -4139,9 +4140,11 @@ def test_structural_variants_bubbles_steps_quote(app):
     _, porla = _slug_focus_html(app, "porla", "porla")
     assert "list-disc" not in porla
     assert re.search(
-        r'<ul class="space-y-3[^"]*list-none">\s*<li class="max-w-\[85%\]', porla
+        r'<ul class="space-y-3[^"]*list-none">\s*<li\s+class="max-w-\[85%\]', porla
     )
-    bubbles = re.findall(r'<li class="(max-w-\[85%\][^"]*)">(.*?)</li>', porla, re.S)
+    bubbles = re.findall(
+        r'<li\s+class="(max-w-\[85%\][^"]*)"[^>]*>(.*?)</li>', porla, re.S
+    )
     assert len(bubbles) == 3, bubbles
     assert bubbles[0][1] == (
         '<span class="sr-only">Bot:</span>'
@@ -4397,18 +4400,20 @@ def test_round23_list_semantics_all_highlight_variants(app):
     # porla: highlights parent is UL; sky bubble carries Progress only.
     _, porla = _slug_focus_html(app, "porla", "porla")
     assert re.search(
-        r'<ul class="space-y-3[^"]*">\s*<li class="[^"]*mr-auto[^"]*">'
+        r'<ul class="space-y-3[^"]*">\s*<li\s+class="[^"]*mr-auto[^"]*"[^>]*>'
         r'<span class="sr-only">Bot:</span>'
         r"Freelancing track: e-commerce, SMM, personal brand, Upwork</li>",
         porla,
     )
-    sky = re.search(r'<li class="[^"]*ml-auto bg-sky-100[^"]*">(.*?)</li>', porla, re.S)
+    sky = re.search(
+        r'<li\s+class="[^"]*ml-auto bg-sky-100[^"]*"[^>]*>(.*?)</li>', porla, re.S
+    )
     assert sky is not None
     assert sky.group(1) == (
         '<span class="sr-only">You:</span>Mentors answer questions without opening another dashboard'
     )
     gray_inners = re.findall(
-        r'<li class="[^"]*mr-auto bg-gray-100[^"]*">(.*?)</li>', porla, re.S
+        r'<li\s+class="[^"]*mr-auto bg-gray-100[^"]*"[^>]*>(.*?)</li>', porla, re.S
     )
     assert gray_inners == [
         '<span class="sr-only">Bot:</span>'
@@ -4560,12 +4565,14 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
         "Teachers see results the moment a quiz ends — nothing to export or forward."
     )
     _, porla = _slug_focus_html(app, "porla", "porla")
-    sky = re.search(r'<li class="[^"]*ml-auto bg-sky-100[^"]*">(.*?)</li>', porla, re.S)
+    sky = re.search(
+        r'<li\s+class="[^"]*ml-auto bg-sky-100[^"]*"[^>]*>(.*?)</li>', porla, re.S
+    )
     assert sky is not None
     assert "Mentors answer questions without opening another dashboard" in sky.group(1)
     assert '<span class="sr-only">You:</span>' in sky.group(1)
     gray_inners = re.findall(
-        r'<li class="[^"]*mr-auto bg-gray-100[^"]*">(.*?)</li>', porla, re.S
+        r'<li\s+class="[^"]*mr-auto bg-gray-100[^"]*"[^>]*>(.*?)</li>', porla, re.S
     )
     assert len(gray_inners) == 2
     assert "Freelancing track" in gray_inners[0]
@@ -6073,15 +6080,16 @@ def test_round33_highlights_heading_text_xl_problem_and_outcome_text_3xl(app):
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        # Round61: porla lead text-3xl; all other highlights text-2xl.
-        _hl_cls = {"porla": "text-3xl"}.get(slug, "text-2xl")
-        _hl_other = "text-xl" if _hl_cls == "text-2xl" else "text-2xl"
-        assert _hl_cls in tags["Highlights"], (slug, tags["Highlights"])
-        assert _hl_other not in tags["Highlights"], (slug, tags["Highlights"])
+        # Round66: highlights are text-2xl on every slug.
+        assert "text-2xl" in tags["Highlights"], (slug, tags["Highlights"])
+        assert "text-xl" not in tags["Highlights"], (slug, tags["Highlights"])
         assert "text-2xl" in tags["The problem"], (slug, tags["The problem"])
         assert "text-xl" not in tags["The problem"], (slug, tags["The problem"])
-        assert "text-3xl" in tags["Outcome"], (slug, tags["Outcome"])
-        assert "text-2xl" not in tags["Outcome"], (slug, tags["Outcome"])
+        # Round66: aicom Outcome demotes (its CTA terminal is the peak).
+        _oc_cls = "text-2xl" if slug == "aicom" else "text-3xl"
+        _oc_other = "text-3xl" if slug == "aicom" else "text-2xl"
+        assert _oc_cls in tags["Outcome"], (slug, tags["Outcome"])
+        assert _oc_other not in tags["Outcome"], (slug, tags["Outcome"])
 
 
 def test_round33_dialog_static_alt_is_first_project_cover_alt(app):
@@ -6960,7 +6968,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
     cta = _cta_segment(qblog_html)
     assert '<div class="flex flex-col items-center text-center">' in cta
-    assert 'class="font-serif italic text-3xl font-bold tracking-tight"' in cta
+    assert 'class="font-serif italic text-2xl font-bold tracking-tight"' in cta
     assert "max-w-md mx-auto" in cta
     # Round48: quote CTA button is a text link, not a pill.
     assert button_class not in cta
@@ -6994,7 +7002,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     cta = _cta_segment(aimerge_html)
     assert "text-left" not in cta
     assert "text-center" not in cta
-    assert 'class="font-serif text-3xl md:text-4xl font-bold tracking-tight"' in cta
+    assert 'class="font-serif text-2xl font-bold tracking-tight"' in cta
     assert "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed" in cta
     assert plain_button_class in cta
     assert button_class not in cta
@@ -7003,7 +7011,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     index_html = render_projects(app, _five_real_projects(), essay_count=13)
     cta = _cta_segment(index_html)
     assert "Have an idea that needs building?" in cta
-    assert 'class="font-serif text-3xl md:text-4xl font-bold tracking-tight"' in cta
+    assert 'class="font-serif text-2xl font-bold tracking-tight"' in cta
     assert "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed" in cta
     assert "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left" not in cta
     assert '<div class="flex flex-col items-center text-center">' not in cta
@@ -7026,7 +7034,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     )
     cta = _cta_segment(unknown_html)
     assert "Have an idea that needs building?" in cta
-    assert 'class="font-serif text-3xl md:text-4xl font-bold tracking-tight"' in cta
+    assert 'class="font-serif text-2xl font-bold tracking-tight"' in cta
     assert "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left" not in cta
     assert '<div class="flex flex-col items-center text-center">' not in cta
     assert "border-top: 3px solid" not in cta
@@ -7224,10 +7232,10 @@ def test_round40_copy_motion_cta_contrast_heading_and_dialog_guard(app):
         in xcta
     )
 
-    # Round65: qblog quote CTA heading drops md:text-4xl (stays text-3xl).
+    # Round66: qblog quote CTA heading demotes to text-2xl (Outcome peaks).
     qblog_html, _ = _slug_focus_html(app, titles["qblog"], "qblog")
     qcta = _cta_segment(qblog_html)
-    assert 'class="font-serif italic text-3xl font-bold tracking-tight"' in qcta
+    assert 'class="font-serif italic text-2xl font-bold tracking-tight"' in qcta
 
 
 def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
@@ -7444,11 +7452,9 @@ def test_round41_highlights_promotion_per_slug(app):
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        # Round61: porla lead text-3xl; others text-2xl.
-        expected = {"porla": "text-3xl"}.get(slug, "text-2xl")
-        other = "text-xl" if expected == "text-2xl" else "text-2xl"
-        assert expected in tags["Highlights"], (slug, tags["Highlights"])
-        assert other not in tags["Highlights"], (slug, tags["Highlights"])
+        # Round66: highlights are text-2xl on every slug.
+        assert "text-2xl" in tags["Highlights"], (slug, tags["Highlights"])
+        assert "text-xl" not in tags["Highlights"], (slug, tags["Highlights"])
         assert not re.search(r"<h3[^>]*>\s*Highlights", section), slug
 
 
@@ -7567,13 +7573,12 @@ def test_round42_hierarchy_constraints_sublabel_and_cta_terminal_order(app):
         # Round53: sublabel rides on every standalone Constraints
         # section (all five slugs now standalone).
         assert sublabel in section, slug
-        # Highlights rule (round61): porla lead text-3xl, others text-2xl.
+        # Highlights rule (round66): text-2xl on every slug.
         tags = {
             heading.strip(): tag
             for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section)
         }
-        expected = {"porla": "text-3xl"}.get(slug, "text-2xl")
-        assert expected in tags["Highlights"], (slug, tags["Highlights"])
+        assert "text-2xl" in tags["Highlights"], (slug, tags["Highlights"])
 
     aicom_html, _ = _slug_focus_html(app, "aicom", "aicom")
     cta = _cta_segment(aicom_html)
@@ -7784,10 +7789,10 @@ def test_round43_copy_exact_and_disjoint(app):
 
 def test_round43_highlights_lead_and_cta_heading_scales(app):
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    # Round61: lead-only promotion; no primary tier, no hunks promotion.
-    assert "{% macro sec_highlights(detail, lead=false) %}" in source
-    assert "_hl_lead" in source
-    assert "sec_highlights(_focus_detail, _hl_lead)" in source
+    # Round66: lead branch removed; highlights always text-2xl.
+    assert "{% macro sec_highlights(detail) %}" in source
+    assert "_hl_lead" not in source
+    assert "sec_highlights(_focus_detail)" in source
     assert "_hl_primary" not in source
 
     def highlights_tag(slug_title):
@@ -7796,9 +7801,9 @@ def test_round43_highlights_lead_and_cta_heading_scales(app):
         assert match is not None
         return match.group(1)
 
-    # Lead (first section): porla overrides primary/secondary to text-3xl.
+    # Round66: porla Highlights demote to text-2xl (Outcome peaks).
     assert highlights_tag(("porla", "porla")) == (
-        '<h2 class="font-serif text-3xl font-bold mb-3">Highlights</h2>'
+        '<h2 class="font-serif text-2xl font-bold mb-3">Highlights</h2>'
     )
     # Round61: not first -> text-2xl on every non-lead slug.
     assert highlights_tag(("xCall", "xcall")) == (
@@ -7813,10 +7818,10 @@ def test_round43_highlights_lead_and_cta_heading_scales(app):
 
     expected_cta_classes = {
         "aicom": "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100",
-        "qblog": "font-serif italic text-3xl font-bold tracking-tight",
-        "xcall": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
-        "porla": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
-        "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "qblog": "font-serif italic text-2xl font-bold tracking-tight",
+        "xcall": "font-serif text-2xl font-bold tracking-tight",
+        "porla": "font-serif text-2xl font-bold tracking-tight",
+        "aimerge": "font-serif text-2xl font-bold tracking-tight",
     }
     titles = {slug: title for title, slug in KNOWN_SLUGS}
     for slug, expected_class in expected_cta_classes.items():
@@ -7982,12 +7987,15 @@ def test_round44_constraints_sublabel_and_outcome_scale_all_slugs(app):
         '<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">'
         "The tradeoffs, stated plainly.</p>"
     )
-    outcome_h2 = '<h2 class="font-serif text-3xl font-bold mb-3">Outcome</h2>'
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
         # Round53: sublabel on every standalone Constraints section.
         assert sublabel in section, slug
-        assert outcome_h2 in section, slug
+        # Round66: aicom Outcome demotes to text-2xl (CTA terminal peaks).
+        _oc = "text-2xl" if slug == "aicom" else "text-3xl"
+        assert f'<h2 class="font-serif {_oc} font-bold mb-3">Outcome</h2>' in section, (
+            slug
+        )
 
 
 def test_round44_real_figure_zoom_link(app):
@@ -7998,9 +8006,9 @@ def test_round44_real_figure_zoom_link(app):
             assert "-real.webp" not in section, slug
             continue
         anchor = re.search(
-            rf'<a href="/static/projects/{slug}-real\.webp\?v=[^"]+" '
-            rf'aria-label="View {re.escape(title)} screenshot full size" '
-            rf'class="real-zoom block[^"]*">'
+            rf'<a href="/static/projects/{slug}-real\.webp\?v=[^"]+"\s+'
+            rf'aria-label="View {re.escape(title)} screenshot full size"\s+'
+            rf'class="real-zoom block[^"]*"\s*>'
             rf"\s*<img",
             section,
         )
@@ -8221,15 +8229,12 @@ def test_round45_qblog_cover_hero_copy(app):
 
 
 def test_round46_porla_cta_heading_text_3xl(app):
-    # Round65 supersedes round46: bubble CTA heading scales down to
-    # text-2xl md:text-3xl (quote drops its md tier; plain/band keep).
+    # Round66 supersedes: bubble CTA heading is flat text-2xl.
     html, _ = _slug_focus_html(app, "porla", "porla")
     cta = _cta_segment(html)
     heading = re.search(r'<h2 class="([^"]*)">', cta)
     assert heading is not None
-    assert (
-        heading.group(1) == "font-serif text-2xl md:text-3xl font-bold tracking-tight"
-    )
+    assert heading.group(1) == "font-serif text-2xl font-bold tracking-tight"
 
 
 def test_round46_slug_illustration_caption_after_aspect_div(app):
@@ -8366,10 +8371,10 @@ def test_round46_cta_heading_scale_all_styles(app):
         "aicom": (
             "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100"
         ),
-        "qblog": "font-serif italic text-3xl font-bold tracking-tight",
-        "xcall": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
-        "porla": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
-        "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "qblog": "font-serif italic text-2xl font-bold tracking-tight",
+        "xcall": "font-serif text-2xl font-bold tracking-tight",
+        "porla": "font-serif text-2xl font-bold tracking-tight",
+        "aimerge": "font-serif text-2xl font-bold tracking-tight",
     }
     titles = {slug: title for title, slug in KNOWN_SLUGS}
     for slug, expected_class in expected_cta_classes.items():
@@ -8377,15 +8382,17 @@ def test_round46_cta_heading_scale_all_styles(app):
         heading = re.search(r'<h2 class="([^"]*)">', _cta_segment(html))
         assert heading is not None, slug
         assert heading.group(1) == expected_class, slug
-        # Round65 scales: terminal/band/plain keep md:text-4xl, quote
-        # is text-3xl only, bubble is text-2xl md:text-3xl.
-        if slug in ("aicom", "xcall", "aimerge"):
+        # Round66 scales: only the terminal CTA (aicom) peaks at
+        # text-3xl md:text-4xl; every other CTA heading is flat text-2xl.
+        if slug == "aicom":
             assert "text-3xl md:text-4xl" in heading.group(1), slug
         elif slug == "qblog":
-            assert "italic text-3xl font-bold" in heading.group(1), slug
+            assert "italic text-2xl font-bold" in heading.group(1), slug
             assert "md:text-4xl" not in heading.group(1), slug
         else:
-            assert "text-2xl md:text-3xl" in heading.group(1), slug
+            assert heading.group(1) == (
+                "font-serif text-2xl font-bold tracking-tight"
+            ), slug
 
 
 def test_round46_lightbox_img_static_attrs(app):
@@ -9311,7 +9318,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
     expected = {
         "plain": {
             "wrap": "",
-            "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+            "heading": "font-serif text-2xl font-bold tracking-tight",
             "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
             "native_wrap": "",
             "native": "",
@@ -9337,7 +9344,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
         },
         "quote": {
             "wrap": "text-center",
-            "heading": "font-serif italic text-3xl font-bold tracking-tight",
+            "heading": "font-serif italic text-2xl font-bold tracking-tight",
             "body": (
                 "text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed"
             ),
@@ -9358,7 +9365,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
                 "p-6 rounded-2xl flex flex-col sm:flex-row items-start "
                 "sm:items-center gap-6"
             ),
-            "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+            "heading": "font-serif text-2xl font-bold tracking-tight",
             "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
             "native_wrap": "mt-3",
             "native": (
@@ -9380,7 +9387,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
         },
         "bubble": {
             "wrap": "",
-            "heading": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
+            "heading": "font-serif text-2xl font-bold tracking-tight",
             "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
             "native_wrap": "mt-3",
             # Round61: porla native anchor gains a focus ring.
@@ -11408,13 +11415,13 @@ def test_muse59_aimerge_highlight3_and_constraints_key_sentence(app):
 
 def test_muse59_highlights_tiers(app):
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    # Round61: hunks no longer force the lead tier at the call site.
+    # Round66: no lead tier; highlights are always text-2xl.
     call_line = next(
         line for line in source.splitlines() if "sec_highlights(_focus_detail" in line
     )
     assert "hunks" not in call_line
     expected = {
-        "porla": "text-3xl",
+        "porla": "text-2xl",
         "aimerge": "text-2xl",
         "aicom": "text-2xl",
         "xcall": "text-2xl",
@@ -11881,11 +11888,10 @@ def test_round61_highlights_heading_tiers_and_cta_dom_orders(app):
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
         tag = re.search(r"(<h2[^>]*>Highlights</h2>)", section).group(1)
-        expected = "text-3xl" if slug == "porla" else "text-2xl"
-        assert expected in tag, (slug, tag)
-        for other in ("text-3xl", "text-2xl", "text-xl"):
-            if other != expected:
-                assert other not in tag, (slug, tag)
+        # Round66: highlights are text-2xl on every slug.
+        assert "text-2xl" in tag, (slug, tag)
+        for other in ("text-3xl", "text-xl"):
+            assert other not in tag, (slug, tag)
 
     expected_orders = {
         "aicom": ["heading", "native", "body", "button"],
@@ -12340,7 +12346,8 @@ def test_round64_verify_script_cta_section_and_checks(app):
     assert "mt-20" not in script
     assert script.count('getElementById("cta-section")') == 3
     # Per-slug DOM + visual order at desktop width.
-    assert "EXPECTED_CTA_ORDER" in script
+    assert "expected_cta_order" in script
+    assert "EXPECTED_CTA_ORDER" not in script
     assert "for slug in SLUGS:" in script
     assert "cta-visual-order" in script
     assert "cta-dom-order" in script
@@ -12398,10 +12405,10 @@ def test_round65_cta_heading_scales_rendered(app):
 
     expected = {
         "aicom": "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100",
-        "qblog": "font-serif italic text-3xl font-bold tracking-tight",
-        "xcall": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
-        "porla": "font-serif text-2xl md:text-3xl font-bold tracking-tight",
-        "aimerge": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "qblog": "font-serif italic text-2xl font-bold tracking-tight",
+        "xcall": "font-serif text-2xl font-bold tracking-tight",
+        "porla": "font-serif text-2xl font-bold tracking-tight",
+        "aimerge": "font-serif text-2xl font-bold tracking-tight",
     }
     titles = {slug: title for title, slug in KNOWN_SLUGS}
     for slug, expected_class in expected.items():
@@ -12412,15 +12419,20 @@ def test_round65_cta_heading_scales_rendered(app):
         heading = re.search(r'<h2 class="([^"]*)">', _cta_segment(html))
         assert heading is not None, slug
         assert heading.group(1) == expected_class, slug
-    # Style-level scales: terminal/band/plain keep md:text-4xl.
-    for style in ("terminal", "band", "plain"):
-        assert "text-3xl md:text-4xl" in app_module.CTA_STYLE_CLASSES[style]["heading"]
+    # Style-level scales (round66): only terminal keeps the peak;
+    # quote/band/bubble/plain headings are flat text-2xl.
+    assert "text-3xl md:text-4xl" in app_module.CTA_STYLE_CLASSES["terminal"]["heading"]
+    for style in ("quote", "band", "bubble", "plain"):
+        heading_cls = app_module.CTA_STYLE_CLASSES[style]["heading"]
+        assert "text-2xl" in heading_cls, style
+        assert "text-3xl" not in heading_cls, style
+        assert "md:text-4xl" not in heading_cls, style
     assert app_module.CTA_STYLE_CLASSES["quote"]["heading"] == (
-        "font-serif italic text-3xl font-bold tracking-tight"
+        "font-serif italic text-2xl font-bold tracking-tight"
     )
     assert "md:text-4xl" not in app_module.CTA_STYLE_CLASSES["quote"]["heading"]
     assert app_module.CTA_STYLE_CLASSES["bubble"]["heading"] == (
-        "font-serif text-2xl md:text-3xl font-bold tracking-tight"
+        "font-serif text-2xl font-bold tracking-tight"
     )
 
 
@@ -12505,17 +12517,120 @@ def test_round65_verify_script_extensions(app):
     assert "for slug in LIGHTBOX_SLUGS:" in script
     assert "lightbox-absent /projects/xcall" in script
     assert 'page.keyboard.press("Escape")' in script
-    # (c) Dark pass: zero overflow + dialog/lightbox alts.
+    # (c) Dark pass per slug: zero overflow + dialog/lightbox alts.
     assert 'color_scheme="dark"' in script
-    assert "dark-overflow /projects/porla" in script
-    assert "dark-dialog-alt /projects/porla" in script
+    assert "dark-overflow {path}" in script
+    assert "dark-dialog-alt {path}" in script
     assert "DARK_DIALOG_ALT_JS" in script
-    # (d) Performance budget on qblog via performance entries.
+    # (d) Performance budget per slug via performance entries.
     assert "PERF_BUDGET_JS" in script
-    assert "perf-budget /projects/qblog" in script
+    assert "perf-budget {path}" in script
     assert "500_000" in script
     assert "transferSize" in script
-    # Expected order sourced from app.py with an embedded fallback.
+    # Expected order sourced solely from app.py; no fallback table.
     assert "from app import PROJECT_DETAILS" in script
     assert "sys.path.insert(0, str(Path(__file__).resolve().parent.parent))" in script
-    assert '"qblog": ["heading", "body", "native", "button"]' in script
+    assert '"qblog": ["heading", "body", "native", "button"]' not in script
+    assert '"aicom": ["heading", "native", "body", "button"]' not in script
+
+
+def test_round66_one_dominant_heading_peak_per_slug(app):
+    import app as app_module
+
+    def is_peak(cls):
+        # Desktop (md:) size >= 30px: md:text-3xl/4xl, or a base
+        # text-3xl/4xl with no smaller md override.
+        if "md:text-3xl" in cls or "md:text-4xl" in cls:
+            return True
+        if re.search(r"(?<![\w:-])text-(3xl|4xl)\b", cls):
+            return "md:text-2xl" not in cls and "md:text-xl" not in cls
+        return False
+
+    expected_peak_text = {
+        slug: (
+            app_module.PROJECT_DETAILS[slug]["cta"] if slug == "aicom" else "Outcome"
+        )
+        for _, slug in KNOWN_SLUGS
+    }
+    for title, slug in KNOWN_SLUGS:
+        html, _ = _slug_focus_html(app, title, slug)
+        # Scope to the <main> region and drop dialog/lightbox markup:
+        # dialog and lightbox titles are excluded from the peak metric.
+        main = html.split("<main", 1)[1].split("</main>", 1)[0]
+        main = re.sub(r"<dialog.*?</dialog>", "", main, flags=re.S)
+        headings = [
+            (cls, re.sub(r"\s+", " ", text).strip())
+            for cls, text in re.findall(r'<h2 class="([^"]*)"[^>]*>([^<]+)</h2>', main)
+        ]
+        peaks = [(cls, text) for cls, text in headings if is_peak(cls)]
+        assert len(peaks) == 1, (slug, headings)
+        assert peaks[0][1] == expected_peak_text[slug], (slug, peaks)
+        if slug == "aicom":
+            assert "text-3xl md:text-4xl" in peaks[0][0], slug
+        else:
+            assert "text-3xl" in peaks[0][0], slug
+            assert "md:text-4xl" not in peaks[0][0], slug
+
+
+def test_round66_outcome_scale_data_and_cta_heading_strings():
+    import app as app_module
+
+    expected_scale = {
+        "aicom": "text-2xl",
+        "qblog": "text-3xl",
+        "xcall": "text-3xl",
+        "porla": "text-3xl",
+        "aimerge": "text-3xl",
+    }
+    for slug, scale in expected_scale.items():
+        assert app_module.PROJECT_DETAILS[slug]["outcome_scale"] == scale, slug
+    headings = {
+        style: classes["heading"]
+        for style, classes in app_module.CTA_STYLE_CLASSES.items()
+    }
+    assert headings["terminal"] == (
+        "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100"
+    )
+    assert headings["quote"] == "font-serif italic text-2xl font-bold tracking-tight"
+    assert headings["band"] == "font-serif text-2xl font-bold tracking-tight"
+    assert headings["bubble"] == "font-serif text-2xl font-bold tracking-tight"
+    assert headings["plain"] == "font-serif text-2xl font-bold tracking-tight"
+
+
+def test_round66_sec_highlights_no_text_3xl_and_macro_line_lengths(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    highlights = source.split("{% macro sec_highlights", 1)[1].split(
+        "{% endmacro %}", 1
+    )[0]
+    assert "text-3xl" not in highlights
+    assert "lead" not in highlights.split("\n", 1)[0]
+    for macro in ("sec_outcome", "sec_highlights", "sec_cta"):
+        region = source.split(f"{{% macro {macro}", 1)[1].split("{% endmacro %}", 1)[0]
+        assert region, macro
+        assert max(len(line) for line in region.splitlines()) <= 120, macro
+
+
+def test_round66_verify_script_single_source_and_breadth(app):
+    script_path = Path(app.root_path) / "scripts" / "verify_projects_browser.py"
+    script = script_path.read_text()
+    compile(script, str(script_path), "exec")
+    # Single source: import PROJECT_DETAILS from app, exit 2 on failure,
+    # and no hand-mirrored fallback order table.
+    assert "from app import PROJECT_DETAILS" in script
+    assert "single source of truth, no fallback table" in script
+    assert "return 2" in script
+    assert '"aicom": ["heading", "native", "body", "button"]' not in script
+    assert '"qblog": ["heading", "body", "native", "button"]' not in script
+    assert '"porla": ["heading", "body", "button", "native"]' not in script
+    assert '"aimerge": ["prompt", "heading", "body", "button"]' not in script
+    assert "expected_cta_order" in script
+    # Breadth: CTA order at 360/768/1280, perf/dark/reduced-motion per slug.
+    assert "for width in (360, 768, 1280):" in script
+    assert 'f"cta-visual-order {path} viewport={width} ' in script
+    assert "for slug in SLUGS:" in script
+    assert (
+        'f"perf-budget {path} viewport=1280 bytes={perf_bytes} budget=500000"' in script
+    )
+    assert 'f"dark-overflow {path} viewport=1280 "' in script
+    assert 'f"dark-dialog-alt {path} alts={alts}"' in script
+    assert 'f"reduced-motion {path} "' in script
