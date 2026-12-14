@@ -2847,7 +2847,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
         ("qblog", "qblog", 1200, 416),
-        ("porla", "porla", 672, 737),
+        ("porla", "porla", 672, 650),
         ("aimerge", "aimerge", 1200, 1440),
     ]
     import app as app_module
@@ -3428,7 +3428,7 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         real_image = app.jinja_env.filters["real_image"]
         # porla composite: std 672w plus distinct 448w sm candidate.
         porla = real_image("porla")
-        assert porla["width"] == 672 and porla["height"] == 737
+        assert porla["width"] == 672 and porla["height"] == 650
         assert porla["src"].startswith("/static/projects/porla-real.webp?v=")
         assert len([c for c in porla["srcset"].split(", ") if c]) == 3
         assert " 448w, " in porla["srcset"]
@@ -4556,7 +4556,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
     # porla figcaption (translated welcome + Start) unchanged.
     assert porla_detail["real_caption"] == (
         "Porla bot welcome message (Uzbek): 'Welcome to Porla "
-        "freelancing courses — press Start to begin.' (middle whitespace trimmed)"
+        "freelancing courses — press Start to begin.' (whitespace trimmed)"
     )
     assert "Welcome to Porla" in unescape(porla)
     assert "press Start to begin" in unescape(porla)
@@ -5584,7 +5584,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Custom Telegram bots for course creators and their students.",
+        "porla": "Bot-powered courses built around your curriculum, not a platform's terms.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5592,7 +5592,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
-        assert expected_bodies[slug] in html, slug
+        assert expected_bodies[slug] in unescape(html), slug
         assert generic not in html, slug
     index_html = render_projects(app, _five_real_projects(), essay_count=13)
     assert generic in index_html
@@ -6250,7 +6250,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "Custom Telegram bots for course creators and their students.",
+            "Bot-powered courses built around your curriculum, not a platform's terms.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6282,7 +6282,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         assert re.search(rf"<h2[^>]*>\s*{re.escape(cta)}\s*</h2>", html) is not None, (
             slug
         )
-        assert body in html, slug
+        assert body in unescape(html), slug
         if slug in ("aicom", "aimerge"):
             assert closing not in section, slug
         else:
@@ -6365,7 +6365,7 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Custom Telegram bots for course creators and their students.",
+        "porla": "Bot-powered courses built around your curriculum, not a platform's terms.",
         "aimerge": "MIT-licensed and open source — read every line before you trust it.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6379,7 +6379,7 @@ def test_round36_cta_bodies_off_frame(app):
     assert bodies[1].startswith("I build")
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
-        assert expected[slug] in html, slug
+        assert expected[slug] in unescape(html), slug
 
 
 def test_round36_aicom_diff_line1_wip_disjoint():
@@ -6458,7 +6458,7 @@ def test_round36_real_candidates_and_aimerge_640(app):
         porla = real_image("porla")
         assert "/static/projects/porla-real-xs.webp?v=" in porla["srcset"]
         assert " 360w" in porla["srcset"]
-        assert image_dims("/static/projects/porla-real-xs.webp") == (360, 394)
+        assert image_dims("/static/projects/porla-real-xs.webp") == (360, 348)
         aimerge = real_image("aimerge")
         assert aimerge["sizes"] == "(max-width: 767px) 100vw, 640px"
         for slug in ("porla", "aicom", "qblog", "aimerge"):
@@ -6557,7 +6557,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Custom Telegram bots for course creators and their students."
+        "Bot-powered courses built around your curriculum, not a platform's terms."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -7231,7 +7231,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Custom Telegram bots for course creators and their students."
+        "Bot-powered courses built around your curriculum, not a platform's terms."
     )
 
     def assert_disjoint(text, sources):
@@ -7271,6 +7271,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
 
 
 def _cta_order(segment, heading, body, button):
+    segment = unescape(segment)
     assert segment.index(heading) < segment.index(body) < segment.index(button)
 
 
@@ -7332,7 +7333,9 @@ def test_round41_cta_structure_per_style(app):
         'class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto"'
         in cta
     )
-    between = cta[cta.index(d["cta_body"]) : cta.index(d["cta_button"]["label"])]
+    between = cta[
+        cta.index("Bot-powered courses") : cta.index(d["cta_button"]["label"])
+    ]
     assert "</div>" in between
     assert "sm:ml-auto" not in cta
 
@@ -7462,7 +7465,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     porla = details["porla"]
     assert (
         porla["cta_body"]
-        == "Custom Telegram bots for course creators and their students."
+        == "Bot-powered courses built around your curriculum, not a platform's terms."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7674,7 +7677,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "Custom Telegram bots for course creators and their students."
+        "Bot-powered courses built around your curriculum, not a platform's terms."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -7683,7 +7686,7 @@ def test_round43_copy_exact_and_disjoint(app):
         + [h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]],
     )
     porla_html, _ = _slug_focus_html(app, "porla", "porla")
-    assert porla["cta_body"] in _cta_segment(porla_html)
+    assert porla["cta_body"] in unescape(_cta_segment(porla_html))
     assert "Quizzes graded the moment students tap an answer." not in porla_html
 
     aimerge = details["aimerge"]
@@ -7775,16 +7778,16 @@ def test_round43_porla_recrop_dims_and_start_button_pad(app):
     root = Path(app.root_path) / "static" / "projects"
     with app.test_request_context("/projects"):
         dims = app.jinja_env.filters["image_dims"]
-        assert dims("/static/projects/porla-real.webp") == (672, 737)
-        assert dims("/static/projects/porla-real-sm.webp") == (448, 491)
-        assert dims("/static/projects/porla-real-xs.webp") == (360, 394)
+        assert dims("/static/projects/porla-real.webp") == (672, 650)
+        assert dims("/static/projects/porla-real-sm.webp") == (448, 433)
+        assert dims("/static/projects/porla-real-xs.webp") == (360, 348)
         real = app.jinja_env.filters["real_image"]("porla")
-        assert (real["width"], real["height"]) == (672, 737)
+        assert (real["width"], real["height"]) == (672, 650)
         assert " 360w," in real["srcset"]
         assert " 448w," in real["srcset"]
         assert real["srcset"].endswith(" 672w")
     img = Image.open(root / "porla-real.webp").convert("RGB")
-    assert img.size == (672, 737)
+    assert img.size == (672, 650)
     # Green Start bar sits above a white pad: center pixel 30px above
     # the bottom is green, the bottom rows are white (not flush-cut).
     bar_px = img.getpixel((img.width // 2, img.height - 30))
@@ -7883,7 +7886,7 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     assert combined.count("CMS") == 1
     assert details["porla"]["cta_body"] == (
-        "Custom Telegram bots for course creators and their students."
+        "Bot-powered courses built around your curriculum, not a platform's terms."
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
@@ -8216,12 +8219,12 @@ def test_round46_porla_splice_whitespace_trimmed(app):
 
     root = Path(app.root_path) / "static" / "projects"
     img = Image.open(root / "porla-real.webp").convert("RGB")
-    assert img.size == (672, 737)
-    assert Image.open(root / "porla-real-sm.webp").size == (448, 491)
-    assert Image.open(root / "porla-real-xs.webp").size == (360, 394)
+    assert img.size == (672, 650)
+    assert Image.open(root / "porla-real-sm.webp").size == (448, 433)
+    assert Image.open(root / "porla-real-xs.webp").size == (360, 348)
     with app.test_request_context("/projects"):
         real = app.jinja_env.filters["real_image"]("porla")
-        assert (real["width"], real["height"]) == (672, 737)
+        assert (real["width"], real["height"]) == (672, 650)
 
     width, height = img.size
     dark_rows = []
@@ -8265,7 +8268,7 @@ def test_round46_porla_caption_notes_trimmed_alt_true(app):
     import app as app_module
 
     porla = app_module.PROJECT_DETAILS["porla"]
-    assert porla["real_caption"].endswith("(middle whitespace trimmed)")
+    assert porla["real_caption"].endswith("(whitespace trimmed)")
     assert porla["real_caption"].startswith(
         "Porla bot welcome message (Uzbek): 'Welcome to Porla"
     )
@@ -8459,7 +8462,7 @@ def test_round47_cta_markers_per_slug(app):
     assert anchor in cta
     # Inside the bubble: after the body, before the bubble closes and
     # before the CTA button below/outside the bubble.
-    assert cta.index("Custom Telegram bots") < cta.index(anchor)
+    assert cta.index("Bot-powered courses") < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index(anchor) < cta.index("Open the bot")
     assert "npm install -g aicom" not in cta
@@ -8964,7 +8967,7 @@ def test_round49_copy_exact():
     )
     assert (
         details["porla"]["cta_body"]
-        == "Custom Telegram bots for course creators and their students."
+        == "Bot-powered courses built around your curriculum, not a platform's terms."
     )
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
@@ -9098,7 +9101,7 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     # separate side slabs remain.
     assert "groove_frac" in region and "groove_fill" in region
     assert "int(c * 0.85)" in region
-    assert region.index("int(head_r * 1.05)") < region.index("neck_top_w =")
+    assert region.index("int(head_r * 1.35)") < region.index("neck_top_w =")
     assert region.index("neck_top_w =") < region.index("fill=shirts[i]")
     assert region.index("fill=shirts[i]") < region.index("int(c * 0.85)")
     assert region.index("int(c * 0.85)") < region.index(
@@ -9165,7 +9168,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     porla = app_module.PROJECT_DETAILS["porla"]
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert porla["cta_body"] == (
-        "Custom Telegram bots for course creators and their students."
+        "Bot-powered courses built around your curriculum, not a platform's terms."
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
@@ -9191,7 +9194,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
         + [h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]],
     )
     porla_html, _ = _slug_focus_html(app, "porla", "porla")
-    assert porla["cta_body"] in _cta_segment(porla_html)
+    assert porla["cta_body"] in unescape(_cta_segment(porla_html))
     assert "I build bot-powered courses for teachers who live on Telegram." not in (
         porla_html
     )
@@ -9580,6 +9583,7 @@ def test_round51_sec_cta_single_wrapper_no_slug_literals(app):
         wrap = app_module.CTA_STYLE_CLASSES[detail["cta_style"]]["wrap"]
         if wrap:
             assert f'class="{wrap}"' in cta, slug
+        cta = unescape(cta)
         assert (
             cta.index(detail["cta"])
             < cta.index(detail["cta_body"])
@@ -9603,7 +9607,7 @@ def test_round52_xcall_neck_junction_v4_pixels(app):
     # the neck base, then the chin shadow, then faces. No slabs.
     assert "neck_top_w = int(head_r * 0.30)" in region
     assert "groove_frac" in region and "groove_fill" in region
-    assert region.index("int(head_r * 1.05)") < region.index("neck_top_w =")
+    assert region.index("int(head_r * 1.35)") < region.index("neck_top_w =")
     assert region.index("neck_top_w =") < region.index("fill=shirts[i]")
     assert region.index("fill=shirts[i]") < region.index("int(c * 0.85)")
     # cap, hair silhouette, shirt, chin shadow, ear, face, eyes.
@@ -9631,16 +9635,16 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
     ).read_text()
     region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
     # Round53 V5 / Round54 V6 / Round55: Friend hair stays one
-    # silhouette ellipse (1.05), three lighter strand groove strokes per side
+    # silhouette ellipse (1.35), three lighter strand groove strokes per side
     # are drawn over the hair sides before neck/shirt/face trim
     # them, both necks widen to 0.30 top half-width, and both
     # shirts get a collar arc over the neck base.
-    assert "for groove_frac in (0.99, 1.02, 1.04):" in region
-    assert "groove_fill = tuple(min(255, int(c * 2.5)) for c in hairs[i])" in region
+    assert "for groove_frac in (1.06, 1.18, 1.30):" in region
+    assert "groove_fill = tuple(min(255, int(c * 2.2)) for c in hairs[i])" in region
     assert "td.line(" in region
     assert "neck_top_w = int(head_r * 0.30)" in region
     assert region.count("collar_r_x = int(head_r * 0.55)") == 2
-    assert region.index("int(head_r * 1.05)") < region.index("groove_frac")
+    assert region.index("int(head_r * 1.35)") < region.index("groove_frac")
     assert region.index("groove_frac") < region.index("neck_top_w =")
     assert region.count("td.ellipse(") == 7
 
@@ -9650,12 +9654,12 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
     root = Path(app.root_path) / "static" / "projects"
     img = Image.open(root / "xcall.webp").convert("RGB")
     # Groove centers at std y=500 (Friend center x=1179, groove
-    # offsets 164/169/173px; outer grooves end higher, so y=500 is
-    # where all three strokes still run) read lighter than hair:
-    # grooves near (45,40,50) (x2.5), pure hair near (18,16,20).
-    for gx in (1015, 1010, 1006, 1343, 1348, 1352):
+    # offsets 176/196/216px = 1.06/1.18/1.30r; y=500 is where all
+    # three strokes still run) read lighter than hair: grooves near
+    # (39,35,44) (x2.2), pure hair near (18,16,20).
+    for gx in (1002, 982, 962, 1354, 1374, 1394):
         px = img.getpixel((gx, 500))
-        assert near(px, (45, 40, 50), tol=12), (gx, px)
+        assert near(px, (39, 35, 44), tol=12), (gx, px)
     for hx in (1023, 1335):
         px = img.getpixel((hx, 500))
         assert near(px, (18, 16, 20), tol=10), (hx, px)
@@ -9667,15 +9671,15 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
     assert near(img.getpixel((1179, 685)), (22, 44, 104), tol=16)
     assert near(img.getpixel((421, 662)), (10, 105, 98), tol=24)
     # Xs rendition: groove columns read lighter than pure hair
-    # (column 283 mean above hair column 286) at 448px.
+    # (column 281 mean above hair column 278) at 448px.
     xs_img = Image.open(root / "xcall-xs.webp").convert("RGB")
 
     def col_mean(x):
         vals = [max(xs_img.getpixel((x, y))) for y in range(140, 161)]
         return sum(vals) / len(vals)
 
-    assert col_mean(283) > 20
-    assert col_mean(283) > col_mean(286)
+    assert col_mean(281) > 30
+    assert col_mean(281) > col_mean(278)
 
 
 def test_round53_aimerge_extended_crop_and_copy(app):
@@ -9857,7 +9861,7 @@ def test_round54_xcall_cover_v6_symmetric_grooves_no_pocket(app):
     assert "torso_w = int(tw * 0.43)" in region
     assert region.count("torso_w") >= 3
     assert "int(tw * 0.43)" not in region.replace("torso_w = int(tw * 0.43)", "")
-    assert "groove_fill = tuple(min(255, int(c * 2.5)) for c in hairs[i])" in region
+    assert "groove_fill = tuple(min(255, int(c * 2.2)) for c in hairs[i])" in region
     assert "pocket_cx" not in region and "pocket_cy" not in region
 
     root = Path(app.root_path) / "static" / "projects"
@@ -9891,8 +9895,8 @@ def test_round54_xcall_cover_v6_symmetric_grooves_no_pocket(app):
         vals = [max(xs_img.getpixel((x, y))) for y in range(140, 161)]
         return sum(vals) / len(vals)
 
-    assert col_mean(283) > 20
-    assert col_mean(283) > col_mean(286)
+    assert col_mean(281) > 30
+    assert col_mean(281) > col_mean(278)
 
 
 def test_round54_qblog_cover_date_and_real_crop_variants(app):
@@ -9949,7 +9953,7 @@ def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Custom Telegram bots for course creators and their students."
+        "Bot-powered courses built around your curriculum, not a platform's terms."
     )
     assert_disjoint(
         porla["cta_body"],
@@ -10029,9 +10033,10 @@ def test_round55_xcall_hair_v6_groove_contrast_at_xs(app):
 
     root = Path(app.root_path)
     gen = (root / "scripts" / "generate_project_covers.py").read_text()
-    assert "hair_rx = int(head_r * 1.05)" in gen
-    assert "tuple(min(255, int(c * 2.5)) for c in hairs[i])" in gen
-    assert "groove_w = max(6, int(head_r * 0.05))" in gen
+    assert "hair_rx = int(head_r * 1.35)" in gen
+    assert "tuple(min(255, int(c * 2.2)) for c in hairs[i])" in gen
+    assert "max(6, int(head_r * 0.05))" in gen
+    assert "max(12, int(head_r * 0.09))" in gen
 
     img = Image.open(root / "static" / "projects" / "xcall-xs.webp").convert("RGB")
     assert img.size == (448, 280)
@@ -10039,15 +10044,15 @@ def test_round55_xcall_hair_v6_groove_contrast_at_xs(app):
     def lum(px):
         return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]
 
-    # Friend tile centre x=330 in the xs rendition; rows 145-160 cross
-    # the hair sides below chin level (pure hair at offsets 40-44,
-    # groove band at offsets 46-48, both sides of the face).
+    # Friend tile centre x=330 in the xs rendition; rows 135-165 cross
+    # the hair sides beside the face (pure hair between grooves at
+    # offsets 52/57, groove centers at offsets 49/55/60, both sides).
     hair = []
     groove = []
-    for y in range(145, 161):
-        for dx in list(range(-44, -39)) + list(range(40, 45)):
+    for y in range(135, 166):
+        for dx in (-57, -52, 52, 57):
             hair.append(lum(img.getpixel((330 + dx, y))))
-        for dx in list(range(-48, -45)) + list(range(46, 49)):
+        for dx in (-60, -55, -49, 49, 55, 60):
             groove.append(lum(img.getpixel((330 + dx, y))))
     hair_med = statistics.median(hair)
     groove_med = statistics.median(groove)
@@ -10105,7 +10110,7 @@ def test_round55_copy_bodies_highlights_aicom_native(app):
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Custom Telegram bots for course creators and their students."
+        "Bot-powered courses built around your curriculum, not a platform's terms."
     )
     assert_disjoint_both_ways(
         porla["cta_body"], [porla["cta"], porla["outcome"], porla["process"]]
@@ -10240,3 +10245,195 @@ def test_round55_qblog_cover_third_row(app):
     hero_rows = accent_runs("qblog-hero.webp", 300)
     assert len(hero_rows) == 3
     assert hero_rows[-1][1] <= 646
+
+
+def test_round56_xcall_hair_eyes_v7(app):
+    import statistics
+
+    from PIL import Image
+
+    root = Path(app.root_path)
+    source = (root / "scripts" / "generate_project_covers.py").read_text()
+    region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    # One wide ellipse hair mass, drawn before the shirt.
+    assert "hair_rx = int(head_r * 1.35)" in region
+    assert region.count("hair_rx =") == 1
+    assert region.index("hair_rx =") < region.index("fill=shirts[i]")
+    assert "hair_bot = int(th * 0.92)" in region
+    # Grooves: x2.2 lightened, std width max(6, 0.05r), xs width bumped.
+    assert "groove_fill = tuple(min(255, int(c * 2.2)) for c in hairs[i])" in region
+    assert "max(6, int(head_r * 0.05))" in region
+    assert "max(12, int(head_r * 0.09))" in region
+    assert "for groove_frac in (1.06, 1.18, 1.30):" in region
+    assert region.index("groove_frac") < region.index("neck_top_w =")
+    # Eyes: You round (rx == ry), Friend narrow oval (rx smaller, ry taller).
+    assert "eye_rx, eye_ry = int(head_r * 0.10), int(head_r * 0.10)" in region
+    assert "eye_rx, eye_ry = int(head_r * 0.06), int(head_r * 0.15)" in region
+
+    img = Image.open(root / "static" / "projects" / "xcall.webp").convert("RGB")
+
+    def lum(px):
+        return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]
+
+    def dark_run(cx, cy, dx, dy):
+        # Width of the dark eye along (dx, dy) through its centre (cx, cy).
+        lo = 0
+        while lum(img.getpixel((cx + dx * (lo + 1), cy + dy * (lo + 1)))) < 80:
+            lo += 1
+        hi = 0
+        while lum(img.getpixel((cx - dx * (hi + 1), cy - dy * (hi + 1)))) < 80:
+            hi += 1
+        return lo + hi + 1
+
+    # You eyes (centres x=421+-60, y~390): round, width ~= height.
+    you_w = dark_run(361, 390, 1, 0)
+    you_h = dark_run(361, 390, 0, 1)
+    assert abs(you_w - you_h) <= 4, (you_w, you_h)
+    assert 28 <= you_w <= 40, you_w
+    # Friend eyes (centres x=1179+-60, y~416): narrow oval, taller than wide.
+    friend_w = dark_run(1119, 416, 1, 0)
+    friend_h = dark_run(1119, 416, 0, 1)
+    assert friend_h >= friend_w + 12, (friend_w, friend_h)
+    assert friend_w <= 26, friend_w
+
+    # Std grooves read lighter than pure hair between them.
+    for gx in (1002, 982, 962, 1354, 1374, 1394):
+        px = img.getpixel((gx, 500))
+        assert all(abs(g - e) <= 12 for g, e in zip(px, (39, 35, 44), strict=True)), (
+            gx,
+            px,
+        )
+    for hx in (992, 1012, 1364, 1384):
+        assert max(img.getpixel((hx, 500))) < 26, hx
+
+    # Xs rendition at 448px: groove streaks resolve beside the face.
+    xs = Image.open(root / "static" / "projects" / "xcall-xs.webp").convert("RGB")
+    assert xs.size == (448, 280)
+    hair_vals = []
+    groove_vals = []
+    for y in range(135, 166):
+        for dx in (-57, -52, 52, 57):
+            hair_vals.append(lum(xs.getpixel((330 + dx, y))))
+        for dx in (-60, -55, -49, 49, 55, 60):
+            groove_vals.append(lum(xs.getpixel((330 + dx, y))))
+    assert statistics.median(groove_vals) - statistics.median(hair_vals) >= 12
+
+
+def test_round56_porla_top_crop_caption_alt(app):
+    from PIL import Image
+
+    import app as app_module
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    assert porla["real_caption"] == (
+        "Porla bot welcome message (Uzbek): 'Welcome to Porla freelancing "
+        "courses — press Start to begin.' (whitespace trimmed)"
+    )
+    assert porla["real_alt"] == (
+        "Porla bot welcome message in Uzbek (freelancing courses welcome, "
+        "press Start to begin) with green Start button"
+    )
+    root = Path(app.root_path) / "static" / "projects"
+    with app.test_request_context("/projects"):
+        dims = app.jinja_env.filters["image_dims"]
+        assert dims("/static/projects/porla-real.webp") == (672, 650)
+        assert dims("/static/projects/porla-real-sm.webp") == (448, 433)
+        assert dims("/static/projects/porla-real-xs.webp") == (360, 348)
+        real = app.jinja_env.filters["real_image"]("porla")
+        assert (real["width"], real["height"]) == (672, 650)
+        assert " 360w," in real["srcset"]
+        assert " 448w," in real["srcset"]
+        assert real["srcset"].endswith(" 672w")
+
+    img = Image.open(root / "porla-real.webp").convert("RGB")
+    assert img.size == (672, 650)
+    width, height = img.size
+
+    def dark_count(y):
+        return sum(
+            1
+            for x in range(width)
+            if (lambda px: px[0] < 120 and px[1] < 120 and px[2] < 120)(
+                img.getpixel((x, y))
+            )
+        )
+
+    # Top crop: first ink row (welcome text) kept with exactly 16px pad.
+    first_ink = next(y for y in range(height) if dark_count(y) > 20)
+    assert first_ink == 16
+    assert first_ink <= 20
+    # Welcome text ink is fully present below the pad (not clipped).
+    assert dark_count(first_ink + 4) > 20
+    # Green Start bar fully present with white pad below it.
+    green_rows = [
+        y
+        for y in range(height)
+        if sum(
+            1
+            for x in range(width)
+            if (lambda px: px[1] > 100 and px[1] > px[0] + 20 and px[1] > px[2] + 20)(
+                img.getpixel((x, y))
+            )
+        )
+        > width // 2
+    ]
+    assert green_rows and green_rows[-1] - green_rows[0] + 1 >= 60
+    for y in range(height - 12, height):
+        for x in range(0, width, 24):
+            px = img.getpixel((x, y))
+            assert px[0] > 240 and px[1] > 240 and px[2] > 240, (x, y, px)
+
+
+def test_round56_porla_cta_body_exact_and_disjoint(app):
+    import app as app_module
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    assert porla["cta_body"] == (
+        "Bot-powered courses built around your curriculum, not a platform's terms."
+    )
+    body = _norm(porla["cta_body"])
+    sources = [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
+    sources += [
+        h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]
+    ]
+    for source in sources:
+        assert body not in _norm(source), source
+        assert _norm(source) not in body, source
+    porla_html, _ = _slug_focus_html(app, "porla", "porla")
+    assert porla["cta_body"] in unescape(_cta_segment(porla_html))
+
+
+def test_round56_sec_cta_single_anchor_source_and_rendered_classes(app):
+    import app as app_module
+
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    button_macro = source.split("{% macro cta_button", 1)[1].split("{% endmacro %}", 1)[
+        0
+    ]
+    # Anchor markup appears exactly once in the cta_button macro source;
+    # sec_cta itself renders no anchor directly (it calls cta_button).
+    assert button_macro.count("<a") == 1
+    sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
+    assert sec_cta.count("<a") == 0
+    assert sec_cta.count("cta_button(_cta_style") == 4
+    # Every style carries button classes in the map, quote included.
+    for style, classes in app_module.CTA_STYLE_CLASSES.items():
+        assert classes["button"], style
+    assert "underline" in app_module.CTA_STYLE_CLASSES["quote"]["button"]
+    assert "underline-offset-4" in app_module.CTA_STYLE_CLASSES["quote"]["button"]
+    # Rendered CTA anchor per slug keeps its style's mapped button classes,
+    # label, and href (markup unchanged by the dedupe).
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, title in titles.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        html, _ = _slug_focus_html(app, title, slug)
+        cta = unescape(_cta_segment(html))
+        label = detail["cta_button"]["label"]
+        anchor = re.search(
+            r"<a\b([^>]*)>\s*" + re.escape(label) + r"\b(.*?)</a>", cta, re.S
+        )
+        assert anchor is not None, slug
+        assert detail["cta_button"]["href"] in anchor.group(1), slug
+        assert app_module.CTA_STYLE_CLASSES[detail["cta_style"]][
+            "button"
+        ] in anchor.group(1), slug

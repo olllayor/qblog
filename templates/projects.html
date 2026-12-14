@@ -295,23 +295,13 @@
 {% endmacro %}
 
 {% macro cta_button(style, button, button_class) %}
-				{% if style == 'quote' %}
 				<a
 					href="{{ button.href if button else 'mailto:contact@ollayor.uz' }}"
 					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
 					class="{{ button_class }}"
 				>
-					{% if button %}{{ button.label }}{% else %}Start a project{% endif %} <span aria-hidden="true">→</span>
+					{% if button %}{{ button.label }}{% else %}Start a project{% endif %} {% if style == 'quote' %}<span aria-hidden="true">→</span>{% else %}{{ icon('arrow-right', 'w-4 h-4') }}{% endif %}
 				</a>
-				{% else %}
-				<a
-					href="{{ button.href if button else 'mailto:contact@ollayor.uz' }}"
-					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-					class="{{ button_class }}"
-				>
-					{% if button %}{{ button.label }}{% else %}Start a project{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
-				</a>
-				{% endif %}
 {% endmacro %}
 
 {% macro cta_native_line(native, wrap_class, native_class) %}<p class="{{ wrap_class }}">{% if native.href %}<a href="{{ native.href }}"{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</a>{% else %}<span{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</span>{% endif %}</p>{% endmacro %}
