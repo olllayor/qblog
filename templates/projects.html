@@ -298,14 +298,20 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro cta_native_line(native, wrap_class, native_class) %}<p class="{{ wrap_class }}">{% if native.href %}<a href="{{ native.href }}"{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</a>{% else %}<span{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</span>{% endif %}</p>{% endmacro %}
+{% macro cta_native_line(native, wrap_class, native_class) %}
+	<p class="{{ wrap_class }}">
+		{% if native.href %}<a href="{{ native.href }}"{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</a>
+		{% else %}<span{% if native_class %} class="{{ native_class }}"{% endif %}>{{ native.text }}</span>
+		{% endif %}
+	</p>
+{% endmacro %}
 
 {% macro cta_button_link(detail, classes, style) %}
 		{% set _btn = detail.cta_button if detail else none %}
 		<a
 			href="{{ _btn.href if _btn else 'mailto:contact@ollayor.uz' }}"
 			{% if _btn and _btn.external %}target="_blank" rel="noopener noreferrer"{% endif %}
-			class="{{ classes.button }} {{ classes.button_order }}"
+			class="{{ classes.button }}"
 		>
 			{% if _btn %}{{ _btn.label }}{% else %}Start a project{% endif %} {% if style == 'quote' %}<span aria-hidden="true">→</span>{% else %}{{ icon('arrow-right', 'w-4 h-4') }}{% endif %}
 		</a>
@@ -319,21 +325,28 @@
 				{% set _cta_style = detail.cta_style if detail and detail.cta_style else 'plain' %}
 				{% set _cta_classes = cta_styles.get(_cta_style, cta_styles.plain) %}
 				{% set _cta_order = detail.cta_order if detail and detail.cta_order else ['heading', 'body', 'button'] %}
-				<div class="flex flex-col{% if _cta_classes.outer %} {{ _cta_classes.outer }}{% endif %} {{ _cta_classes.wrap }}"{% if _cta_style == 'band' %} style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)"{% endif %}>
+				{% set _cta_accent = detail.accent if detail and detail.accent else '#34d399' %}
+				{% set _cta_band_style = 'border-top: 3px solid ' ~ _cta_accent %}
+				{% set _cta_band_style = _cta_band_style ~ '; background: color-mix(in srgb, ' ~ _cta_accent ~ ' 8%, transparent)' %}
+				<div class="flex flex-col{% if _cta_classes.outer %} {{ _cta_classes.outer }}{% endif %} {{ _cta_classes.wrap }}"{% if _cta_style == 'band' %} style="{{ _cta_band_style }}"{% endif %}>
 					<div class="{{ _cta_classes.text_wrap }}">
 						{% for _token in _cta_order %}
 						{% if _token == 'prompt' %}
 						{% if detail and detail.cta_prompt %}<p class="text-sm font-mono text-gray-600 dark:text-gray-400 mb-2">{{ detail.cta_prompt }}</p>{% endif %}
 						{% elif _token == 'heading' %}
-						<h2 class="{{ _cta_classes.heading }} {{ _cta_classes.heading_order }}">
+						<h2 class="{{ _cta_classes.heading }}">
 							{{ heading }}
 						</h2>
 						{% elif _token == 'body' %}
-						<p class="{{ _cta_classes.body }} {{ _cta_classes.body_order }}">
+						<p class="{{ _cta_classes.body }}">
 							{{ body }}
 						</p>
 						{% elif _token == 'native' %}
-						{% if detail and detail.cta_native and _cta_style in ['terminal', 'band', 'bubble'] %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap ~ ' ' ~ _cta_classes.native_order, _cta_classes.native) }}{% endif %}
+						{% if detail and detail.cta_native and _cta_classes.native_wrap %}
+						{{ cta_native_line(detail.cta_native,
+							_cta_classes.native_wrap,
+							_cta_classes.native) }}
+						{% endif %}
 						{% elif _token == 'button' %}
 						{% if _cta_classes.placement != 'band' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
 						{% endif %}
