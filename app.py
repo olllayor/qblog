@@ -149,7 +149,9 @@ COVER_DISPLAY_PX = 672
 # exact rendered classes each style used before the move.
 # fmt: off
 BUTTON_BASE = "inline-flex items-center gap-2"
-_BUTTON_PAD = "px-5 py-2.5 text-sm font-medium transition-transform duration-200"
+_BUTTON_PAD = (
+    "px-5 py-2.5 text-sm font-medium transition-transform duration-200 min-h-11"
+)
 _BUTTON_FOCUS = (
     "focus-visible:outline-none focus-visible:ring-2 "
     "focus-visible:ring-gray-900 dark:focus-visible:ring-white "
@@ -170,11 +172,7 @@ CTA_STYLE_CLASSES = {
         "native_wrap": "",
         "native": "",
         "outer": "",
-        "text_wrap": "flex flex-col order-1",
-        "button_order": "order-2",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
+        "text_wrap": "flex flex-col",
         "placement": "stack",
     },
     "terminal": {
@@ -185,7 +183,7 @@ CTA_STYLE_CLASSES = {
         ),
         "body": "text-neutral-400 mt-3 max-w-xl leading-relaxed",
         "button": (
-            f"{BUTTON_BASE} rounded-md font-mono bg-white "
+            f"{BUTTON_BASE} mt-6 rounded-md font-mono bg-white "
             "text-neutral-900 hover:bg-neutral-200 "
             "focus-visible:ring-white "
             "focus-visible:ring-offset-neutral-900 "
@@ -196,11 +194,7 @@ CTA_STYLE_CLASSES = {
         "native_wrap": "font-mono text-sm text-emerald-400 mt-3",
         "native": "",
         "outer": "",
-        "text_wrap": "flex flex-col order-1",
-        "button_order": "order-2 mt-6",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
+        "text_wrap": "flex flex-col",
         "placement": "stack",
     },
     "quote": {
@@ -214,7 +208,8 @@ CTA_STYLE_CLASSES = {
             "max-w-md mx-auto leading-relaxed"
         ),
         "button": (
-            f"{BUTTON_BASE} mt-6 text-sm font-medium "
+            f"{BUTTON_BASE} mt-6 inline-flex items-center min-h-11 py-2 "
+            "text-sm font-medium "
             "text-gray-900 dark:text-white underline "
             "underline-offset-4 hover:opacity-90 transition-opacity "
             f"{_BUTTON_FOCUS} rounded-sm"
@@ -222,11 +217,7 @@ CTA_STYLE_CLASSES = {
         "native_wrap": "",
         "native": "",
         "outer": "items-center",
-        "text_wrap": "flex flex-col items-center order-1",
-        "button_order": "order-2",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
+        "text_wrap": "flex flex-col items-center",
         "placement": "stack",
     },
     "band": {
@@ -249,11 +240,7 @@ CTA_STYLE_CLASSES = {
             "text-gray-700 dark:text-gray-200"
         ),
         "outer": "",
-        "text_wrap": "flex flex-col order-1",
-        "button_order": "order-last",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
+        "text_wrap": "flex flex-col",
         "placement": "band",
     },
     "bubble": {
@@ -267,6 +254,7 @@ CTA_STYLE_CLASSES = {
         ),
         "native_wrap": "mt-3",
         "native": (
+            "inline-flex items-center min-h-11 py-2 "
             "font-mono text-sm underline "
             "focus-visible:outline-none focus-visible:ring-2 "
             "focus-visible:ring-gray-900 "
@@ -275,12 +263,8 @@ CTA_STYLE_CLASSES = {
         "outer": "",
         "text_wrap": (
             "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 "
-            "max-w-[85%] mr-auto flex flex-col order-1"
+            "max-w-[85%] mr-auto flex flex-col"
         ),
-        "button_order": "order-2",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
         "placement": "bubble",
     },
 }
@@ -306,7 +290,7 @@ PROJECT_DETAILS = {
             {"value": "2,300+", "label": "downloads on npm"},
         ],
         "highlights": [
-            "The diff is read before a word is written",
+            "Messages arrive ready-made; you just press Enter",
             "Drafts arrive formatted for `git commit -m`",
             "Works on the branch you are already on",
         ],
@@ -318,7 +302,7 @@ PROJECT_DETAILS = {
         "cta": "Ship your next commit without the stall.",
         "cta_style": "terminal",
         "cta_order": ["heading", "native", "body", "button"],
-        "cta_body": "Commits that explain themselves, without opening an editor.",
+        "cta_body": "I build small, single-purpose CLIs that respect your flow.",
         "cta_native": {"text": "$ npm install -g aicom", "href": None},
         "cta_button": {
             "label": "Discuss a tool build",
