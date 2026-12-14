@@ -1007,7 +1007,7 @@ def edge_cache(response, s_maxage, swr=86400):
     content (no sessions, flashes, or per-user data).
     """
     response.headers["Cache-Control"] = (
-        f"public, s-maxage={s_maxage}, stale-while-revalidate={swr}"
+        f"public, max-age={s_maxage}, s-maxage={s_maxage}, stale-while-revalidate={swr}"
     )
     return response
 
