@@ -142,142 +142,23 @@ HERO_SLOT_PX = 896
 CARD_SLOT_PX = 448
 COVER_DISPLAY_PX = 672
 
-# Per-style CTA class literals, single-sourced here so the template
-# keeps only layout-order conditionals. Values are the exact rendered
-# classes each style used before the move; "plain" is the default.
-CTA_STYLE_CLASSES = {
-    "plain": {
-        "wrap": "",
-        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
-        "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
-        "native_wrap": "",
-        "native": "",
-        "button": (
-            "inline-flex items-center gap-2 mt-6 rounded-full "
-            "border border-gray-300 dark:border-white/20 bg-transparent "
-            "text-gray-900 dark:text-white px-5 py-2.5 text-sm "
-            "font-medium transition-transform duration-200 hover:opacity-90 "
-            "active:scale-95 focus-visible:outline-none "
-            "focus-visible:ring-2 focus-visible:ring-gray-900 "
-            "dark:focus-visible:ring-white "
-            "focus-visible:ring-offset-2 "
-            "focus-visible:ring-offset-white "
-            "dark:focus-visible:ring-offset-black"
-        ),
-        "outer": "",
-        "text_wrap": "flex flex-col order-1",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
-        "button_order": "order-2",
-    },
-    "terminal": {
-        "wrap": "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left",
-        "heading": (
-            "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100"
-        ),
-        "body": "text-neutral-400 mt-3 max-w-xl leading-relaxed",
-        "native_wrap": "font-mono text-sm text-emerald-400 mt-3",
-        "native": "",
-        "button": (
-            "inline-flex items-center gap-2 rounded-md font-mono bg-white "
-            "text-neutral-900 hover:bg-neutral-200 "
-            "focus-visible:ring-white focus-visible:ring-offset-neutral-900 "
-            "px-5 py-2.5 text-sm font-medium transition-transform "
-            "duration-200 active:scale-95 focus-visible:outline-none "
-            "focus-visible:ring-2 focus-visible:ring-offset-2"
-        ),
-        "outer": "",
-        "text_wrap": "flex flex-col order-1",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
-        "button_order": "order-2 mt-6",
-    },
-    "quote": {
-        "wrap": "text-center",
-        "heading": ("font-serif italic text-3xl md:text-4xl font-bold tracking-tight"),
-        "body": (
-            "text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed"
-        ),
-        "native_wrap": "",
-        "native": "",
-        "button": (
-            "inline-flex items-center gap-2 mt-6 text-sm font-medium "
-            "text-gray-900 dark:text-white underline underline-offset-4 "
-            "hover:opacity-90 transition-opacity "
-            "focus-visible:outline-none focus-visible:ring-2 "
-            "focus-visible:ring-gray-900 dark:focus-visible:ring-white "
-            "focus-visible:ring-offset-2 "
-            "focus-visible:ring-offset-white "
-            "dark:focus-visible:ring-offset-black rounded-sm"
-        ),
-        "outer": "items-center",
-        "text_wrap": "flex flex-col items-center order-1",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
-        "button_order": "order-2",
-    },
-    "band": {
-        "wrap": (
-            "p-6 rounded-2xl flex flex-col sm:flex-row items-start "
-            "sm:items-center gap-6"
-        ),
-        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
-        "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
-        "native_wrap": "mt-3",
-        "native": (
-            "inline-flex font-mono text-xs px-2 py-1 rounded-md "
-            "border border-gray-300/60 dark:border-white/10 "
-            "bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200"
-        ),
-        "button": (
-            "inline-flex items-center gap-2 rounded-full bg-gray-900 "
-            "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
-            "font-medium transition-transform duration-200 hover:opacity-90 "
-            "active:scale-95 focus-visible:outline-none "
-            "focus-visible:ring-2 focus-visible:ring-gray-900 "
-            "dark:focus-visible:ring-white "
-            "focus-visible:ring-offset-2 "
-            "focus-visible:ring-offset-white "
-            "dark:focus-visible:ring-offset-black sm:ml-auto shrink-0"
-        ),
-        "outer": "",
-        "text_wrap": "flex flex-col order-1",
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
-        "button_order": "order-last",
-    },
-    "bubble": {
-        "wrap": "",
-        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
-        "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
-        "native_wrap": "mt-3",
-        "native": "font-mono text-sm underline",
-        "button": (
-            "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 "
-            "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
-            "font-medium transition-transform duration-200 hover:opacity-90 "
-            "active:scale-95 focus-visible:outline-none "
-            "focus-visible:ring-2 focus-visible:ring-gray-900 "
-            "dark:focus-visible:ring-white "
-            "focus-visible:ring-offset-2 "
-            "focus-visible:ring-offset-white "
-            "dark:focus-visible:ring-offset-black"
-        ),
-        "outer": "",
-        "text_wrap": (
-            "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] "
-            "mr-auto flex flex-col order-1"
-        ),
-        "heading_order": "order-1",
-        "body_order": "order-2",
-        "native_order": "order-3",
-        "button_order": "order-2",
-    },
+# Per-style CTA classes, single-sourced here so the template
+# keeps only layout-order conditionals. One tuple per style:
+# (wrap, heading, body, button, native_wrap, native, outer,
+# text_wrap, button_order); heading/body/native orders are
+# uniform and added by the builder below. Values are the exact
+# rendered classes each style used before the move.
+# fmt: off
+_CTA_KEYS = ("wrap", "heading", "body", "button", "native_wrap", "native", "outer", "text_wrap", "button_order")
+_CTA_TUPLES = {
+    "plain": ("", "font-serif text-3xl md:text-4xl font-bold tracking-tight", "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed", "inline-flex items-center gap-2 mt-6 rounded-full border border-gray-300 dark:border-white/20 bg-transparent text-gray-900 dark:text-white px-5 py-2.5 text-sm font-medium transition-transform duration-200 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black", "", "", "", "flex flex-col order-1", "order-2"),
+    "terminal": ("bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left", "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100", "text-neutral-400 mt-3 max-w-xl leading-relaxed", "inline-flex items-center gap-2 rounded-md font-mono bg-white text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white focus-visible:ring-offset-neutral-900 px-5 py-2.5 text-sm font-medium transition-transform duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2", "font-mono text-sm text-emerald-400 mt-3", "", "", "flex flex-col order-1", "order-2 mt-6"),
+    "quote": ("text-center", "font-serif italic text-3xl md:text-4xl font-bold tracking-tight", "text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed", "inline-flex items-center gap-2 mt-6 text-sm font-medium text-gray-900 dark:text-white underline underline-offset-4 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm", "", "", "items-center", "flex flex-col items-center order-1", "order-2"),
+    "band": ("p-6 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center gap-6", "font-serif text-3xl md:text-4xl font-bold tracking-tight", "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed", "inline-flex items-center gap-2 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium transition-transform duration-200 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black sm:ml-auto shrink-0", "mt-3", "inline-flex font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200", "", "flex flex-col order-1", "order-last"),
+    "bubble": ("", "font-serif text-3xl md:text-4xl font-bold tracking-tight", "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed", "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium transition-transform duration-200 hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black", "mt-3", "font-mono text-sm underline", "", "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto flex flex-col order-1", "order-2"),
 }
+CTA_STYLE_CLASSES = {s: {**dict(zip(_CTA_KEYS, v, strict=True)), "heading_order": "order-1", "body_order": "order-2", "native_order": "order-3"} for s, v in _CTA_TUPLES.items()}
+# fmt: on
 
 # Per-slug detail copy for /projects cards and the dialog. The qblog
 # evidence line needs the live essay count, so this holds the fallback
@@ -299,9 +180,9 @@ PROJECT_DETAILS = {
             {"value": "2,300+", "label": "downloads on npm"},
         ],
         "highlights": [
-            "Runs entirely in your terminal",
-            "One global npm install puts aicom on your PATH.",
-            "A free API key is the only setup there is",
+            "Every commit reads the same, whoever wrote the code",
+            "Friday-night hotfixes still land with a clear subject line",
+            "Works on the branch you are already on",
         ],
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "rows",
@@ -551,7 +432,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Your Gemini key stays in the environment, never in the repo",
+                "text": "Retries stay in the terminal, never in your editor",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
@@ -590,7 +471,8 @@ PROJECT_DETAILS = {
         "constraints": (
             "Conflicts spanning renames or binary files do not reduce to "
             "text hunks. Those still need a human, and the tool should say "
-            "so instead of guessing."
+            "so instead of guessing. The key lives in GEMINI_API_KEY, "
+            "never in the repo."
         ),
         "learnings": "Most conflicts are one line long; the tool earns its keep on the three-line ones.",
         "run": [
