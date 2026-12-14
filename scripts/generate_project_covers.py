@@ -608,19 +608,40 @@ def cover_xcall(w, h, detail="full"):
             # layer clipped to the hair ellipse mask so the stroke
             # tops follow the dome contour, then composited over the
             # hair before neck/shirt/face trim the inner ends.
-            # Groove color is the hair lightened x3.2 (clamped). Width
-            # is max(6, 0.05r) at std; the xs rendition is rendered at
+            # Two-tone dome: a lighter ellipse overlay (alpha) over
+            # the upper dome, clipped to the hair ellipse, so the mass
+            # is not one flat fill. Drawn before the grooves.
+            dome_layer = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+            ImageDraw.Draw(dome_layer).ellipse(
+                [
+                    scx - hair_rx,
+                    hair_top,
+                    scx + hair_rx,
+                    head_cy + int(head_r * 0.35),
+                ],
+                fill=tuple(min(255, int(c * 1.8)) for c in hairs[i]) + (70,),
+            )
+            dome_mask = Image.new("L", (tw, th), 0)
+            ImageDraw.Draw(dome_mask).ellipse(
+                [scx - hair_rx, hair_top, scx + hair_rx, hair_bot],
+                fill=255,
+            )
+            dome_layer.putalpha(ImageChops.multiply(dome_layer.split()[3], dome_mask))
+            tile.alpha_composite(dome_layer)
+            td = ImageDraw.Draw(tile)
+            # Groove color is the hair lightened x4.5 (clamped). Width
+            # is max(8, 0.07r) at std; the xs rendition is rendered at
             # full size then downscaled to 448px, so its width is
             # bumped (0.09r) to keep the streaks legible at 448px.
             # Fractions sit well outside the face (r) and inside the
             # 1.35r hair ellipse, spaced 0.12r apart so three distinct
             # streaks resolve beside the face at xs size.
-            groove_fill = tuple(min(255, int(c * 3.2)) for c in hairs[i])
+            groove_fill = tuple(min(255, int(c * 4.5)) for c in hairs[i])
             groove_y0 = head_cy - int(head_r * 0.85)
             hair_cy = (hair_top + hair_bot) // 2
             hair_ry = hair_bot - hair_cy
             groove_w = (
-                max(6, int(head_r * 0.05)) if not xs else max(12, int(head_r * 0.09))
+                max(8, int(head_r * 0.07)) if not xs else max(12, int(head_r * 0.09))
             )
             groove_layer = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
             groove_mask = Image.new("L", (tw, th), 0)

@@ -153,8 +153,9 @@ CTA_STYLE_CLASSES = {
         "native_wrap": "",
         "native": "",
         "button": (
-            "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 "
-            "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
+            "inline-flex items-center gap-2 mt-6 rounded-full "
+            "border border-gray-300 dark:border-white/20 bg-transparent "
+            "text-gray-900 dark:text-white px-5 py-2.5 text-sm "
             "font-medium transition-transform duration-200 hover:opacity-90 "
             "active:scale-95 focus-visible:outline-none "
             "focus-visible:ring-2 focus-visible:ring-gray-900 "
@@ -179,7 +180,7 @@ CTA_STYLE_CLASSES = {
         "native_wrap": "font-mono text-sm text-emerald-400 mt-3",
         "native": "",
         "button": (
-            "inline-flex items-center gap-2 rounded-full bg-white "
+            "inline-flex items-center gap-2 rounded-md font-mono bg-white "
             "text-neutral-900 hover:bg-neutral-200 "
             "focus-visible:ring-white focus-visible:ring-offset-neutral-900 "
             "px-5 py-2.5 text-sm font-medium transition-transform "
@@ -358,7 +359,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "Essays publish by pushing to git — the repo is the whole newsroom.",
+        "outcome": "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -596,7 +597,7 @@ PROJECT_DETAILS = {
             "$ git merge feature-branch",
             "$ aimerge",
             "INFO: Conflict processing completed.",
-            "# or batch: aimerge --auto",
+            "# unattended: aimerge --auto",
         ],
         "transcript": [
             ">>> Processing example.txt",

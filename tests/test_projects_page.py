@@ -1060,9 +1060,7 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "This website — blog, projects, and notes in one place." in html
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
-    outcome_sentence = (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
-    )
+    outcome_sentence = "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
 
@@ -1598,7 +1596,8 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
     assert (
-        "Essays publish by pushing to git — the repo is the whole newsroom." in section
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
+        in section
     )
     assert "13 essays published so far" not in section
 
@@ -2388,7 +2387,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "Essays publish by pushing to git — the repo is the whole newsroom.",
+            "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account.",
         ),
         (
             "xCall",
@@ -2562,7 +2561,7 @@ def test_focus_problem_process_run_outcome_sections(app):
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
     assert (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
         in fallback_section
     )
 
@@ -2588,7 +2587,7 @@ def test_focus_terminal_run_lines_per_slug(app):
             "$ git merge feature-branch",
             "$ aimerge",
             "INFO: Conflict processing completed.",
-            "# or batch: aimerge --auto",
+            "# unattended: aimerge --auto",
         ],
     }
     for slug, lines in expected.items():
@@ -3902,10 +3901,10 @@ def test_focus_section_heading_order_per_slug(app):
                     section.index(f">{heading_by_section[token]}</h2>")
                 )
         assert token_positions == sorted(token_positions), slug
-        # Heading scale by kind: problem/process/run stay text-2xl,
-        # outcome is text-3xl (round44); highlights/stack/constraints/
-        # next/learnings are text-xl, except round41-promoted
-        # porla/aicom highlights.
+        # Heading scale by kind: problem/process/run/learnings (round58
+        # promotion) stay text-2xl, outcome is text-3xl (round44);
+        # highlights/stack/constraints/next are text-xl, except
+        # round41-promoted porla/aicom highlights.
         assert (
             '<h2 class="font-serif text-2xl font-bold mb-3">The problem</h2>' in section
         ), slug
@@ -3918,7 +3917,7 @@ def test_focus_section_heading_order_per_slug(app):
             "Stack": "text-xl",
             "Constraints": "text-xl",
             "What's next": "text-xl",
-            "Learnings": "text-xl",
+            "Learnings": "text-2xl",
         }
         for tag, heading in re.findall(r"(<h2[^>]*>)([^<]+)</h2>", section):
             expected_scale = scale_by_heading[heading.strip()]
@@ -4463,7 +4462,7 @@ def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["highlights_style"] == "rows"
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
 
 
@@ -4567,7 +4566,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     assert "One deploy ships the whole site" not in qblog["outcome"]
     assert "Mentors check scores" not in porla_detail["outcome"]
@@ -4883,7 +4882,7 @@ def test_round26_section_variation_merges(app):
     # xcall: learnings standalone at the end of its order.
     assert details["xcall"]["order"][-1] == "learnings"
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>' in xcall
+    assert '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>' in xcall
     assert ">Learnings</h3>" not in xcall
     x_next_at = xcall.index(">What's next</h2>")
     learnings_at = xcall.index(details["xcall"]["learnings"])
@@ -4932,7 +4931,7 @@ def test_round26_qblog_outcome_disjoint_and_aimerge_no_stats(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     outcome = norm(qblog["outcome"])
     assert "fast" not in outcome
@@ -5001,7 +5000,7 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
 
 
@@ -5248,7 +5247,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "stayed maintainable while everything around it changed."
     )
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     combined = " ".join(
         [
@@ -5278,7 +5277,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "$ git merge feature-branch",
         "$ aimerge",
         "INFO: Conflict processing completed.",
-        "# or batch: aimerge --auto",
+        "# unattended: aimerge --auto",
     ]
 
 
@@ -5288,7 +5287,7 @@ def test_round28_merged_h3_labels(app):
     # Round53: aicom constraints standalone text-xl h2 (no h3);
     # xcall learnings stay a standalone text-xl h2.
     h2_constraints = '<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>'
-    h2_learnings = '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>'
+    h2_learnings = '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>'
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert h2_constraints in aicom
     assert ">Constraints</h3>" not in aicom
@@ -5480,7 +5479,7 @@ def test_round29_merged_h3_both_mt4(app):
     assert '<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>' in aicom
     assert ">Constraints</h3>" not in aicom
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>' in xcall
+    assert '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>' in xcall
     assert ">Learnings</h3>" not in xcall
 
 
@@ -5639,15 +5638,18 @@ def test_round30_heading_scale_per_kind_qblog_render(app):
     # Round44: Outcome scales up to text-3xl on every slug.
     assert "text-3xl" in tags["Outcome"], "Outcome"
     assert "text-2xl" not in tags["Outcome"], "Outcome"
-    for heading in ("Highlights", "Stack", "Constraints", "Learnings"):
+    for heading in ("Highlights", "Stack", "Constraints"):
         assert "text-xl" in tags[heading], heading
         assert "text-2xl" not in tags[heading], heading
+    # Round58: Learnings promoted to text-2xl on every slug.
+    assert "text-2xl" in tags["Learnings"], "Learnings"
+    assert "text-xl" not in tags["Learnings"], "Learnings"
     # Round53: aicom Constraints standalone text-xl h2 (no h3).
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert '<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>' in aicom
     assert ">Constraints</h3>" not in aicom
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>' in xcall
+    assert '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>' in xcall
     assert ">Learnings</h3>" not in xcall
 
 
@@ -5688,11 +5690,11 @@ def test_round31_aimerge_interactive_highlight_batch_run_disjoint(app):
         "$ git merge feature-branch",
         "$ aimerge",
         "INFO: Conflict processing completed.",
-        "# or batch: aimerge --auto",
+        "# unattended: aimerge --auto",
     ]
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert new_text in unescape(section)
-    assert "# or batch: aimerge --auto" in section
+    assert "# unattended: aimerge --auto" in section
     assert "Batch mode available (--auto)" not in section
     # Round-33 PIL transcript replaces the redacted capture (no rerun /
     # no Gemini key used); dims are read via the filter, not pinned bytes.
@@ -5754,7 +5756,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
         return " ".join(str(text).lower().strip().split())
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
-    new_outcome = "Essays publish by pushing to git — the repo is the whole newsroom."
+    new_outcome = "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     assert qblog["outcome"] == new_outcome
     # Old outcome phrases gone from app.py entirely (no substitution path
     # in the template reintroduces them; tile keeps the {essays} count).
@@ -6452,7 +6454,7 @@ def test_round36_merged_h3_promoted_classes(app):
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert '<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>' in aicom
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>' in xcall
+    assert '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>' in xcall
 
 
 def test_round36_real_candidates_and_aimerge_640(app):
@@ -6601,7 +6603,7 @@ def test_round37_merged_h3_ruled_breaks(app):
         'class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10"' not in aicom
     )
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>' in xcall
+    assert '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>' in xcall
 
 
 def test_round37_layout_comment_and_generic_essays_stat(app, monkeypatch):
@@ -6674,7 +6676,7 @@ def test_round38_qblog_outcome_and_cta_copy_counts(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     assert qblog["cta_body"] == (
         "I build publishing sites where the essay is the whole page — nothing else competes for attention."
@@ -6745,7 +6747,7 @@ def test_round38_unmerged_sections(app):
     assert ">Constraints</h3>" not in aicom
     assert details["xcall"]["order"][-1] == "learnings"
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
-    assert '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>' in xcall
+    assert '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>' in xcall
     assert ">Learnings</h3>" not in xcall
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     assert "merge_constraints" not in source
@@ -6902,12 +6904,17 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
     # qblog outcome copy (round41 wording).
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
     button_class = (
         "rounded-full bg-gray-900 text-white dark:bg-white dark:text-black px-5 py-2.5"
+    )
+    # Round58: plain style (aimerge + generic fallback) is outline now.
+    plain_button_class = (
+        "rounded-full border border-gray-300 dark:border-white/20 "
+        "bg-transparent text-gray-900 dark:text-white px-5 py-2.5"
     )
 
     # aicom terminal: dark wrapper, light heading, muted body.
@@ -6973,7 +6980,8 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
         in cta
     )
     assert "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed" in cta
-    assert button_class in cta
+    assert plain_button_class in cta
+    assert button_class not in cta
 
     # Index (no focus): plain current markup with the generic CTA.
     index_html = render_projects(app, _five_real_projects(), essay_count=13)
@@ -6988,7 +6996,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
     assert '<div class="flex flex-col items-center text-center">' not in cta
     assert "border-top: 3px solid" not in cta
     assert "max-w-[85%]" not in cta
-    assert button_class in cta
+    assert plain_button_class in cta
 
     # Unknown focus slug: plain current markup, generic CTA copy.
     unknown = make_project(
@@ -7240,13 +7248,13 @@ def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
         ) == (1200, 856)
 
 
-def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
+def test_round41_copy_outcomes_cta_bodies_disjoint_and_tashkent_outcome(app):
     import app as app_module
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert (
         qblog["outcome"]
-        == "Essays publish by pushing to git — the repo is the whole newsroom."
+        == "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     assert qblog["cta_body"] == (
         "I build publishing sites where the essay is the whole page — nothing else competes for attention."
@@ -7279,15 +7287,18 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
         [qblog["problem"], qblog["process"], *qblog["highlights"], *tile_texts],
     )
 
-    # "Tashkent" is gone from app.py and every template.
+    # Round58: "Tashkent" lives only in the qblog outcome (app.py);
+    # no template carries it. The pre-round58 outcome is gone.
     root = Path(app.root_path)
-    assert "Tashkent" not in (root / "app.py").read_text()
+    assert qblog["outcome"].count("Tashkent") == 1
+    assert "Tashkent" in (root / "app.py").read_text()
     for tpl in (root / "templates").rglob("*.html"):
         assert "Tashkent" not in tpl.read_text(), tpl
+    assert "Essays publish by pushing to git" not in (root / "app.py").read_text()
 
     _, qsection = _slug_focus_html(app, "qblog", "qblog")
     assert qblog["outcome"] in qsection
-    assert "Tashkent" not in qsection
+    assert "Tashkent" in qsection
     qhtml, _ = _slug_focus_html(app, "qblog", "qblog")
     assert qblog["cta_body"] in _cta_segment(qhtml)
 
@@ -7466,7 +7477,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     assert qblog["constraints"] == (
         "No comments or accounts by design — the surface stays small."
@@ -7694,7 +7705,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     qblog = details["qblog"]
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     # "babysit" survives only in the process field (count == 1 overall).
     assert " ".join(all_strings(qblog)).count("babysit") == 1
@@ -8998,7 +9009,7 @@ def test_round49_copy_exact():
     details = app_module.PROJECT_DETAILS
     assert (
         details["qblog"]["outcome"]
-        == "Essays publish by pushing to git — the repo is the whole newsroom."
+        == "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     assert (
         details["porla"]["cta_body"]
@@ -9208,7 +9219,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     assert "fast" not in _norm(qblog["outcome"])
     assert "light" not in _norm(qblog["outcome"])
@@ -9239,7 +9250,19 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
 def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
     import app as app_module
 
+    # Round58: plain (aimerge) is an outline button; bubble (porla)
+    # keeps the filled pill the two styles shared before.
     plain_button = (
+        "inline-flex items-center gap-2 mt-6 rounded-full "
+        "border border-gray-300 dark:border-white/20 bg-transparent "
+        "text-gray-900 dark:text-white px-5 py-2.5 text-sm font-medium "
+        "transition-transform duration-200 hover:opacity-90 active:scale-95 "
+        "focus-visible:outline-none focus-visible:ring-2 "
+        "focus-visible:ring-gray-900 dark:focus-visible:ring-white "
+        "focus-visible:ring-offset-2 focus-visible:ring-offset-white "
+        "dark:focus-visible:ring-offset-black"
+    )
+    bubble_button = (
         "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 text-white "
         "dark:bg-white dark:text-black px-5 py-2.5 text-sm font-medium "
         "transition-transform duration-200 hover:opacity-90 active:scale-95 "
@@ -9267,7 +9290,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
             "native_wrap": "font-mono text-sm text-emerald-400 mt-3",
             "native": "",
             "button": (
-                "inline-flex items-center gap-2 rounded-full bg-white "
+                "inline-flex items-center gap-2 rounded-md font-mono bg-white "
                 "text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white "
                 "focus-visible:ring-offset-neutral-900 px-5 py-2.5 text-sm "
                 "font-medium transition-transform duration-200 active:scale-95 "
@@ -9326,7 +9349,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
             "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
             "native_wrap": "mt-3",
             "native": "font-mono text-sm underline",
-            "button": plain_button,
+            "button": bubble_button,
         },
     }
     # Round57: original six keys keep their exact class strings; the
@@ -9508,7 +9531,7 @@ def test_round50_transcripts_per_slug(app):
 def test_round51_qblog_outcome_rendered_at_source(app):
     import app as app_module
 
-    new_outcome = "Essays publish by pushing to git — the repo is the whole newsroom."
+    new_outcome = "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     old_outcome = "Essays open quietly, one column, nothing competing for attention."
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == new_outcome
@@ -9706,7 +9729,7 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
     # them, both necks widen to 0.30 top half-width, and both
     # shirts get a collar arc over the neck base.
     assert "for groove_frac in (1.06, 1.18, 1.30):" in region
-    assert "groove_fill = tuple(min(255, int(c * 3.2)) for c in hairs[i])" in region
+    assert "groove_fill = tuple(min(255, int(c * 4.5)) for c in hairs[i])" in region
     assert "gd.line(" in region
     assert "neck_top_w = int(head_r * 0.30)" in region
     assert region.count("collar_r_x = int(head_r * 0.55)") == 2
@@ -9722,10 +9745,10 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
     # Groove centers at std y=500 (Friend center x=1179, groove
     # offsets 176/196/216px = 1.06/1.18/1.30r; y=500 is where all
     # three strokes still run) read lighter than hair: grooves near
-    # (39,35,44) (x2.2), pure hair near (18,16,20).
+    # (81,72,90) (x4.5, round58), pure hair near (18,16,20).
     for gx in (1002, 982, 962, 1354, 1374, 1394):
         px = img.getpixel((gx, 500))
-        assert near(px, (57, 51, 64), tol=12), (gx, px)
+        assert near(px, (81, 72, 90), tol=12), (gx, px)
     for hx in (1023, 1335):
         px = img.getpixel((hx, 500))
         assert near(px, (18, 16, 20), tol=10), (hx, px)
@@ -9879,7 +9902,7 @@ def test_round53_constraints_learnings_standalone_everywhere(app):
 
     details = app_module.PROJECT_DETAILS
     h2_constraints = '<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>'
-    h2_learnings = '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>'
+    h2_learnings = '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>'
     sections = {}
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
@@ -9927,7 +9950,7 @@ def test_round54_xcall_cover_v6_symmetric_grooves_no_pocket(app):
     assert "torso_w = int(tw * 0.43)" in region
     assert region.count("torso_w") >= 3
     assert "int(tw * 0.43)" not in region.replace("torso_w = int(tw * 0.43)", "")
-    assert "groove_fill = tuple(min(255, int(c * 3.2)) for c in hairs[i])" in region
+    assert "groove_fill = tuple(min(255, int(c * 4.5)) for c in hairs[i])" in region
     assert "pocket_cx" not in region and "pocket_cy" not in region
 
     root = Path(app.root_path) / "static" / "projects"
@@ -10108,8 +10131,8 @@ def test_round55_xcall_hair_v6_groove_contrast_at_xs(app):
     root = Path(app.root_path)
     gen = (root / "scripts" / "generate_project_covers.py").read_text()
     assert "hair_rx = int(head_r * 1.35)" in gen
-    assert "tuple(min(255, int(c * 3.2)) for c in hairs[i])" in gen
-    assert "max(6, int(head_r * 0.05))" in gen
+    assert "tuple(min(255, int(c * 4.5)) for c in hairs[i])" in gen
+    assert "max(8, int(head_r * 0.07))" in gen
     assert "max(12, int(head_r * 0.09))" in gen
 
     img = Image.open(root / "static" / "projects" / "xcall-xs.webp").convert("RGB")
@@ -10334,9 +10357,9 @@ def test_round56_xcall_hair_eyes_v7(app):
     assert region.count("hair_rx =") == 1
     assert region.index("hair_rx =") < region.index("fill=shirts[i]")
     assert "hair_bot = int(th * 0.92)" in region
-    # Grooves: x2.2 lightened, std width max(6, 0.05r), xs width bumped.
-    assert "groove_fill = tuple(min(255, int(c * 3.2)) for c in hairs[i])" in region
-    assert "max(6, int(head_r * 0.05))" in region
+    # Grooves: x4.5 lightened (round58), std width max(8, 0.07r), xs bumped.
+    assert "groove_fill = tuple(min(255, int(c * 4.5)) for c in hairs[i])" in region
+    assert "max(8, int(head_r * 0.07))" in region
     assert "max(12, int(head_r * 0.09))" in region
     assert "for groove_frac in (1.06, 1.18, 1.30):" in region
     assert region.index("groove_frac") < region.index("neck_top_w =")
@@ -10373,7 +10396,7 @@ def test_round56_xcall_hair_eyes_v7(app):
     # Std grooves read lighter than pure hair between them.
     for gx in (1002, 982, 962, 1354, 1374, 1394):
         px = img.getpixel((gx, 500))
-        assert all(abs(g - e) <= 12 for g, e in zip(px, (57, 51, 64), strict=True)), (
+        assert all(abs(g - e) <= 12 for g, e in zip(px, (81, 72, 90), strict=True)), (
             gx,
             px,
         )
@@ -10518,15 +10541,15 @@ def test_round57_xcall_grooves_over_dome_std_and_xs(app):
     root = Path(app.root_path)
     source = (root / "scripts" / "generate_project_covers.py").read_text()
     region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
-    # Grooves start at the dome, lightened x3.2, clipped to the hair
+    # Grooves start at the dome, lightened x4.5 (round58), clipped to the hair
     # ellipse mask (alpha multiplied, never a black fill), drawn on
     # the groove layer before neck/shirt/face trim the ends.
     assert "groove_y0 = head_cy - int(head_r * 0.85)" in region
-    assert "groove_fill = tuple(min(255, int(c * 3.2)) for c in hairs[i])" in region
+    assert "groove_fill = tuple(min(255, int(c * 4.5)) for c in hairs[i])" in region
     assert "ImageChops.multiply(groove_layer.split()[3], groove_mask)" in region
     assert "groove_layer.putalpha(\n                ImageChops.multiply" in region
     assert region.index("groove_mask") < region.index("neck_top_w =")
-    assert "max(6, int(head_r * 0.05))" in region
+    assert "max(8, int(head_r * 0.07))" in region
     assert "max(12, int(head_r * 0.09))" in region
     assert region.count("hair_rx =") == 1
 
@@ -10555,7 +10578,7 @@ def test_round57_xcall_grooves_over_dome_std_and_xs(app):
         >= 10
     )
     groove_px = std.getpixel((1179 + 175, 380))
-    assert all(abs(g - e) <= 12 for g, e in zip(groove_px, (57, 51, 64), strict=True))
+    assert all(abs(g - e) <= 12 for g, e in zip(groove_px, (81, 72, 90), strict=True))
     hair_px = std.getpixel((1179 + 185, 500))
     assert all(abs(g - e) <= 10 for g, e in zip(hair_px, (18, 16, 20), strict=True))
     # No black slab fill from the clipped layer: hair between grooves
@@ -10610,7 +10633,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "Essays publish by pushing to git — the repo is the whole newsroom."
+        "The blog looks the same on a phone in Tashkent as on a desktop — no app, no account."
     )
     assert_disjoint(
         qblog["outcome"],
@@ -10735,3 +10758,236 @@ def test_round57_sec_cta_single_button_order_and_rendered_classes(app):
     cta = unescape(_cta_segment(porla_html))
     bubble_close = cta.index("</div>", cta.index("@porlabot"))
     assert cta.index("@porlabot") < bubble_close < cta.index("Open the bot")
+
+
+def test_round58_qblog_outcome_result_first_rendered_and_disjoint(app):
+    import app as app_module
+
+    qblog = app_module.PROJECT_DETAILS["qblog"]
+    new_outcome = (
+        "The blog looks the same on a phone in Tashkent as on a desktop "
+        "— no app, no account."
+    )
+    old_outcome = "Essays publish by pushing to git — the repo is the whole newsroom."
+    assert qblog["outcome"] == new_outcome
+    # Why checked first: it carries none of the outcome's key words, so
+    # no why edit is needed and the outcome stays disjoint from it too.
+    for word in ("tashkent", "app", "account"):
+        assert word not in _norm(qblog["why"]), word
+
+    def assert_disjoint(text, sources):
+        body = _norm(text)
+        for source in sources:
+            assert body not in _norm(source), source
+            assert _norm(source) not in body, source
+            for sentence in re.split(r"(?<=[.!?])\s+", str(source)):
+                if sentence.strip():
+                    assert _norm(sentence) not in body, sentence
+                    assert body not in _norm(sentence), sentence
+
+    assert_disjoint(
+        qblog["outcome"],
+        [
+            qblog["problem"],
+            qblog["process"],
+            qblog["constraints"],
+            qblog["cta"],
+            qblog["cta_body"],
+        ],
+    )
+    app_source = (Path(app.root_path) / "app.py").read_text()
+    assert old_outcome not in app_source
+    html, section = _slug_focus_html(app, "qblog", "qblog")
+    assert section.count(new_outcome) == 1
+    assert section.count("Tashkent") == 1
+    assert new_outcome in html
+    assert old_outcome not in html
+
+
+def test_round58_aimerge_unattended_run_line_disjoint_from_highlights(app):
+    import app as app_module
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["run"] == [
+        "$ git merge feature-branch",
+        "$ aimerge",
+        "INFO: Conflict processing completed.",
+        "# unattended: aimerge --auto",
+    ]
+    assert (
+        "# or batch: aimerge --auto" not in (Path(app.root_path) / "app.py").read_text()
+    )
+    # "batch" now lives only in highlight 2's text.
+    assert "batch" in aimerge["highlights"][1]["text"]
+    for line in aimerge["run"]:
+        assert "batch" not in line, line
+    for idx in (0, 2):
+        assert "batch" not in aimerge["highlights"][idx]["text"], idx
+
+    def assert_disjoint(text, sources):
+        body = _norm(text)
+        for source in sources:
+            assert body not in _norm(source), source
+            assert _norm(source) not in body, source
+
+    highlight_texts = []
+    for h in aimerge["highlights"]:
+        highlight_texts += [h["label"], h["text"]]
+    for line in aimerge["run"]:
+        assert_disjoint(line, highlight_texts)
+    _, section = _slug_focus_html(app, "aimerge", "aimerge")
+    assert "# unattended: aimerge --auto" in section
+    assert "# or batch: aimerge --auto" not in section
+
+
+def test_round58_xcall_grooves_stronger_and_dome_two_tone(app):
+    import statistics
+
+    from PIL import Image
+
+    root = Path(app.root_path)
+    source = (root / "scripts" / "generate_project_covers.py").read_text()
+    region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    assert "groove_fill = tuple(min(255, int(c * 4.5)) for c in hairs[i])" in region
+    assert "max(8, int(head_r * 0.07))" in region
+    assert "max(6, int(head_r * 0.05))" not in region
+    # Two-tone dome: lighter alpha ellipse over the upper dome.
+    assert "dome_layer" in region
+    assert "tuple(min(255, int(c * 1.8)) for c in hairs[i]) + (70,)" in region
+    assert region.index("dome_layer") < region.index("groove_fill")
+
+    def lum(px):
+        return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]
+
+    def band_diff(img, cx, groove_dxs, hair_dxs, rows):
+        groove = [lum(img.getpixel((cx + dx, y))) for dx in groove_dxs for y in rows]
+        hair = [lum(img.getpixel((cx + dx, y))) for dx in hair_dxs for y in rows]
+        return statistics.median(groove) - statistics.median(hair)
+
+    std = Image.open(root / "static" / "projects" / "xcall.webp").convert("RGB")
+    assert std.size == (1600, 1000)
+    assert band_diff(std, 1179, (-175, 175), (-185, 185), range(380, 420)) >= 14
+    assert band_diff(std, 1179, (-195, 195), (-205, 205), range(395, 420)) >= 14
+    assert (
+        band_diff(
+            std,
+            1179,
+            (-215, -195, -175, 175, 195, 215),
+            (-205, -185, 185, 205),
+            range(470, 590),
+        )
+        >= 14
+    )
+    groove_px = std.getpixel((1179 + 175, 380))
+    assert all(abs(g - e) <= 12 for g, e in zip(groove_px, (81, 72, 90), strict=True))
+    # No slabs: hair between/below grooves stays near pure hair.
+    for hx in (1039, 1319):
+        px = std.getpixel((hx, 600))
+        assert all(abs(g - e) <= 20 for g, e in zip(px, (18, 16, 20), strict=True)), (
+            hx,
+            px,
+        )
+    # Faces stay distinct.
+    assert all(
+        abs(g - e) <= 12
+        for g, e in zip(std.getpixel((421, 403)), (242, 200, 160), strict=True)
+    )
+    assert all(
+        abs(g - e) <= 12
+        for g, e in zip(std.getpixel((1179, 429)), (184, 124, 84), strict=True)
+    )
+
+    xs = Image.open(root / "static" / "projects" / "xcall-xs.webp").convert("RGB")
+    assert xs.size == (448, 280)
+    assert band_diff(xs, 330, (-49, 49), (-52, 52), range(107, 118)) >= 14
+    assert band_diff(xs, 330, (-55, 55), (-57, 57), range(111, 118)) >= 14
+    assert (
+        band_diff(
+            xs,
+            330,
+            (-60, -55, -49, 49, 55, 60),
+            (-57, -52, 52, 57),
+            range(135, 166),
+        )
+        >= 14
+    )
+
+
+def test_round58_cta_button_skins_per_slug(app):
+    import app as app_module
+
+    styles = app_module.CTA_STYLE_CLASSES
+    terminal = styles["terminal"]["button"]
+    assert "rounded-md" in terminal
+    assert "font-mono" in terminal
+    assert "rounded-full" not in terminal
+    assert "bg-white" in terminal
+    assert "text-neutral-900" in terminal
+    assert "rounded-full" in styles["band"]["button"]
+    assert "rounded-full" in styles["bubble"]["button"]
+    assert "bg-gray-900" in styles["bubble"]["button"]
+    plain = styles["plain"]["button"]
+    assert "border border-gray-300" in plain
+    assert "dark:border-white/20" in plain
+    assert "bg-transparent" in plain
+    assert "text-gray-900 dark:text-white" in plain
+    assert "bg-gray-900" not in plain
+    assert "underline" in styles["quote"]["button"]
+    assert "underline-offset-4" in styles["quote"]["button"]
+
+    expected_substrings = {
+        "aicom": ("rounded-md", "font-mono"),
+        "xcall": ("rounded-full",),
+        "porla": ("rounded-full", "bg-gray-900"),
+        "aimerge": ("border border-gray-300", "dark:border-white/20", "bg-transparent"),
+        "qblog": ("underline", "underline-offset-4"),
+    }
+    titles = {slug: title for title, slug in KNOWN_SLUGS}
+    for slug, needles in expected_substrings.items():
+        detail = app_module.PROJECT_DETAILS[slug]
+        html, _ = _slug_focus_html(app, titles[slug], slug)
+        cta = unescape(_cta_segment(html))
+        label = detail["cta_button"]["label"]
+        anchor = re.search(
+            r"<a\b([^>]*)>\s*" + re.escape(label) + r"\b(.*?)</a>", cta, re.S
+        )
+        assert anchor is not None, slug
+        for needle in needles:
+            assert needle in anchor.group(1), (slug, needle)
+
+
+def test_round58_learnings_heading_text_2xl_all_slugs(app):
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    learnings_macro = source.split("{% macro sec_learnings", 1)[1].split(
+        "{% endmacro %}", 1
+    )[0]
+    promoted = '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>'
+    assert promoted in learnings_macro
+    assert '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>' not in (
+        learnings_macro
+    )
+    for title, slug in KNOWN_SLUGS:
+        _, section = _slug_focus_html(app, title, slug)
+        assert promoted in section, slug
+        assert section.count(promoted) == 1, slug
+    # qblog quote variant keeps serif italic quote treatment.
+    _, qsection = _slug_focus_html(app, "qblog", "qblog")
+    assert "font-serif italic text-xl text-center" in qsection
+    assert promoted in qsection
+
+
+def test_round58_vercel_projects_html_cache_rule(app):
+    import json
+
+    data = json.loads((Path(__file__).parents[1] / "vercel.json").read_text())
+    cache = "public, max-age=300, s-maxage=300, stale-while-revalidate=86400"
+    by_src = {route.get("src"): route for route in data["routes"]}
+    assert by_src["/projects"]["headers"]["cache-control"] == cache
+    # Legacy-routes spelling of the brief's /projects/:slug source.
+    assert by_src["/projects/(.*)"]["headers"]["cache-control"] == cache
+    assert by_src["/projects"]["dest"] == "app.py"
+    assert by_src["/projects/(.*)"]["dest"] == "app.py"
+    # Static immutable rule untouched.
+    assert by_src["/static/(.*)"]["headers"]["cache-control"] == (
+        "public, max-age=31536000, immutable"
+    )

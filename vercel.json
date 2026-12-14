@@ -26,6 +26,20 @@
 			"dest": "/static/$1"
 		},
 		{
+			"src": "/projects",
+			"headers": {
+				"cache-control": "public, max-age=300, s-maxage=300, stale-while-revalidate=86400"
+			},
+			"dest": "app.py"
+		},
+		{
+			"src": "/projects/(.*)",
+			"headers": {
+				"cache-control": "public, max-age=300, s-maxage=300, stale-while-revalidate=86400"
+			},
+			"dest": "app.py"
+		},
+		{
 			"src": "/(.*)",
 			"dest": "app.py"
 		}
