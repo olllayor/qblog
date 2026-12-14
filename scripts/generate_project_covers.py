@@ -579,9 +579,80 @@ def cover_xcall(w, h, detail="full"):
                 ],
                 fill=hairs[i],
             )
+        if i == 0:
+            # Ears for You: darker-skin ellipses at the head sides, drawn
+            # before the face so only the outer half protrudes.
+            ear_fill = tuple(int(c * 0.88) for c in skins[i])
+            ear_rx, ear_ry = int(head_r * 0.16), int(head_r * 0.22)
+            ear_cy = head_cy + int(head_r * 0.1)
+            for ear_cx in (scx - head_r, scx + head_r):
+                td.ellipse(
+                    [
+                        ear_cx - ear_rx,
+                        ear_cy - ear_ry,
+                        ear_cx + ear_rx,
+                        ear_cy + ear_ry,
+                    ],
+                    fill=ear_fill,
+                )
         td.ellipse(
             [scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r],
             fill=skins[i],
+        )
+        if i == 1:
+            # Long-hair strands for Friend: vertical rounded rects down
+            # both sides of the face, over the shirt below the chin.
+            strand_w = int(head_r * 0.34)
+            strand_top = head_cy - int(head_r * 0.55)
+            strand_bot = int(th * 0.78)
+            for strand_cx in (
+                scx - int(head_r * 1.02),
+                scx + int(head_r * 1.02),
+            ):
+                td.rounded_rectangle(
+                    [
+                        strand_cx - strand_w // 2,
+                        strand_top,
+                        strand_cx + strand_w // 2,
+                        strand_bot,
+                    ],
+                    int(head_r * 0.16),
+                    fill=hairs[i],
+                )
+        # Neck shadow under the chin, over the shirt.
+        neck_fill = tuple(int(c * 0.78) for c in skins[i])
+        td.rounded_rectangle(
+            [
+                scx - int(head_r * 0.28),
+                head_cy + int(head_r * 1.0),
+                scx + int(head_r * 0.28),
+                head_cy + int(head_r * 1.32),
+            ],
+            int(head_r * 0.16),
+            fill=neck_fill,
+        )
+        # Facial features: two dark oval eyes and a simple smile arc.
+        feature_col = (38, 30, 26)
+        eye_rx, eye_ry = int(head_r * 0.09), int(head_r * 0.13)
+        eye_cy = head_cy - int(head_r * 0.08)
+        for eye_cx in (scx - int(head_r * 0.36), scx + int(head_r * 0.36)):
+            td.ellipse(
+                [eye_cx - eye_rx, eye_cy - eye_ry, eye_cx + eye_rx, eye_cy + eye_ry],
+                fill=feature_col,
+            )
+        smile_r_x, smile_r_y = int(head_r * 0.42), int(head_r * 0.44)
+        smile_cy = head_cy + int(head_r * 0.18)
+        td.arc(
+            [
+                scx - smile_r_x,
+                smile_cy - smile_r_y,
+                scx + smile_r_x,
+                smile_cy + smile_r_y,
+            ],
+            15,
+            165,
+            fill=feature_col,
+            width=max(3, int(head_r * 0.045)),
         )
         # Bottom-left participant label chip.
         label = labels[i]

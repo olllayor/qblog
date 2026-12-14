@@ -163,7 +163,7 @@ PROJECT_DETAILS = {
         ],
         "diff_lines": [
             "- wip: stuff",
-            "+ feat(greet): add greet function",
+            "+ chore(deps): bump pytest to 8.4",
             "+ 1 file changed, 2 insertions(+)",
         ],
         "real_width": COVER_DISPLAY_PX,
@@ -171,7 +171,6 @@ PROJECT_DETAILS = {
         "outcome_style": "band",
         "accent": "#34d399",
         "figure_variant": "standard",
-        "closing": "Ship the message, keep the flow.",
         "cta": "Ship your next commit without the stall.",
         "cta_style": "terminal",
         "cta_body": "Commits that explain themselves, without opening an editor.",
@@ -190,8 +189,6 @@ PROJECT_DETAILS = {
             "real",
             "outcome",
             "stack",
-            "constraints",
-            "next",
             "learnings",
         ],
         "constraints": (
@@ -215,7 +212,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "From draft to published in one push, with nothing else to tend.",
+        "outcome": "Essays open quietly, one column, nothing competing for attention.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -239,10 +236,8 @@ PROJECT_DETAILS = {
             "constraints",
             "highlights",
             "real",
-            "run",
             "outcome",
             "stack",
-            "next",
             "learnings",
         ],
         "constraints": "No comments or accounts by design — the surface stays small.",
@@ -285,17 +280,15 @@ PROJECT_DETAILS = {
             "href": "https://xcall.ollayor.uz",
             "external": True,
         },
-        "cover_alt": "Illustration of an xCall call screen with two participant tiles and call controls",
+        "cover_alt": "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls",
         "real_note": "No screenshot: calls need two people.",
         "order": [
             "outcome",
             "problem",
             "process",
             "highlights",
-            "real",
             "run",
             "stack",
-            "constraints",
             "next",
             "learnings",
         ],
@@ -344,7 +337,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "Chat-native learning, shipped as a Telegram bot you can launch this week.",
+        "cta_body": "I build bot-powered courses for teachers who live on Telegram.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
@@ -361,11 +354,9 @@ PROJECT_DETAILS = {
             "highlights",
             "real",
             "problem",
-            "process",
             "run",
             "outcome",
             "stack",
-            "constraints",
             "next",
             "learnings",
         ],
@@ -402,7 +393,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 2/3 @@",
-                "text": "A mistyped answer gets a clear retry, not a crash",
+                "text": "Every conflict gets its own decision, none waved through",
             },
             {
                 "label": "@@ proposal 3/3 @@",
@@ -419,7 +410,6 @@ PROJECT_DETAILS = {
         "outcome_style": "terminal",
         "accent": "#a78bfa",
         "figure_variant": "breakout",
-        "closing": "Conflicts proposed, not fought.",
         "cta": "Let the tool propose, you dispose.",
         "cta_style": "plain",
         "cta_prompt": "$ ship branches without fighting markers",
@@ -440,9 +430,7 @@ PROJECT_DETAILS = {
             "highlights",
             "outcome",
             "constraints",
-            "stack",
             "next",
-            "learnings",
         ],
         "constraints": (
             "Conflicts spanning renames or binary files do not reduce to "
