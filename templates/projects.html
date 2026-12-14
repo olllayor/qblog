@@ -103,10 +103,10 @@
 	{% endif %}
 {% endmacro %}
 
-{% macro sec_highlights(detail, primary=false, lead=false) %}
+{% macro sec_highlights(detail, lead=false) %}
 	{% if detail and detail.highlights %}
 	<div class="mt-8">
-	<h2 class="font-serif {% if lead %}text-3xl{% elif primary %}text-2xl{% else %}text-xl{% endif %} font-bold mb-3">Highlights</h2>
+	<h2 class="font-serif {% if lead %}text-3xl{% else %}text-2xl{% endif %} font-bold mb-3">Highlights</h2>
 	{% if detail.highlights_style == 'hunks' %}
 	<ul class="space-y-3 max-w-2xl mt-4 list-none">
 	{% for _highlight in detail.highlights %}
@@ -317,22 +317,29 @@
 				style="--i: 0"
 			>
 				{% set _cta_style = detail.cta_style if detail and detail.cta_style else 'plain' %}
-				{% set _cta_placement = detail.cta_placement if detail and detail.cta_placement else 'stack' %}
 				{% set _cta_classes = cta_styles.get(_cta_style, cta_styles.plain) %}
-				{% if detail and detail.cta_prompt %}<p class="text-sm font-mono text-gray-600 dark:text-gray-400 mb-2">{{ detail.cta_prompt }}</p>{% endif %}
+				{% set _cta_order = detail.cta_order if detail and detail.cta_order else ['heading', 'body', 'button'] %}
 				<div class="flex flex-col{% if _cta_classes.outer %} {{ _cta_classes.outer }}{% endif %} {{ _cta_classes.wrap }}"{% if _cta_style == 'band' %} style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)"{% endif %}>
 					<div class="{{ _cta_classes.text_wrap }}">
+						{% for _token in _cta_order %}
+						{% if _token == 'prompt' %}
+						{% if detail and detail.cta_prompt %}<p class="text-sm font-mono text-gray-600 dark:text-gray-400 mb-2">{{ detail.cta_prompt }}</p>{% endif %}
+						{% elif _token == 'heading' %}
 						<h2 class="{{ _cta_classes.heading }} {{ _cta_classes.heading_order }}">
 							{{ heading }}
 						</h2>
-						{% if _cta_placement == 'stack' and _cta_style == 'quote' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
+						{% elif _token == 'body' %}
 						<p class="{{ _cta_classes.body }} {{ _cta_classes.body_order }}">
 							{{ body }}
 						</p>
+						{% elif _token == 'native' %}
 						{% if detail and detail.cta_native and _cta_style in ['terminal', 'band', 'bubble'] %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap ~ ' ' ~ _cta_classes.native_order, _cta_classes.native) }}{% endif %}
-						{% if _cta_placement == 'bubble' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
+						{% elif _token == 'button' %}
+						{% if _cta_classes.placement != 'band' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
+						{% endif %}
+						{% endfor %}
 					</div>
-					{% if _cta_placement == 'band' or (_cta_placement == 'stack' and _cta_style != 'quote') %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
+					{% if _cta_classes.placement == 'band' %}{{ cta_button_link(detail, _cta_classes, _cta_style) }}{% endif %}
 				</div>
 			</section>
 {% endmacro %}
@@ -745,7 +752,7 @@
 					{% for _section in _focus_order %}
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
-						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) %}{% set _hl_lead = (((_section == _focus_detail.order[0]) or (_focus_detail.highlights_style == 'hunks')) if _focus_detail.order else false) %}{{ sec_highlights(_focus_detail, _hl_primary, _hl_lead) }}
+						{% elif _section == 'highlights' %}{% set _hl_lead = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) %}{{ sec_highlights(_focus_detail, _hl_lead) }}
 						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count, _focus_techs) }}
