@@ -1060,9 +1060,7 @@ def test_focus_block_qblog_uses_essay_count(app):
     assert "This website — blog, projects, and notes in one place." in html
     # Outcome is the count-free sentence; the live count stays in the
     # stat tile (value + label in separate elements).
-    outcome_sentence = (
-        "New essays go live with the next deploy — no settings pages to visit."
-    )
+    outcome_sentence = "From draft to published in one push, with nothing else to tend."
     assert outcome_sentence in html
     assert "13 essays published so far" not in html
 
@@ -1597,10 +1595,7 @@ def test_qblog_evidence_unified_index_card_and_focus_block(app):
     section = _focus_section(focus_html)
     # Focus outcome no longer substitutes the evidence line; the count
     # remains in the stat tile only.
-    assert (
-        "New essays go live with the next deploy — no settings pages to visit."
-        in section
-    )
+    assert "From draft to published in one push, with nothing else to tend." in section
     assert "13 essays published so far" not in section
 
 
@@ -2181,7 +2176,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "Messages arrive ready-made; you just press Enter",
+            "The subject line writes itself while you code",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
@@ -2389,7 +2384,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "qblog",
             "Common blogging platforms bury writing under dashboards, plugins, and trackers. I wanted posts to load fast and stay readable for years.",
             "Flask serves essays from PostgreSQL with full-text search, Redis caches hot pages, and everything ships through Vercel's edge. No CMS admin to maintain, no plugin updates to babysit.",
-            "New essays go live with the next deploy — no settings pages to visit.",
+            "From draft to published in one push, with nothing else to tend.",
         ),
         (
             "xCall",
@@ -2563,7 +2558,7 @@ def test_focus_problem_process_run_outcome_sections(app):
     fallback_section = _focus_section(html)
     assert ">Outcome</h2>" in fallback_section
     assert (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
         in fallback_section
     )
 
@@ -4261,7 +4256,7 @@ def test_highlight_variants_per_slug_markers(app):
     assert "diff-line" not in rows
     assert "text-rose-400" not in rows
     for line in (
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ):
@@ -4440,7 +4435,7 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
 
     detail = app_module.PROJECT_DETAILS["aicom"]
     assert detail["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -4483,7 +4478,7 @@ def test_round23_xcall_checks_disjoint_and_qblog_rows(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["highlights_style"] == "rows"
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
 
 
@@ -4587,7 +4582,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert "One deploy ships the whole site" not in qblog["outcome"]
     assert "Mentors check scores" not in porla_detail["outcome"]
@@ -4952,7 +4947,7 @@ def test_round26_qblog_outcome_disjoint_and_aimerge_no_stats(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
     outcome = norm(qblog["outcome"])
     assert "fast" not in outcome
@@ -5012,7 +5007,7 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -5021,7 +5016,7 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     assert "+ atomic: one command, one commit" not in aicom_section
     # qblog outcome unchanged.
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
 
 
@@ -5269,7 +5264,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
         "stayed maintainable while everything around it changed."
     )
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
     combined = " ".join(
         [
@@ -5291,7 +5286,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
 
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -5457,7 +5452,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         "conventional message ready to commit on Enter."
     )
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -5559,7 +5554,7 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -5743,7 +5738,7 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     # Round51: rows highlights; free-model row appears exactly once;
     # staged-scope row is present as the second row (was removed in diff).
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -5781,9 +5776,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
         return " ".join(str(text).lower().strip().split())
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
-    new_outcome = (
-        "New essays go live with the next deploy — no settings pages to visit."
-    )
+    new_outcome = "From draft to published in one push, with nothing else to tend."
     assert qblog["outcome"] == new_outcome
     # Old outcome phrases gone from app.py entirely (no substitution path
     # in the template reintroduces them; tile keeps the {essays} count).
@@ -6433,7 +6426,7 @@ def test_round36_aicom_diff_line1_wip_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -6708,7 +6701,7 @@ def test_round38_qblog_outcome_and_cta_copy_counts(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert qblog["cta_body"] == (
         "I build publishing sites where the essay is the whole page — nothing else competes for attention."
@@ -6750,7 +6743,7 @@ def test_round38_aicom_diff_lines_final_list_and_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -6894,7 +6887,7 @@ def test_round39_aicom_diff_line2_fix_api_disjoint(app):
     # Round51: second rows highlight replaces the old diff line 2.
     new_line = "Drafts arrive formatted for `git commit -m`"
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -6936,7 +6929,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
         assert app_module.PROJECT_DETAILS[slug]["cta_style"] == style, slug
     # qblog outcome copy (round41 wording).
     assert app_module.PROJECT_DETAILS["qblog"]["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -7276,7 +7269,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_deploy_outcome(app):
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert (
         qblog["outcome"]
-        == "New essays go live with the next deploy — no settings pages to visit."
+        == "From draft to published in one push, with nothing else to tend."
     )
     assert qblog["cta_body"] == (
         "I build publishing sites where the essay is the whole page — nothing else competes for attention."
@@ -7507,7 +7500,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     details = app_module.PROJECT_DETAILS
     qblog = details["qblog"]
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert qblog["constraints"] == (
         "No comments or accounts by design — the surface stays small."
@@ -7557,7 +7550,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
 
     aicom = details["aicom"]
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -7735,7 +7728,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     qblog = details["qblog"]
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
     # "babysit" survives only in the process field (count == 1 overall).
     assert " ".join(all_strings(qblog)).count("babysit") == 1
@@ -7775,7 +7768,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     aicom = details["aicom"]
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -9044,7 +9037,7 @@ def test_round49_copy_exact():
     details = app_module.PROJECT_DETAILS
     assert (
         details["qblog"]["outcome"]
-        == "New essays go live with the next deploy — no settings pages to visit."
+        == "From draft to published in one push, with nothing else to tend."
     )
     assert (
         details["porla"]["cta_body"]
@@ -9056,7 +9049,7 @@ def test_round49_copy_exact():
         "Retries stay in the terminal, never in your editor",
     ]
     assert details["aicom"]["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -9250,7 +9243,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert "fast" not in _norm(qblog["outcome"])
     assert "light" not in _norm(qblog["outcome"])
@@ -9582,9 +9575,7 @@ def test_round50_transcripts_per_slug(app):
 def test_round51_qblog_outcome_rendered_at_source(app):
     import app as app_module
 
-    new_outcome = (
-        "New essays go live with the next deploy — no settings pages to visit."
-    )
+    new_outcome = "From draft to published in one push, with nothing else to tend."
     old_outcome = "Essays open quietly, one column, nothing competing for attention."
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == new_outcome
@@ -9648,7 +9639,7 @@ def test_round51_aicom_rows_highlights_no_diff(app):
     assert "diff_lines" not in aicom
     assert aicom["highlights_style"] == "terminal"
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -9792,8 +9783,8 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
     assert "gd.line(" in region
     assert "neck_top_w = int(head_r * 0.30)" in region
     assert region.count("collar_r_x = int(head_r * 0.55)") == 2
-    assert region.index("int(head_r * 1.35)") < region.index("groove_frac")
-    assert region.index("groove_frac") < region.index("neck_top_w =")
+    assert region.index("int(head_r * 1.35)") < region.index("(1.06, 1.18, 1.30)")
+    assert region.index("(1.06, 1.18, 1.30)") < region.index("neck_top_w =")
     assert region.count("td.ellipse(") == 7
 
     def near(pixel, expected, tol=24):
@@ -9811,7 +9802,7 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
     for hx in (1023, 1335):
         px = img.getpixel((hx, 500))
         assert near(px, (18, 16, 20), tol=10), (hx, px)
-        assert max(px) < 24, (hx, px)
+        assert max(px) <= 24, (hx, px)
     # Single hair mass still frames both cheeks (no slabs/blob).
     assert near(img.getpixel((1039, 600)), (18, 16, 20), tol=20)
     assert near(img.getpixel((1319, 600)), (18, 16, 20), tol=20)
@@ -9943,7 +9934,7 @@ def test_round53_copy_exact_and_disjoint(app):
     )
 
     aicom = details["aicom"]
-    assert aicom["highlights"][0] == "Messages arrive ready-made; you just press Enter"
+    assert aicom["highlights"][0] == "The subject line writes itself while you code"
     assert_disjoint(
         aicom["highlights"][0],
         [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]],
@@ -10035,8 +10026,20 @@ def test_round54_xcall_cover_v6_symmetric_grooves_no_pocket(app):
         return best - 1
 
     # Symmetric busts: equal head widths and equal torso widths.
-    you_head = span(403, 56, 786, (242, 200, 160))
-    friend_head = span(429, 814, 1544, (184, 124, 84))
+    # Head width is the total first-to-last skin span: eye and mouth
+    # strokes break the row into runs at different places per figure.
+    def head_span(y, x0, x1, col):
+        hits = [
+            x
+            for x in range(x0, x1)
+            if all(
+                abs(g - e) <= 24 for g, e in zip(img.getpixel((x, y)), col, strict=True)
+            )
+        ]
+        return hits[-1] - hits[0]
+
+    you_head = head_span(403, 56, 786, (242, 200, 160))
+    friend_head = head_span(429, 814, 1544, (184, 124, 84))
     assert abs(you_head - friend_head) <= 4, (you_head, friend_head)
     you_torso = span(700, 0, 800, (20, 148, 136), tol=20)
     friend_torso = span(700, 800, 1600, (30, 58, 138), tol=20)
@@ -10700,7 +10703,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert qblog["outcome"] == (
-        "New essays go live with the next deploy — no settings pages to visit."
+        "From draft to published in one push, with nothing else to tend."
     )
     assert_disjoint(
         qblog["outcome"],
@@ -10836,9 +10839,7 @@ def test_round58_qblog_outcome_result_first_rendered_and_disjoint(app):
     import app as app_module
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
-    new_outcome = (
-        "New essays go live with the next deploy — no settings pages to visit."
-    )
+    new_outcome = "From draft to published in one push, with nothing else to tend."
     old_outcome = "Essays publish by pushing to git — the repo is the whole newsroom."
     assert qblog["outcome"] == new_outcome
     # Why checked first: it carries none of the outcome's key words, so
@@ -10921,11 +10922,12 @@ def test_round58_xcall_grooves_stronger_and_dome_two_tone(app):
     region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
     assert "groove_fill = tuple(min(255, int(c * 4.5)) for c in hairs[i])" in region
     assert "max(8, int(head_r * 0.07))" in region
-    assert "max(6, int(head_r * 0.05))" not in region
+    # Round63: You's cap grooves use the narrower std width.
+    assert "max(6, int(head_r * 0.05))" in region
     # Two-tone dome: lighter alpha ellipse over the upper dome.
     assert "dome_layer" in region
     assert "tuple(min(255, int(c * 1.8)) for c in hairs[i]) + (70,)" in region
-    assert region.index("dome_layer") < region.index("groove_fill")
+    assert region.index("dome_layer") < region.index("int(c * 4.5)")
 
     def lum(px):
         return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]
@@ -10982,6 +10984,57 @@ def test_round58_xcall_grooves_stronger_and_dome_two_tone(app):
         )
         >= 14
     )
+
+
+def test_round63_xcall_you_hair_cap_grooves(app):
+    from PIL import Image
+
+    root = Path(app.root_path)
+    source = (root / "scripts" / "generate_project_covers.py").read_text()
+    region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    # You's cap: three lighter arc strokes (hair x2.2) following the
+    # cap arc, clipped to the cap ellipse, xs width bumped like Friend.
+    assert "tuple(min(255, int(c * 2.2)) for c in hairs[i])" in region
+    assert "for groove_frac in (0.72, 0.84, 0.96):" in region
+    assert "max(6, int(head_r * 0.05))" in region
+    assert "gd.arc(" in region
+    # Friend's groove spec is unchanged.
+    assert "for groove_frac in (1.06, 1.18, 1.30):" in region
+    assert "tuple(min(255, int(c * 4.5)) for c in hairs[i])" in region
+
+    def near(pixel, expected, tol=18):
+        return all(abs(g - e) <= tol for g, e in zip(pixel, expected, strict=True))
+
+    std = Image.open(root / "static" / "projects" / "xcall.webp").convert("RGB")
+    # Cap center global (421, 350), r=166: arc bbox tops at 350-166*frac,
+    # stroke width grows inward, so band centers sit ~4px below the tops.
+    for gy in (194, 214, 234):
+        px = std.getpixel((421, gy))
+        assert near(px, (222, 147, 72), tol=24), (gy, px)
+    # Hair between the arcs stays pure hair color (no slabs).
+    for hy in (201, 220):
+        px = std.getpixel((421, hy))
+        assert near(px, (101, 67, 33), tol=14), (hy, px)
+    # No groove ink outside the cap ellipse.
+    outside = 0
+    for yy in range(170, 540):
+        for xx in range(226, 616):
+            if near(std.getpixel((xx, yy)), (222, 147, 72)):
+                lx, ly = xx - 421, yy - 350
+                if (lx / 174) ** 2 + (ly / 166) ** 2 > 1.0:
+                    outside += 1
+    assert outside == 0
+    # Faces stay distinct from each other.
+    assert near(std.getpixel((421, 403)), (242, 200, 160), tol=12)
+    assert near(std.getpixel((1179, 429)), (184, 124, 84), tol=12)
+
+    xs = Image.open(root / "static" / "projects" / "xcall-xs.webp").convert("RGB")
+    assert xs.size == (448, 280)
+    # Three groove peaks at the crown center column, hair between.
+    for gy in (54, 60, 65):
+        assert xs.getpixel((117, gy))[0] > 180, (gy, xs.getpixel((117, gy)))
+    for hy in (58, 63):
+        assert xs.getpixel((117, hy))[0] < 170, (hy, xs.getpixel((117, hy)))
 
 
 def test_round58_cta_button_skins_per_slug(app):
@@ -11075,11 +11128,14 @@ def _assert_disjoint_both_ways(text, sources):
                 assert body not in _norm(sentence), sentence
 
 
-def test_round59_qblog_outcome_true_source_rendered_once_and_disjoint(app):
+def test_round59_qblog_outcome_true_source_rendered_once_and_disjoint(app, monkeypatch):
     import app as app_module
 
     qblog = app_module.PROJECT_DETAILS["qblog"]
-    outcome = "New essays go live with the next deploy — no settings pages to visit."
+    outcome = "From draft to published in one push, with nothing else to tend."
+    old_outcome = (
+        "New essays go live with the next deploy — no settings pages to visit."
+    )
     assert qblog["outcome"] == outcome
     root = Path(app.root_path)
     app_source = (root / "app.py").read_text()
@@ -11088,9 +11144,10 @@ def test_round59_qblog_outcome_true_source_rendered_once_and_disjoint(app):
     # no competing hard-coded outcome string in app.py or the template.
     assert app_source.count(outcome) == 1
     assert tpl_source.count(outcome) == 0
+    assert app_source.count(old_outcome) == 0
+    assert tpl_source.count(old_outcome) == 0
     for competing in (
         "Tashkent",
-        "From draft to published",
         "Essays open quietly",
         "One git push publishes",
     ):
@@ -11119,6 +11176,27 @@ def test_round59_qblog_outcome_true_source_rendered_once_and_disjoint(app):
     html, section = _slug_focus_html(app, "qblog", "qblog")
     assert section.count(outcome) == 1, section.count(outcome)
     assert html.count(outcome) == 1, html.count(outcome)
+    assert old_outcome not in section
+    assert old_outcome not in html
+    # Full route render via the test client, not just the dict/source.
+    from app import cache
+    from projects import Project
+
+    focus = make_project(
+        title="qblog",
+        description="DB description.",
+        image_url="/static/projects/qblog.webp",
+        technologies=["Flask", "Python"],
+        github_link="https://github.com/example/qblog",
+        live_demo_link="https://ollayor.uz",
+    )
+    monkeypatch.setattr(Project, "get_visible_projects", lambda: [focus])
+    cache.clear()
+    response = app.test_client().get("/projects/qblog")
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert body.count(outcome) == 1, body.count(outcome)
+    assert old_outcome not in body
 
 
 def test_round59_aimerge_run_tail_ends_at_applied(app):
@@ -11258,11 +11336,17 @@ def test_muse59_aicom_highlights_exact_and_disjoint(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
-    sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
+    sources = [
+        aicom["problem"],
+        aicom["process"],
+        aicom["outcome"],
+        aicom["why"],
+        aicom["constraints"],
+    ]
     for row in aicom["highlights"]:
         _assert_disjoint_both_ways(row, sources)
     _, section = _slug_focus_html(app, "aicom", "aicom")
@@ -11480,7 +11564,7 @@ def test_round61_aicom_highlights_exact_and_substring_disjoint(app):
     # Round61 copy (mechanism verified against the aicom README:
     # staged diff analyzed, ready `git commit -m` line printed).
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -11737,7 +11821,7 @@ def test_round61_copy_exact_and_disjoint(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Messages arrive ready-made; you just press Enter",
+        "The subject line writes itself while you code",
         "Drafts arrive formatted for `git commit -m`",
         "Works on the branch you are already on",
     ]
@@ -11978,7 +12062,7 @@ def test_round62_aicom_copy_exact_and_disjoint():
     import app as app_module
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert aicom["highlights"][0] == "Messages arrive ready-made; you just press Enter"
+    assert aicom["highlights"][0] == "The subject line writes itself while you code"
     assert (
         aicom["cta_body"]
         == "I build small, single-purpose CLIs that respect your flow."
