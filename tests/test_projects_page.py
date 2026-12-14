@@ -2176,7 +2176,7 @@ def test_focus_highlights_stack_next_and_full_chips(app):
         (
             "aicom",
             "/static/projects/aicom.webp",
-            "Conventional format, every time",
+            "Every commit reads the same, whoever wrote the code",
             "Solo project — CLI design, implementation, and publishing.",
             "Broader diff awareness and message-template styles.",
         ),
@@ -2882,7 +2882,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
         assert f"/static/projects/{slug}-real.webp?v=" in tag, slug
         assert f" {width}w" in tag, slug
         expected_sizes = {
-            "aimerge": "(max-width: 767px) 100vw, 464px",
+            "aimerge": "(max-width: 767px) 100vw, 640px",
             "porla": "(max-width: 767px) 100vw, 448px",
         }.get(slug, "(max-width: 767px) 100vw, 672px")
         assert f'sizes="{expected_sizes}"' in tag, slug
@@ -2907,7 +2907,7 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
             ), slug
         if slug == "aimerge":
             assert "mt-8 relative left-1/2 -translate-x-1/2" in section, slug
-            assert 'style="width:min(464px, calc(100vw - 3rem))"' in section, slug
+            assert 'style="width:min(640px, calc(100vw - 3rem))"' in section, slug
             assert "w-[min(56rem,calc(100vw-3rem))]" not in section, slug
         if slug == "porla":
             assert (
@@ -3443,7 +3443,7 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         assert porla_sm.is_file()
         # Round43: xcall real figure dropped, filter returns {}.
         assert real_image("xcall") == {}
-        assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 464px"
+        assert real_image("aimerge")["sizes"] == "(max-width: 767px) 100vw, 640px"
         assert real_image("aicom")["sizes"] == "(max-width: 767px) 100vw, 672px"
         assert real_image("qblog")["sizes"] == "(max-width: 767px) 100vw, 672px"
         assert real_image("no-such-slug") == {}
@@ -3592,17 +3592,19 @@ def test_outcome_band_accent_and_constraints_wrapper(app):
             assert f"color-mix(in srgb, {accent} 8%, transparent)" in section, slug
         else:
             assert f"border-top: 3px solid {accent}" not in section, slug
-        # Round49: the ruled constraints wrapper survives only where
-        # Constraints stays a standalone section (qblog, aimerge).
+        # Round52: constraints wrapper is plain mt-10 everywhere (no
+        # ruled pt-8/border-t special case), standalone only where
+        # Constraints keeps its own section (qblog, aimerge).
+        assert (
+            "mt-10 pt-8 border-t border-gray-200 dark:border-white/10" not in section
+        ), slug
+        standalone = re.search(
+            r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', section
+        )
         if slug in ("qblog", "aimerge"):
-            assert (
-                "mt-10 pt-8 border-t border-gray-200 dark:border-white/10" in section
-            ), slug
+            assert standalone is not None, slug
         else:
-            assert (
-                "mt-10 pt-8 border-t border-gray-200 dark:border-white/10"
-                not in section
-            ), slug
+            assert standalone is None, slug
         assert app_module.PROJECT_DETAILS[slug]["constraints"] in unescape(section), (
             slug
         )
@@ -3990,7 +3992,7 @@ def test_real_width_per_slug_drives_sizes(app):
         "aicom": 672,
         "qblog": 672,
         "porla": 448,
-        "aimerge": 464,
+        "aimerge": 640,
     }
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
@@ -4019,15 +4021,16 @@ def test_section_treatment_constraints_spacing_and_learnings_wrapper(app):
 
     for title, slug in KNOWN_SLUGS:
         _, section = _slug_focus_html(app, title, slug)
-        # Round49: ruled constraints wrapper only where Constraints
-        # stays standalone (qblog, aimerge).
-        _wrapper_cls = (
-            'class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10"'
+        # Round52: plain mt-10 constraints wrapper (no ruled break),
+        # standalone only where Constraints keeps its own section.
+        assert "mt-10 pt-8 border-t" not in section, slug
+        _standalone = re.search(
+            r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', section
         )
         if slug in ("qblog", "aimerge"):
-            assert _wrapper_cls in section, slug
+            assert _standalone is not None, slug
         else:
-            assert _wrapper_cls not in section, slug
+            assert _standalone is None, slug
         assert "mt-16 pt-10" not in section, slug
         text_at = section.index(app_module.PROJECT_DETAILS[slug]["learnings"])
         if slug == "xcall":
@@ -4245,9 +4248,9 @@ def test_highlight_variants_per_slug_markers(app):
     assert "diff-line" not in rows
     assert "text-rose-400" not in rows
     for line in (
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ):
         assert line in rows, line
 
@@ -4424,9 +4427,9 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
 
     detail = app_module.PROJECT_DETAILS["aicom"]
     assert detail["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     assert "run" not in detail["order"]
     _, section = _slug_focus_html(app, "aicom", "aicom")
@@ -4693,10 +4696,7 @@ def test_round25_copy_echoes_disjoint_from_process_and_why():
     assert norm(qblog["highlights"][0]) not in q_others
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
-    assert (
-        aicom["highlights"][2]
-        == "Free model via OpenRouter, zero config beyond the key"
-    )
+    assert aicom["highlights"][2] == "A free API key is the only setup there is"
     a_others = norm(" ".join([aicom["why"], aicom["problem"], aicom["process"]]))
     assert norm(aicom["highlights"][2]) not in a_others
 
@@ -4999,9 +4999,9 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
     assert "+ staged scope only: what you added, nothing else" not in aicom_section
@@ -5017,7 +5017,7 @@ def test_round27_width_truth_breakout_flag_and_template_literals(app):
 
     details = app_module.PROJECT_DETAILS
     assert details["porla"]["real_width"] == 448
-    assert details["aimerge"]["real_width"] == 464
+    assert details["aimerge"]["real_width"] == 640
     assert "real_width" not in details["xcall"]
     assert details["aicom"]["real_width"] == 672
     assert details["qblog"]["real_width"] == 672
@@ -5092,7 +5092,7 @@ def test_round27_section_wrapper_gaps_by_kind(app):
     expected = {
         "The problem": "mt-10",
         "How it works": "mt-10",
-        "Constraints": "mt-10 pt-8 border-t border-gray-200 dark:border-white/10",
+        "Constraints": "mt-10",
         "Highlights": "mt-8",
         "Outcome": "mt-12",
         "Stack": "mt-10",
@@ -5105,6 +5105,10 @@ def test_round27_section_wrapper_gaps_by_kind(app):
         )
         assert match is not None, heading
         assert match.group(1).startswith(wrapper), (heading, match.group(1))
+        if heading == "Constraints":
+            # Round52: exactly mt-10, no pt-8/border-t ruled special.
+            assert match.group(1) == "mt-10", match.group(1)
+    assert "mt-10 pt-8 border-t" not in section
     # h2 margins uniform.
     for tag in re.findall(r"<h2[^>]*>", section):
         assert "mb-3" in tag, tag
@@ -5164,7 +5168,7 @@ def test_round33_aimerge_transcript_dims_and_caption(app):
         assert (aimerge["width"], aimerge["height"]) == std_dims
         assert " 672w," in aimerge["srcset"]
         assert aimerge["srcset"].endswith(f" {std_dims[0]}w")
-        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
+        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 640px"
     assert (
         app_module.PROJECT_DETAILS["aimerge"]["real_caption"]
         == "Example terminal transcript: conflict proposed and resolved (path shortened)"
@@ -5216,8 +5220,8 @@ def test_round33_aimerge_transcript_alt_and_applied_line_ink(app):
         'applied, and resolved prompt; local path shortened"' in section
     )
     assert "redacted" not in section
-    # Pixel readback (round-45 full transcript): INFO: AI suggestion
-    # applied is absolute transcript line 26 (48px top pad + 36px
+    # Pixel readback (round-52 core crop): INFO: AI suggestion
+    # applied is crop-relative line 16 (24px top pad + 36px
     # pitch), renders in full; ink must span past x=260.
     from PIL import Image
 
@@ -5225,7 +5229,7 @@ def test_round33_aimerge_transcript_alt_and_applied_line_ink(app):
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
     assert img.size == std_dims
-    band_top = 48 + 26 * 36
+    band_top = 24 + 16 * 36
     band = img.crop((48, band_top, std_dims[0] - 48, band_top + 36))
     assert sum(1 for value in band.getdata() if value > 150) > 80
     tail = img.crop((260, band_top, 700, band_top + 36))
@@ -5268,9 +5272,9 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
 
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     assert details["aimerge"]["run"] == [
         "$ git merge feature-branch",
@@ -5345,7 +5349,7 @@ def test_round28_width_truth_final(app):
     template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     assert "figure_class" not in template_source
     assert "figure_variant" in template_source
-    assert "_figure_variant == 'framed'" in template_source
+    assert "real.figure_variant == 'framed'" in template_source
 
     expected_wrappers = {
         "aicom": "mt-8",
@@ -5434,9 +5438,9 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
         "conventional message ready to commit on Enter."
     )
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     a_others = norm(
         " ".join([aicom["why"], aicom["problem"], aicom["process"], aicom["outcome"]])
@@ -5512,16 +5516,20 @@ def test_round29_dialog_image_dims_json_and_js(app):
     assert 'height="640"' in dialog_img.group(0)
 
 
-def test_round29_constraints_ruled_break_comment(app):
+def test_round29_constraints_wrapper_normalized(app):
+    # Round52: sec_constraints wrapper is plain mt-10 like the stack
+    # and next wrappers; the ruled-break comment is gone.
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    comment = "{# Deliberate ruled break before the constraints block, wherever it sits in slug order. #}"
-    assert comment in source
-    wrapper = '<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">'
-    assert source.index(comment) < source.index(wrapper)
-    # Comment only: it never reaches rendered output.
+    region = source.split("{% macro sec_constraints", 1)[1].split("{% endmacro %}", 1)[
+        0
+    ]
+    assert "Deliberate ruled break" not in source
+    assert "pt-8 border-t" not in region
+    assert '<div class="mt-10">' in region
     _, section = _slug_focus_html(app, "qblog", "qblog")
-    assert "Deliberate ruled break" not in section
-    assert wrapper in section
+    assert '<div class="mt-10">' in section
+    # Sublabel paragraph stays under the Constraints heading.
+    assert "The tradeoffs, stated plainly." in section
 
 
 def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
@@ -5532,9 +5540,9 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
     combined_sentences = [
@@ -5584,7 +5592,7 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites that put the essay first and the machinery last.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Send /start — the first lesson lands in the same thread.",
+        "porla": "Attendance and homework tracked without a separate LMS login.",
         "aimerge": "Open-source terminal tooling, built and maintained in public.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
@@ -5709,13 +5717,13 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     # Round51: rows highlights; free-model row appears exactly once;
     # staged-scope row is present as the second row (was removed in diff).
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     assert (
         sum(
-            line == "Free model via OpenRouter, zero config beyond the key"
+            line == "A free API key is the only setup there is"
             for line in aicom["highlights"]
         )
         == 1
@@ -5734,9 +5742,9 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
         for sentence in sentences:
             assert sentence not in stripped, (line, sentence)
     _, section = _slug_focus_html(app, "aicom", "aicom")
-    assert "Free model via OpenRouter, zero config beyond the key" in section
-    assert section.count("Free model via OpenRouter, zero config beyond the key") == 1
-    assert "Staged scope only — nothing unstaged is sent" in section
+    assert "A free API key is the only setup there is" in section
+    assert section.count("A free API key is the only setup there is") == 1
+    assert "Your unstaged work never leaves the laptop" in section
     assert "- wip: stuff" not in section
 
 
@@ -5795,19 +5803,19 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
     assert "light enough" not in section
 
 
-def test_round31_constraints_comment_generalized(app):
+def test_round31_constraints_wrapper_no_ruled_break(app):
+    # Round52: no ruled-break comment or border-t wrapper remains;
+    # the constraints wrapper matches stack/next (mt-10 only).
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    comment = (
-        "{# Deliberate ruled break before the constraints block, "
-        "wherever it sits in slug order. #}"
-    )
-    assert comment in source
+    region = source.split("{% macro sec_constraints", 1)[1].split("{% endmacro %}", 1)[
+        0
+    ]
+    assert "Deliberate ruled break" not in source
     assert "to separate the stack from the closing sections" not in source
-    wrapper = '<div class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10">'
-    assert source.index(comment) < source.index(wrapper)
-    # Wrapper unchanged; comment never reaches rendered output.
+    assert '<div class="mt-10">' in region
+    assert "pt-8" not in region and "border-t" not in region
     _, section = _slug_focus_html(app, "qblog", "qblog")
-    assert wrapper in section
+    assert '<div class="mt-10">' in section
     assert "Deliberate ruled break" not in section
 
 
@@ -5850,23 +5858,25 @@ def test_round33_aimerge_transcript_padding_background_no_bar(app):
         r, g, b = img.getpixel(xy)
         assert max(abs(r - 17), abs(g - 17), abs(b - 19)) <= 12, (xy, (r, g, b))
     gray = img.convert("L")
-    # Round-45 full transcript: 48px padding top and bottom. No ink
-    # in the outer 32px rows, so the first/last lines cannot clip.
-    top_pad = gray.crop((0, 0, img.width, 32))
+    # Round-52 core crop: 24px padding top and bottom around the
+    # Processing-to-applied lines. No ink in the outer pad rows, so
+    # the first/last lines cannot clip and no neighbour-line
+    # fragments survive as border strips.
+    top_pad = gray.crop((0, 0, img.width, 24))
     assert max(top_pad.getdata()) <= 80
-    bottom_pad = gray.crop((0, img.height - 32, img.width, img.height))
+    bottom_pad = gray.crop((0, img.height - 24, img.width, img.height))
     assert max(bottom_pad.getdata()) <= 80
     # No redaction bar: the panel background is #111113 (17-19), so a
     # pure-black bar would stand out as many <=2 pixels in the proposal
-    # line band (absolute line 19). The rendered transcript has none.
-    proposal_top = 48 + 19 * 36
+    # line band (crop-relative line 9). The rendered transcript has none.
+    proposal_top = 24 + 9 * 36
     proposal = gray.crop((48, proposal_top, img.width - 48, proposal_top + 36))
     assert sum(1 for value in proposal.getdata() if value <= 2) < 50
     # AI PROPOSAL header, the ERROR line between the two Apply
     # prompts, the second Apply prompt, and the applied line remain
-    # visible in their bands (absolute lines 19, 24, 25, 26).
-    for rel_index in (19, 24, 25, 26):
-        top = 48 + rel_index * 36
+    # visible in their bands (crop-relative lines 9, 14, 15, 16).
+    for rel_index in (9, 14, 15, 16):
+        top = 24 + rel_index * 36
         band = gray.crop((48, top, 800, top + 36))
         assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
 
@@ -5900,9 +5910,11 @@ def test_round32_copy_qblog_cta_body_and_aicom_free_only_in_diff():
     ).lower()
     assert "chore(deps): bump pytest to 8.4" not in others
     serialized = str(aicom).lower()
-    # Round51: free-model row is the sole carrier; no diff_lines field.
-    assert serialized.count("free model via openrouter") == 1
-    assert sum("free model" in line.lower() for line in aicom["highlights"]) == 1
+    # Round52: the free-API-key row is the sole carrier; the old
+    # free-model/OpenRouter wording is gone; no diff_lines field.
+    assert serialized.count("a free api key is the only setup there is") == 1
+    assert serialized.count("free model via openrouter") == 0
+    assert sum("free api key" in line.lower() for line in aicom["highlights"]) == 1
     assert "diff_lines" not in aicom
 
 
@@ -6079,16 +6091,16 @@ def test_round33_aimerge_transcript_line_colors(app):
     assert img.size == std_dims
 
     def band(rel_index):
-        # Round-45 full transcript bands: absolute line 10 is
-        # Processing, 24 is ERROR between the two Apply prompts,
-        # 25 is the second prompt, 26 is the applied line.
-        top = 48 + rel_index * 36
+        # Round-52 core crop bands: crop-relative line 0 is
+        # Processing, 14 is ERROR between the two Apply prompts,
+        # 15 is the second prompt, 16 is the applied line.
+        top = 24 + rel_index * 36
         return img.crop((48, top, 800, top + 36))
 
-    # Default line (absolute 10, Processing): bright near-white ink.
-    assert sum(1 for p in band(10).getdata() if max(p) > 180) > 100
-    # INFO applied line (absolute 26): mid-gray ink, channels close.
-    info = band(26)
+    # Default line (crop-relative 0, Processing): bright near-white ink.
+    assert sum(1 for p in band(0).getdata() if max(p) > 180) > 100
+    # INFO applied line (crop-relative 16): mid-gray ink, channels close.
+    info = band(16)
     assert (
         sum(
             1
@@ -6097,12 +6109,12 @@ def test_round33_aimerge_transcript_line_colors(app):
         )
         > 200
     )
-    # Absolute 24 is the rose ERROR line between the prompts;
-    # absolute 25 is the second Apply prompt (default ink).
-    assert sum(1 for p in band(24).getdata() if p[0] > 200 and p[0] - p[1] > 40) > 50
-    assert sum(1 for p in band(25).getdata() if max(p) > 180) > 100
-    # AI PROPOSAL header (absolute 19): violet ink, blue above red.
-    assert sum(1 for p in band(19).getdata() if p[2] > 180 and p[2] - p[0] > 30) > 50
+    # Crop-relative 14 is the rose ERROR line between the prompts;
+    # crop-relative 15 is the second Apply prompt (default ink).
+    assert sum(1 for p in band(14).getdata() if p[0] > 200 and p[0] - p[1] > 40) > 50
+    assert sum(1 for p in band(15).getdata() if max(p) > 180) > 100
+    # AI PROPOSAL header (crop-relative 9): violet ink, blue above red.
+    assert sum(1 for p in band(9).getdata() if p[2] > 180 and p[2] - p[0] > 30) > 50
 
 
 def test_round34_aimerge_transcript_details_render(app):
@@ -6225,7 +6237,7 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "Send /start — the first lesson lands in the same thread.",
+            "Attendance and homework tracked without a separate LMS login.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
@@ -6265,14 +6277,14 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         assert old_ctas[slug] not in html, slug
 
 
-def test_round35_real_width_aimerge_464_sizes(app):
+def test_round35_real_width_aimerge_640_sizes(app):
     import app as app_module
 
     expected_widths = {
         "aicom": 672,
         "qblog": 672,
         "porla": 448,
-        "aimerge": 464,
+        "aimerge": 640,
     }
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
@@ -6297,7 +6309,9 @@ def test_round35_real_width_aimerge_464_sizes(app):
             assert f'style="max-width:{detail["real_width"]}px"' in section, slug
     app_source = (Path(app.root_path) / "app.py").read_text()
     assert '"real_width": 576' not in app_source
-    assert '"real_width": 640' not in app_source
+    # Round52: aimerge width moves 464 -> 640; old literal is gone.
+    assert '"real_width": 464' not in app_source
+    assert '"real_width": 640' in app_source
     template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     assert "448px" not in template_source
     assert "512px" not in template_source
@@ -6338,7 +6352,7 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites that put the essay first and the machinery last.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Send /start — the first lesson lands in the same thread.",
+        "porla": "Attendance and homework tracked without a separate LMS login.",
         "aimerge": "Open-source terminal tooling, built and maintained in public.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
@@ -6363,9 +6377,9 @@ def test_round36_aicom_diff_line1_wip_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
     combined = norm(" ".join(sources))
@@ -6419,10 +6433,10 @@ def test_round36_merged_h3_promoted_classes(app):
     assert '<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>' in xcall
 
 
-def test_round36_real_candidates_and_aimerge_464(app):
+def test_round36_real_candidates_and_aimerge_640(app):
     import app as app_module
 
-    assert app_module.PROJECT_DETAILS["aimerge"]["real_width"] == 464
+    assert app_module.PROJECT_DETAILS["aimerge"]["real_width"] == 640
     with app.test_request_context("/projects"):
         real_image = app.jinja_env.filters["real_image"]
         image_dims = app.jinja_env.filters["image_dims"]
@@ -6433,7 +6447,7 @@ def test_round36_real_candidates_and_aimerge_464(app):
         assert " 360w" in porla["srcset"]
         assert image_dims("/static/projects/porla-real-xs.webp") == (360, 394)
         aimerge = real_image("aimerge")
-        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 464px"
+        assert aimerge["sizes"] == "(max-width: 767px) 100vw, 640px"
         for slug in ("porla", "aicom", "qblog", "aimerge"):
             widths = [
                 int(m.group(1))
@@ -6456,8 +6470,8 @@ def test_round36_webp_dims_lru_cache_resolved(app):
     assert "str(Path(path).resolve())" in source
     target = Path(app.root_path) / "static" / "projects" / "aimerge-real-md.webp"
     before = app_module._webp_dims_cached.cache_info().hits
-    assert app_module._webp_dims(target) == (928, 965)
-    assert app_module._webp_dims(str(target)) == (928, 965)
+    assert app_module._webp_dims(target) == (928, 503)
+    assert app_module._webp_dims(str(target)) == (928, 503)
     assert app_module._webp_dims_cached.cache_info().hits > before
 
 
@@ -6482,29 +6496,29 @@ def test_round37_aimerge_core_crop_first_last_lines(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 1248)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 699)
-        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 965)
-        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 374)
+        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 651)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 365)
+        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 503)
+        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 195)
         real = app.jinja_env.filters["real_image"]("aimerge")
-        assert (real["width"], real["height"]) == (1200, 1248)
+        assert (real["width"], real["height"]) == (1200, 651)
         assert " 672w, " in real["srcset"]
         assert "/static/projects/aimerge-real-md.webp?v=" in real["srcset"]
         assert " 928w, " in real["srcset"]
         assert real["srcset"].endswith(" 1200w")
 
-    # Pixel readback (round-45 full transcript): first ink line is
-    # git merge (absolute 0), last is the ending prompt (31),
-    # Processing (10), proposal (19), applied (26) and updated (27)
-    # lines are visible, and 48px padding means no glyph is clipped.
+    # Pixel readback (round-52 core crop): first ink line is
+    # Processing (crop-relative 0), last is the applied line (16),
+    # proposal (9) is visible, and 24px padding means no glyph is
+    # clipped and no neighbour-line fragments remain.
     img = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("L")
-    assert img.size == (1200, 1248)
-    assert max(img.crop((0, 0, img.width, 32)).getdata()) <= 80
-    assert max(img.crop((0, img.height - 32, img.width, img.height)).getdata()) <= 80
-    for rel_index in (0, 10, 19, 26, 27, 29, 31):
-        top = 48 + rel_index * 36
+    assert img.size == (1200, 651)
+    assert max(img.crop((0, 0, img.width, 24)).getdata()) <= 80
+    assert max(img.crop((0, img.height - 24, img.width, img.height)).getdata()) <= 80
+    for rel_index in (0, 9, 16):
+        top = 24 + rel_index * 36
         band = img.crop((48, top, 800, top + 36))
         assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
 
@@ -6527,9 +6541,14 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Send /start — the first lesson lands in the same thread."
+        "Attendance and homework tracked without a separate LMS login."
     )
-    assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
+    # Round52: disjoint vs heading, why, outcome, process, highlights.
+    assert_disjoint(
+        porla["cta_body"],
+        [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
+        + [h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]],
+    )
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
@@ -6543,13 +6562,14 @@ def test_round37_cta_body_copy_disjoint():
 
 
 def test_round37_merged_h3_ruled_breaks(app):
-    # Round49: ruled break lives only on standalone Constraints
-    # wrappers (qblog/aimerage); aicom merges under Stack instead.
+    # Round52: no ruled break anywhere; aicom merges Constraints
+    # under Stack instead of a standalone mt-10 wrapper section.
     template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     for heading in ("Constraints", "Learnings"):
         assert f">{heading}</h3>" not in template_source, heading
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert '<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>' not in aicom
+    assert re.search(r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', aicom) is None
     assert (
         'class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10"' not in aicom
     )
@@ -6602,10 +6622,10 @@ def test_round37_webp_dims_cache_key_includes_mtime_and_size(app):
     )
     target = Path(app.root_path) / "static" / "projects" / "aimerge-real-md.webp"
     info = app_module._webp_dims_cached.cache_info()
-    assert app_module._webp_dims(target) == (928, 965)
+    assert app_module._webp_dims(target) == (928, 503)
     after = app_module._webp_dims_cached.cache_info()
     assert after.hits + after.misses > info.hits + info.misses
-    assert app_module._webp_dims(target) == (928, 965)
+    assert app_module._webp_dims(target) == (928, 503)
     final = app_module._webp_dims_cached.cache_info()
     assert final.hits > after.hits
 
@@ -6669,9 +6689,9 @@ def test_round38_aicom_diff_lines_final_list_and_disjoint():
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     assert len(set(aicom["highlights"])) == 3
     assert "no editor opens mid-flow" not in " ".join(aicom["highlights"]).lower()
@@ -6735,20 +6755,20 @@ def test_round38_outcome_style_variants(app):
     assert '<span aria-hidden="true">→ </span>' in aimerge
 
 
-def test_round38_width_single_display_w_and_dialog_dims(app):
+def test_round38_width_single_display_width_and_dialog_dims(app):
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
-    assert (
-        "{% set _display_w = _focus_detail.real_width if _focus_detail "
-        "and _focus_detail.real_width else cover_display_px %}" in source
-    )
+    # Round52: no template-side _display_w recompute anywhere; the
+    # filter's display_width (from detail real_width) is the source.
+    assert "_display_w" not in source
     assert (
         "detail.real_width if detail and detail.real_width else cover_display_px"
         not in source
     )
     macro = source.split("{% macro sec_real", 1)[1].split("{% endmacro %}", 1)[0]
-    # Round47: sec_real consumes real.sizes + real.figure_variant only;
-    # display width for the figure style derives from real.sizes.
-    assert macro.count("{{ _display_w }}px") == 2
+    # Round52: sec_real consumes real.sizes, real.figure_variant and
+    # real.display_width directly; no local fallback parsing.
+    assert "_figure_variant" not in macro
+    assert macro.count("{{ real.display_width }}px") == 2
     assert 'sizes="{{ real.sizes }}"' in macro
     assert "_sizes" not in macro
     assert "real.figure_variant" in macro
@@ -6779,24 +6799,24 @@ def test_round38_real_image_candidates_and_pixels(app):
         real_image = app.jinja_env.filters["real_image"]
         assert dims("/static/projects/xcall-real.webp") == (0, 0)
         assert real_image("xcall") == {}
-        assert dims("/static/projects/aimerge-real.webp") == (1200, 1248)
-        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 699)
-        assert dims("/static/projects/aimerge-real-md.webp") == (928, 965)
-        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 374)
+        assert dims("/static/projects/aimerge-real.webp") == (1200, 651)
+        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 365)
+        assert dims("/static/projects/aimerge-real-md.webp") == (928, 503)
+        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 195)
         aimerge = real_image("aimerge")
         assert " 360w," in aimerge["srcset"]
         assert " 672w," in aimerge["srcset"]
         assert " 928w," in aimerge["srcset"]
         assert aimerge["srcset"].endswith(" 1200w")
 
-    # Round-45 readback: last ink band is the ending prompt
-    # (absolute 31); bottom pad holds no ink.
+    # Round-52 core-crop readback: last ink band is the applied line
+    # (crop-relative 16); bottom pad holds no ink.
     gray = Image.open(root / "aimerge-real.webp").convert("L")
-    assert gray.size == (1200, 1248)
+    assert gray.size == (1200, 651)
     assert (
-        max(gray.crop((0, gray.height - 32, gray.width, gray.height)).getdata()) <= 80
+        max(gray.crop((0, gray.height - 24, gray.width, gray.height)).getdata()) <= 80
     )
-    band_top = 48 + 31 * 36
+    band_top = 24 + 16 * 36
     band = gray.crop((48, band_top, 800, band_top + 36))
     assert sum(1 for value in band.getdata() if value > 150) > 50
 
@@ -6810,11 +6830,11 @@ def test_round39_aicom_diff_line2_fix_api_disjoint(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     # Round51: second rows highlight replaces the old diff line 2.
-    new_line = "Staged scope only — nothing unstaged is sent"
+    new_line = "Your unstaged work never leaves the laptop"
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     assert len(set(aicom["highlights"])) == 3
     assert "feat: conventional format, every time" not in aicom["highlights"]
@@ -7018,13 +7038,13 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
 
     with app.test_request_context("/projects"):
         image_dims = app.jinja_env.filters["image_dims"]
-        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 1248)
-        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 699)
-        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 965)
-        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 374)
+        assert image_dims("/static/projects/aimerge-real.webp") == (1200, 651)
+        assert image_dims("/static/projects/aimerge-real-sm.webp") == (672, 365)
+        assert image_dims("/static/projects/aimerge-real-md.webp") == (928, 503)
+        assert image_dims("/static/projects/aimerge-real-xs.webp") == (360, 195)
         assert app.jinja_env.filters["real_image"]("xcall") == {}
         real_a = app.jinja_env.filters["real_image"]("aimerge")
-        assert (real_a["width"], real_a["height"]) == (1200, 1248)
+        assert (real_a["width"], real_a["height"]) == (1200, 651)
         assert " 928w, " in real_a["srcset"]
         assert real_a["srcset"].endswith(" 1200w")
 
@@ -7047,17 +7067,17 @@ def test_round40_xcall_padded_crop_and_aimerge_composite_crop(app):
     assert f'alt="{aimerge["real_alt"]}"' in asection
 
     gray = Image.open(root / "aimerge-real.webp").convert("L")
-    assert gray.size == (1200, 1248)
-    assert max(gray.crop((0, 0, gray.width, 32)).getdata()) <= 80
+    assert gray.size == (1200, 651)
+    assert max(gray.crop((0, 0, gray.width, 24)).getdata()) <= 80
     assert (
-        max(gray.crop((0, gray.height - 32, gray.width, gray.height)).getdata()) <= 80
+        max(gray.crop((0, gray.height - 24, gray.width, gray.height)).getdata()) <= 80
     )
-    for rel_index in (0, 10, 19, 23, 24, 25, 26, 27, 29, 31):
-        top = 48 + rel_index * 36
+    for rel_index in (0, 9, 13, 14, 15, 16):
+        top = 24 + rel_index * 36
         band = gray.crop((48, top, 800, top + 36))
         assert sum(1 for value in band.getdata() if value > 150) > 50, rel_index
-    # No splice seam: the ERROR band (absolute 24) carries rose ink
-    # between the two Apply prompt bands (23 and 25).
+    # No splice seam: the ERROR band (crop-relative 14) carries rose ink
+    # between the two Apply prompt bands (13 and 15).
     rgb = Image.open(root / "aimerge-real.webp").convert("RGB")
     assert sum(1 for p in rgb.getdata() if p[0] > 200 and p[0] - p[1] > 40) > 50
 
@@ -7156,7 +7176,7 @@ def test_round41_aimerge_disclosure_caption_alt_image_unchanged(app):
     with app.test_request_context("/projects"):
         assert app.jinja_env.filters["image_dims"](
             "/static/projects/aimerge-real.webp"
-        ) == (1200, 1248)
+        ) == (1200, 651)
 
 
 def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
@@ -7172,7 +7192,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Send /start — the first lesson lands in the same thread."
+        "Attendance and homework tracked without a separate LMS login."
     )
 
     def assert_disjoint(text, sources):
@@ -7186,7 +7206,12 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
                     assert body not in _norm(sentence), sentence
 
     assert_disjoint(qblog["cta_body"], [qblog["cta"], qblog["why"], qblog["outcome"]])
-    assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
+    # Round52: disjoint vs heading, why, outcome, process, highlights.
+    assert_disjoint(
+        porla["cta_body"],
+        [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
+        + [h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]],
+    )
     tile_texts = [f"{s['value']} {s['label']}" for s in qblog.get("stats", [])]
     assert_disjoint(
         qblog["outcome"],
@@ -7397,7 +7422,8 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
 
     porla = details["porla"]
     assert (
-        porla["cta_body"] == "Send /start — the first lesson lands in the same thread."
+        porla["cta_body"]
+        == "Attendance and homework tracked without a separate LMS login."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7419,9 +7445,9 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
 
     aicom = details["aicom"]
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     stripped = _norm(aicom["highlights"][2])
     for source in (
@@ -7612,9 +7638,14 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "Send /start — the first lesson lands in the same thread."
+        "Attendance and homework tracked without a separate LMS login."
     )
-    assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
+    # Round52: disjoint vs heading, why, outcome, process, highlights.
+    assert_disjoint(
+        porla["cta_body"],
+        [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
+        + [h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]],
+    )
     porla_html, _ = _slug_focus_html(app, "porla", "porla")
     assert porla["cta_body"] in _cta_segment(porla_html)
     assert "Quizzes graded the moment students tap an answer." not in porla_html
@@ -7635,9 +7666,9 @@ def test_round43_copy_exact_and_disjoint(app):
 
     aicom = details["aicom"]
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     for line in aicom["highlights"]:
         stripped = line[1:].strip() if line[:1] in "+-" else line
@@ -7816,7 +7847,7 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     assert combined.count("CMS") == 1
     assert details["porla"]["cta_body"] == (
-        "Send /start — the first lesson lands in the same thread."
+        "Attendance and homework tracked without a separate LMS login."
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
@@ -7963,10 +7994,10 @@ def test_round45_aimerge_full_transcript_image(app):
 
     with app.test_request_context("/projects"):
         dims = app.jinja_env.filters["image_dims"]
-        assert dims("/static/projects/aimerge-real.webp") == (1200, 1248)
-        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 699)
-        assert dims("/static/projects/aimerge-real-md.webp") == (928, 965)
-        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 374)
+        assert dims("/static/projects/aimerge-real.webp") == (1200, 651)
+        assert dims("/static/projects/aimerge-real-sm.webp") == (672, 365)
+        assert dims("/static/projects/aimerge-real-md.webp") == (928, 503)
+        assert dims("/static/projects/aimerge-real-xs.webp") == (360, 195)
 
     _, section = _slug_focus_html(app, "aimerge", "aimerge")
     assert f">{aimerge['real_caption']}</figcaption>" in section
@@ -7981,18 +8012,19 @@ def test_round45_aimerge_full_transcript_image(app):
     rgb = Image.open(
         Path(app.root_path) / "static" / "projects" / "aimerge-real.webp"
     ).convert("RGB")
-    assert rgb.size == (1200, 1248)
+    assert rgb.size == (1200, 651)
 
     def band(index):
-        top = 48 + index * 36
+        top = 24 + index * 36
         return rgb.crop((48, top, 800, top + 36))
 
-    # Rose ERROR ink on absolute line 24; completed and ending
-    # prompt lines carry ink on lines 29 and 31.
+    # Rose ERROR ink on crop-relative line 14; the Processing line
+    # carries ink on line 0. Completed/ending-prompt lines live only
+    # in the details transcript, outside the cropped image.
     assert (
-        sum(1 for px in band(24).getdata() if px[0] > 200 and px[0] - px[1] > 40) > 50
+        sum(1 for px in band(14).getdata() if px[0] > 200 and px[0] - px[1] > 40) > 50
     )
-    for index in (0, 24, 29, 31):
+    for index in (0, 14):
         assert sum(1 for px in band(index).getdata() if max(px) > 120) > 50, index
 
 
@@ -8260,7 +8292,8 @@ def test_round47_xcall_cover_silhouettes_chips_pills_and_dims(app):
     region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
     # Round48 figures: shirt + hair + face ellipses per tile.
     # Round49 adds two more td.ellipse sites: You's ears and the eyes.
-    assert region.count("td.ellipse(") == 6
+    # Round52 V4 adds the chin-shadow ellipse.
+    assert region.count("td.ellipse(") == 7
     assert "skins = [(242, 200, 160), (184, 124, 84)]" in region
     assert "hairs = [(101, 67, 33), (18, 16, 20)]" in region
     assert "shirts = [(20, 148, 136), (30, 58, 138)]" in region
@@ -8370,7 +8403,7 @@ def test_round47_cta_markers_per_slug(app):
     assert anchor in cta
     # Inside the bubble: after the body, before the bubble closes and
     # before the CTA button below/outside the bubble.
-    assert cta.index("Send /start") < cta.index(anchor)
+    assert cta.index("Attendance and homework") < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index(anchor) < cta.index("Open the bot")
     assert "npm install -g aicom" not in cta
@@ -8444,11 +8477,13 @@ def test_round47_code_single_sources(app):
     assert (
         "sec_real(_focus_detail, _real, focus_project.title, _display_w)" not in source
     )
-    # Top-level single display-width source stays for the focus figure.
+    # Round52: the dead top-level _display_w recompute is gone; the
+    # real_image filter display_width is the single source.
     assert (
         "{% set _display_w = _focus_detail.real_width if _focus_detail "
-        "and _focus_detail.real_width else cover_display_px %}" in source
+        "and _focus_detail.real_width else cover_display_px %}" not in source
     )
+    assert "_display_w" not in source
 
     # sec_outcome: one wrapper div, conditional band extras only.
     outcome = source.split("{% macro sec_outcome", 1)[1].split("{% endmacro %}", 1)[0]
@@ -8866,7 +8901,7 @@ def test_round49_copy_exact():
     )
     assert (
         details["porla"]["cta_body"]
-        == "Send /start — the first lesson lands in the same thread."
+        == "Attendance and homework tracked without a separate LMS login."
     )
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "One keystroke skips a bad proposal",
@@ -8874,9 +8909,9 @@ def test_round49_copy_exact():
         "Key lives in GEMINI_API_KEY, not in your repo",
     ]
     assert details["aicom"]["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     assert details["xcall"]["cover_alt"] == (
         "Illustration of an xCall call screen with two participant tiles "
@@ -8897,14 +8932,32 @@ def test_round49_cover_img_and_cta_native_single_sources(app):
     assert "cover_img(_focus_std_url" in source
 
     cta_region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
-    assert cta_region.count("detail.cta_native.text") == 1
-    assert cta_region.count("detail.cta_native.href") == 1
-    assert cta_region.count("_cta_style in ['terminal', 'band', 'bubble']") == 1
+    # Round52: anchor/span markup lives once in cta_native_line; each
+    # style branch in sec_cta calls it exactly once with map classes.
+    native_macro = source.split("{% macro cta_native_line", 1)[1].split(
+        "{% endmacro %}", 1
+    )[0]
+    assert native_macro.count("native.text") == 2
+    assert native_macro.count("native.href") == 2
+    assert native_macro.count("<a href=") == 1
+    assert native_macro.count("<span") == 1
+    assert cta_region.count("cta_native_line(detail.cta_native") == 3
+    assert (
+        cta_region.count(
+            "cta_native_line(detail.cta_native, _cta_classes.native_wrap, "
+            "_cta_classes.native)"
+        )
+        == 3
+    )
     for style in ("terminal", "band", "bubble"):
         assert (
-            f"_cta_style == '{style}' and detail and detail.cta_native"
-            not in cta_region
-        )
+            f"_cta_style == '{style}' and detail and detail.cta_native" in cta_region
+        ), style
+    assert "detail.cta_native.text" not in cta_region
+    assert "detail.cta_native.href" not in cta_region
+    # Native text literals stay out of the template entirely.
+    for literal in ("$ npm install -g aicom", "xcall.ollayor.uz", "@porlabot"):
+        assert literal not in native_macro + cta_region, literal
 
 
 def test_round49_xcall_cover_facial_features(app):
@@ -8927,12 +8980,13 @@ def test_round49_xcall_cover_facial_features(app):
     assert near(img.getpixel((228, 421)), (213, 176, 141), tol=20), img.getpixel(
         (228, 421)
     )
-    # Long-hair strands (Friend) run down both sides of the face.
-    assert near(img.getpixel((1000, 600)), (18, 16, 20)), img.getpixel((1000, 600))
-    assert near(img.getpixel((1358, 600)), (18, 16, 20)), img.getpixel((1358, 600))
-    # Neck shadow sits below the chin over the shirt.
-    assert near(img.getpixel((421, 607)), (217, 180, 144), tol=20), img.getpixel(
-        (421, 607)
+    # Round52 V4: Friend hair is one silhouette mass behind the head
+    # and shoulders; both sides beside the face read as hair.
+    assert near(img.getpixel((1010, 600)), (18, 16, 20)), img.getpixel((1010, 600))
+    assert near(img.getpixel((1350, 600)), (18, 16, 20)), img.getpixel((1350, 600))
+    # Chin shadow (skin x0.85) sits below the chin over the neck.
+    assert near(img.getpixel((421, 588)), (206, 170, 136), tol=20), img.getpixel(
+        (421, 588)
     )
     # Face centers stay skin (features sit off-center).
     assert near(img.getpixel((421, 403)), (242, 200, 160)), img.getpixel((421, 403))
@@ -8960,7 +9014,7 @@ def test_round49_qblog_real_dark_capture(app):
     assert sm.size == (672, 234)
 
 
-def test_round50_xcall_cover_v3_faces_distinct(app):
+def test_round52_xcall_cover_v4_faces_distinct(app):
     from PIL import Image
 
     import app as app_module
@@ -8978,6 +9032,17 @@ def test_round50_xcall_cover_v3_faces_distinct(app):
     # Neck trapezoid connecting head to shoulders (no detached blob).
     assert "neck_top_w" in region and "neck_bot_w" in region
     assert "td.polygon(" in region
+    # Round52 V4: single Friend hair silhouette drawn before the
+    # neck, shirt after the neck, chin shadow over the neck; no
+    # separate side slabs remain.
+    assert "strand" not in region
+    assert "int(c * 0.85)" in region
+    assert region.index("int(head_r * 1.24)") < region.index("neck_top_w =")
+    assert region.index("neck_top_w =") < region.index("fill=shirts[i]")
+    assert region.index("fill=shirts[i]") < region.index("int(c * 0.85)")
+    assert region.index("int(c * 0.85)") < region.index(
+        "[scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r]"
+    )
     # You crew collar; Friend pocket-square dot and open smile chord.
     assert "collar_r_x" in region
     assert "pocket_cx" in region
@@ -9007,15 +9072,15 @@ def test_round50_xcall_cover_v3_faces_distinct(app):
     # Window-rect panels read behind both heads.
     assert near(img.getpixel((120, 240)), (32, 88, 82), tol=16)
     assert near(img.getpixel((900, 250)), (32, 88, 82), tol=16)
-    # Round51: You neck stays skin-toned (narrower); Friend neck sits
-    # UNDER the hair panels, so the centre below the chin is hair, not skin.
-    assert near(img.getpixel((421, 607)), (217, 180, 144), tol=20)
-    assert near(img.getpixel((1179, 620)), (18, 16, 20), tol=20)
+    # Round52 V4: chin shadows (skin x0.85) sit on the slim necks
+    # below both chins; Friend hair mass frames the face sides.
+    assert near(img.getpixel((421, 588)), (206, 170, 136), tol=20)
+    assert near(img.getpixel((1179, 595)), (156, 105, 71), tol=20)
+    assert near(img.getpixel((1010, 600)), (18, 16, 20), tol=20)
+    assert near(img.getpixel((1350, 600)), (18, 16, 20), tol=20)
     assert "int(head_r * 0.22)" in region
-    assert region.index("neck_top_w =") < region.index("# Short hair")
-    assert "int(head_r * 1.20)" in region
-    # Crew collar line (You) and pocket-square dot (Friend).
-    assert near(img.getpixel((421, 657)), (10, 105, 98), tol=24)
+    # Crew collar line (You) on the shirt and pocket-square dot (Friend).
+    assert near(img.getpixel((421, 678)), (10, 105, 98), tol=24)
     assert near(img.getpixel((1420, 691)), (220, 250, 244), tol=16)
     assert near(xs_img.getpixel((398, 194)), (220, 250, 244), tol=24)
     # Smiles distinct, not identical twins: Friend filled open mouth
@@ -9037,7 +9102,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     porla = app_module.PROJECT_DETAILS["porla"]
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert porla["cta_body"] == (
-        "Send /start — the first lesson lands in the same thread."
+        "Attendance and homework tracked without a separate LMS login."
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
@@ -9056,7 +9121,12 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
                     assert _norm(sentence) not in body, sentence
                     assert body not in _norm(sentence), sentence
 
-    assert_disjoint(porla["cta_body"], [porla["cta"], porla["why"], porla["outcome"]])
+    # Round52: disjoint vs heading, why, outcome, process, highlights.
+    assert_disjoint(
+        porla["cta_body"],
+        [porla["cta"], porla["why"], porla["outcome"], porla["process"]]
+        + [h.get("text", h) if isinstance(h, dict) else h for h in porla["highlights"]],
+    )
     porla_html, _ = _slug_focus_html(app, "porla", "porla")
     assert porla["cta_body"] in _cta_segment(porla_html)
     assert "I build bot-powered courses for teachers who live on Telegram." not in (
@@ -9081,6 +9151,8 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
             "wrap": "",
             "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
             "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
+            "native_wrap": "",
+            "native": "",
             "button": plain_button,
         },
         "terminal": {
@@ -9090,6 +9162,8 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
                 "text-neutral-100"
             ),
             "body": "text-neutral-400 mt-3 max-w-xl leading-relaxed",
+            "native_wrap": "font-mono text-sm text-emerald-400 mt-3",
+            "native": "",
             "button": (
                 "inline-flex items-center gap-2 rounded-full bg-white "
                 "text-neutral-900 hover:bg-neutral-200 focus-visible:ring-white "
@@ -9107,6 +9181,8 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
             "body": (
                 "text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed"
             ),
+            "native_wrap": "",
+            "native": "",
             "button": (
                 "inline-flex items-center gap-2 mt-6 text-sm font-medium "
                 "text-gray-900 dark:text-white underline underline-offset-4 "
@@ -9124,13 +9200,20 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
             ),
             "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
             "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
+            "native_wrap": "mt-3",
+            "native": (
+                "inline-flex font-mono text-xs px-2 py-1 rounded-md "
+                "border border-gray-300/60 dark:border-white/10 "
+                "bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200"
+            ),
             "button": (
                 "inline-flex items-center gap-2 rounded-full bg-gray-900 "
                 "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
                 "font-medium transition-transform duration-200 hover:opacity-90 "
                 "active:scale-95 focus-visible:outline-none "
                 "focus-visible:ring-2 focus-visible:ring-gray-900 "
-                "dark:focus-visible:ring-white focus-visible:ring-offset-2 "
+                "dark:focus-visible:ring-white "
+                "focus-visible:ring-offset-2 "
                 "focus-visible:ring-offset-white "
                 "dark:focus-visible:ring-offset-black sm:ml-auto shrink-0"
             ),
@@ -9139,12 +9222,21 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
             "wrap": "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto",
             "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
             "body": ("text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed"),
+            "native_wrap": "mt-3",
+            "native": "font-mono text-sm underline",
             "button": plain_button,
         },
     }
     assert app_module.CTA_STYLE_CLASSES == expected
     for style, classes in app_module.CTA_STYLE_CLASSES.items():
-        assert set(classes) == {"wrap", "heading", "body", "button"}, style
+        assert set(classes) == {
+            "wrap",
+            "heading",
+            "body",
+            "button",
+            "native_wrap",
+            "native",
+        }, style
     assert app_module.inject_globals()["cta_styles"] is app_module.CTA_STYLE_CLASSES
 
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
@@ -9182,16 +9274,19 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
 def test_round50_sec_real_display_width_from_filter(app):
     source = (Path(app.root_path) / "templates" / "projects.html").read_text()
     macro = source.split("{% macro sec_real", 1)[1].split("{% endmacro %}", 1)[0]
-    # Round50: display width comes from the filter dict (display_width,
-    # the detail real_width single source), never parsed out of sizes.
-    # The filter "width" key stays native px for the img attributes.
-    assert (
-        "{% set _display_w = real.display_width if real and real.display_width "
-        'else "" %}' in macro
-    )
+    # Round52: display width and figure variant come straight from
+    # the filter dict (display_width = detail real_width single
+    # source; figure_variant already enum-validated by the filter),
+    # never recomputed or defaulted in the template. The filter
+    # "width" key stays native px for the img attributes. Remaining
+    # 'breakout'/'framed' checks are presentation branches only.
+    assert "_display_w" not in macro
+    assert "_figure_variant" not in macro
+    assert "else 'standard'" not in macro
     assert "sizes.split" not in source
     assert 'sizes="{{ real.sizes }}"' in macro
-    assert macro.count("{{ _display_w }}px") == 2
+    assert macro.count("{{ real.display_width }}px") == 2
+    assert macro.count("real.figure_variant ==") == 3
 
     with app.test_request_context("/projects"):
         real = app.jinja_env.filters["real_image"]("porla")
@@ -9348,9 +9443,9 @@ def test_round51_aicom_rows_highlights_no_diff(app):
     assert "diff_lines" not in aicom
     assert aicom["highlights_style"] == "rows"
     assert aicom["highlights"] == [
-        "Conventional format, every time",
-        "Staged scope only — nothing unstaged is sent",
-        "Free model via OpenRouter, zero config beyond the key",
+        "Every commit reads the same, whoever wrote the code",
+        "Your unstaged work never leaves the laptop",
+        "A free API key is the only setup there is",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
     for row in aicom["highlights"]:
@@ -9433,19 +9528,23 @@ def test_round51_sec_cta_single_wrapper_no_slug_literals(app):
     assert "border-top: 3px solid #2dd4bf" in _cta_segment(xhtml)
 
 
-def test_round51_xcall_neck_junction_pixels(app):
+def test_round52_xcall_neck_junction_v4_pixels(app):
     from PIL import Image
 
     source = (
         Path(app.root_path) / "scripts" / "generate_project_covers.py"
     ).read_text()
     region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    # Round52 V4 draw order: Friend hair silhouette first, then the
+    # tapered neck (0.22 top half-width), then the shirt overlapping
+    # the neck base, then the chin shadow, then faces. No slabs.
     assert "neck_top_w = int(head_r * 0.22)" in region
-    assert region.index("neck_top_w =") < region.index("# Short hair")
-    assert region.index("neck_top_w =") < region.index("strand_cx")
-    assert "scx - int(head_r * 1.20)" in region
-    assert "scx + int(head_r * 1.20)" in region
-    assert region.count("td.ellipse(") == 6
+    assert "strand" not in region
+    assert region.index("int(head_r * 1.24)") < region.index("neck_top_w =")
+    assert region.index("neck_top_w =") < region.index("fill=shirts[i]")
+    assert region.index("fill=shirts[i]") < region.index("int(c * 0.85)")
+    # cap, hair silhouette, shirt, chin shadow, ear, face, eyes.
+    assert region.count("td.ellipse(") == 7
 
     def near(pixel, expected, tol=24):
         return all(abs(g - e) <= tol for g, e in zip(pixel, expected, strict=True))
@@ -9453,9 +9552,9 @@ def test_round51_xcall_neck_junction_pixels(app):
     root = Path(app.root_path) / "static" / "projects"
     img = Image.open(root / "xcall.webp").convert("RGB")
     xs_img = Image.open(root / "xcall-xs.webp").convert("RGB")
-    # You: slim skin neck below the chin. Friend: hair panels cover the
-    # neck, so the centre below the chin is hair over the shirt.
-    assert near(img.getpixel((421, 607)), (217, 180, 144), tol=20)
-    assert near(img.getpixel((1179, 620)), (18, 16, 20), tol=20)
-    assert near(xs_img.getpixel((118, 170)), (217, 180, 144), tol=28)
-    assert near(xs_img.getpixel((330, 174)), (18, 16, 20), tol=28)
+    # Chin shadows (skin x0.85) over the slim necks below both chins,
+    # at std size and in the 448px rendition.
+    assert near(img.getpixel((421, 588)), (206, 170, 136), tol=20)
+    assert near(img.getpixel((1179, 595)), (156, 105, 71), tol=20)
+    assert near(xs_img.getpixel((118, 165)), (206, 170, 136), tol=28)
+    assert near(xs_img.getpixel((330, 167)), (156, 105, 71), tol=28)

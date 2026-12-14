@@ -550,7 +550,7 @@ def cover_xcall(w, h, detail="full"):
         sd.ellipse(
             [
                 scx - int(tw * 0.43) + ox,
-                int(th * 0.62) + oy,
+                int(th * 0.70) + oy,
                 scx + int(tw * 0.43) + ox,
                 int(th * 1.08) + oy,
             ],
@@ -558,33 +558,6 @@ def cover_xcall(w, h, detail="full"):
         )
         tile.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(12)))
         td = ImageDraw.Draw(tile)
-        # Shirt shoulders fill the tile bottom.
-        td.ellipse(
-            [
-                scx - int(tw * 0.43),
-                int(th * 0.62),
-                scx + int(tw * 0.43),
-                int(th * 1.08),
-            ],
-            fill=shirts[i],
-        )
-        # Neck: narrow skin trapezoid under the chin, drawn UNDER the
-        # hair panels so the junction reads hair-over-shoulders (Friend)
-        # or a slim neck into the collar (You), with no detached blob.
-        neck_fill = tuple(int(c * 0.9) for c in skins[i])
-        neck_top_w = int(head_r * 0.22)
-        neck_bot_w = int(head_r * 0.52)
-        neck_y0 = head_cy + int(head_r * 0.72)
-        neck_y1 = head_cy + int(head_r * 1.35)
-        td.polygon(
-            [
-                (scx - neck_top_w, neck_y0),
-                (scx + neck_top_w, neck_y0),
-                (scx + neck_bot_w, neck_y1),
-                (scx - neck_bot_w, neck_y1),
-            ],
-            fill=neck_fill,
-        )
         if i == 0:
             # Short hair: cap ellipse shifted up, face drawn over it
             # leaves a brown crescent at the crown.
@@ -599,9 +572,9 @@ def cover_xcall(w, h, detail="full"):
                 fill=hairs[i],
             )
         else:
-            # Long hair: elongated ellipse draping past the shoulders,
-            # face drawn over it leaves black framing at sides/crown
-            # tapering over the shirt below the chin.
+            # Friend hair: one silhouette ellipse wider than the head,
+            # behind head and shoulders, so the sides merge into a
+            # single mass framing the face.
             td.ellipse(
                 [
                     scx - int(head_r * 1.24),
@@ -611,6 +584,46 @@ def cover_xcall(w, h, detail="full"):
                 ],
                 fill=hairs[i],
             )
+        # Neck: tapered skin trapezoid under the chin, narrower at the
+        # top, seated into the shirt collar drawn after it below.
+        neck_fill = tuple(int(c * 0.9) for c in skins[i])
+        neck_top_w = int(head_r * 0.22)
+        neck_bot_w = int(head_r * 0.52)
+        neck_y0 = head_cy + int(head_r * 0.72)
+        neck_y1 = head_cy + int(head_r * 1.30)
+        td.polygon(
+            [
+                (scx - neck_top_w, neck_y0),
+                (scx + neck_top_w, neck_y0),
+                (scx + neck_bot_w, neck_y1),
+                (scx - neck_bot_w, neck_y1),
+            ],
+            fill=neck_fill,
+        )
+        # Shirt shoulders fill the tile bottom, drawn after the neck so
+        # its base tucks into the collar; top edge sits below the chin.
+        td.ellipse(
+            [
+                scx - int(tw * 0.43),
+                int(th * 0.70),
+                scx + int(tw * 0.43),
+                int(th * 1.08),
+            ],
+            fill=shirts[i],
+        )
+        # Chin shadow: small darker-skin ellipse under the chin, over
+        # the neck, just before the face covers its top edge.
+        shadow_fill = tuple(int(c * 0.85) for c in skins[i])
+        shadow_cy = head_cy + int(head_r * 0.95)
+        td.ellipse(
+            [
+                scx - int(head_r * 0.34),
+                shadow_cy - int(head_r * 0.15),
+                scx + int(head_r * 0.34),
+                shadow_cy + int(head_r * 0.15),
+            ],
+            fill=shadow_fill,
+        )
         if i == 0:
             # Ears for You: darker-skin ellipses at the head sides, drawn
             # before the face so only the outer half protrudes.
@@ -631,31 +644,11 @@ def cover_xcall(w, h, detail="full"):
             [scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r],
             fill=skins[i],
         )
-        if i == 1:
-            # Long-hair strands for Friend: vertical rounded rects down
-            # both sides of the face, over the shirt below the chin.
-            strand_w = int(head_r * 0.34)
-            strand_top = head_cy - int(head_r * 0.55)
-            strand_bot = int(th * 0.78)
-            for strand_cx in (
-                scx - int(head_r * 1.20),
-                scx + int(head_r * 1.20),
-            ):
-                td.rounded_rectangle(
-                    [
-                        strand_cx - strand_w // 2,
-                        strand_top,
-                        strand_cx + strand_w // 2,
-                        strand_bot,
-                    ],
-                    int(head_r * 0.16),
-                    fill=hairs[i],
-                )
         if i == 0:
             # Crew collar line on the teal shirt, wrapping the neck base.
             collar_r_x = int(head_r * 0.55)
             collar_r_y = int(head_r * 0.38)
-            collar_cy = head_cy + int(head_r * 1.10)
+            collar_cy = head_cy + int(head_r * 1.22)
             td.arc(
                 [
                     scx - collar_r_x,
@@ -669,7 +662,7 @@ def cover_xcall(w, h, detail="full"):
                 width=max(4, int(head_r * 0.06)),
             )
         else:
-            # Pocket square dot on the navy shirt, clear of hair/strands.
+            # Pocket square dot on the navy shirt, clear of the hair mass.
             pocket_cx = scx + int(tw * 0.33)
             pocket_cy = int(th * 0.83)
             pocket_r = int(head_r * 0.16)
