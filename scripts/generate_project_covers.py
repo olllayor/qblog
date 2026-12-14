@@ -17,7 +17,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "static" / "projects"
 
@@ -496,32 +496,92 @@ def cover_xcall(w, h, detail="full"):
     th = int(h * (0.58 if hero else 0.64))
     ty = int(h * (0.185 if hero else 0.16))
     labels = ("YOU", "STRANGER")
-    sil_fills = [(44, 92, 84), (50, 76, 94)]
+    # Varied figures: (skin, hair, shirt). You: light skin, short brown
+    # hair, teal shirt. Stranger: medium skin, long black hair, navy shirt.
+    skins = [(242, 200, 160), (184, 124, 84)]
+    hairs = [(101, 67, 33), (18, 16, 20)]
+    shirts = [(20, 148, 136), (30, 58, 138)]
     chip_font = mono(72, bold=True) if xs else mono(38, bold=True)
     chip_h = 84 if xs else 52
     for i in range(2):
         tx = margin + i * (tw + gap)
         tile = grad_tile(tw, th, (18, 58, 54), (10, 36, 34)).convert("RGBA")
-        td = ImageDraw.Draw(tile)
-        # Soft silhouette: head circle over a shoulders ellipse, muted
-        # fills so the tile reads as a video feed, not a label card.
         scx = tw // 2
-        head_r = int(tw * 0.17)
-        head_cy = int(th * 0.42)
-        fill = sil_fills[i]
-        head_fill = tuple(min(255, c + 18) for c in fill)
+        head_d = int(th * 0.55)
+        head_r = head_d // 2
+        head_cy = int(th * 0.38)
+        # Soft radial highlight behind the head (blurred ellipse layer).
+        glow = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glow)
+        glow_r = int(th * 0.38)
+        gd.ellipse(
+            [scx - glow_r, head_cy - glow_r, scx + glow_r, head_cy + glow_r],
+            fill=(190, 240, 230, 52),
+        )
+        tile.alpha_composite(glow.filter(ImageFilter.GaussianBlur(40 if xs else 64)))
+        # Subtle drop shadow under the whole figure.
+        shadow = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(shadow)
+        ox, oy = 10, 16
+        sd.ellipse(
+            [
+                scx - head_r + ox,
+                head_cy - head_r + oy,
+                scx + head_r + ox,
+                head_cy + head_r + oy,
+            ],
+            fill=(0, 0, 0, 110),
+        )
+        sd.ellipse(
+            [
+                scx - int(tw * 0.43) + ox,
+                int(th * 0.62) + oy,
+                scx + int(tw * 0.43) + ox,
+                int(th * 1.08) + oy,
+            ],
+            fill=(0, 0, 0, 110),
+        )
+        tile.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(12)))
+        td = ImageDraw.Draw(tile)
+        # Shirt shoulders fill the tile bottom.
         td.ellipse(
             [
-                scx - int(tw * 0.27),
-                int(th * 0.58),
-                scx + int(tw * 0.27),
-                int(th * 1.02),
+                scx - int(tw * 0.43),
+                int(th * 0.62),
+                scx + int(tw * 0.43),
+                int(th * 1.08),
             ],
-            fill=fill,
+            fill=shirts[i],
         )
+        if i == 0:
+            # Short hair: cap ellipse shifted up, face drawn over it
+            # leaves a brown crescent at the crown.
+            cap_up = int(head_d * 0.16)
+            td.ellipse(
+                [
+                    scx - int(head_r * 1.05),
+                    head_cy - head_r - cap_up,
+                    scx + int(head_r * 1.05),
+                    head_cy + head_r - cap_up,
+                ],
+                fill=hairs[i],
+            )
+        else:
+            # Long hair: elongated ellipse draping past the shoulders,
+            # face drawn over it leaves black framing at sides/crown
+            # tapering over the shirt below the chin.
+            td.ellipse(
+                [
+                    scx - int(head_r * 1.24),
+                    head_cy - head_r - int(head_d * 0.06),
+                    scx + int(head_r * 1.24),
+                    int(th * 0.92),
+                ],
+                fill=hairs[i],
+            )
         td.ellipse(
             [scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r],
-            fill=head_fill,
+            fill=skins[i],
         )
         # Bottom-left participant label chip.
         label = labels[i]
