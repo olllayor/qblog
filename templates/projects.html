@@ -253,7 +253,7 @@
 {% endmacro %}
 
 {% macro sec_stack(detail, techs, focus_project) %}
-	<div class="mt-10">
+	<div class="mt-8">
 	{% if detail %}
 	<h2 class="font-serif text-xl font-bold mb-3">Stack</h2>
 	{% endif %}
@@ -266,7 +266,7 @@
 
 {% macro sec_constraints(detail, sublabel=true) %}
 	{% if detail and detail.constraints %}
-	<div class="mt-10">
+	<div class="mt-8">
 	<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>
 	{% if sublabel %}<p class="text-sm text-gray-600 dark:text-gray-400 -mt-1 mb-3">The tradeoffs, stated plainly.</p>{% endif %}
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.constraints }}</p>
@@ -276,7 +276,7 @@
 
 {% macro sec_next(detail) %}
 	{% if detail and detail.next %}
-	<div class="mt-10">
+	<div class="mt-8">
 	<h2 class="font-serif text-xl font-bold mb-3">What's next</h2>
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl mt-3">{{ detail.next }}</p>
 	</div>
@@ -285,7 +285,7 @@
 
 {% macro sec_learnings(detail) %}
 	{% if detail and detail.learnings %}
-	<div class="mt-12">
+	<div class="mt-8">
 	<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>
 	{% if detail.learnings_style == 'quote' %}
 	<blockquote><p class="font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto mt-6 before:content-['“'] before:block before:font-serif before:text-5xl before:leading-none before:text-gray-400 dark:before:text-gray-600">{{ detail.learnings }}</p></blockquote>
@@ -339,9 +339,7 @@
 				<p class="{{ _cta_classes.body }}">
 					{{ body }}
 				</p>
-				{% if _cta_style == 'terminal' and detail and detail.cta_native %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap, _cta_classes.native) }}{% endif %}
-				{% if _cta_style == 'band' and detail and detail.cta_native %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap, _cta_classes.native) }}{% endif %}
-				{% if _cta_style == 'bubble' and detail and detail.cta_native %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap, _cta_classes.native) }}{% endif %}
+				{% if detail and detail.cta_native and _cta_style in ['terminal', 'band', 'bubble'] %}{{ cta_native_line(detail.cta_native, _cta_classes.native_wrap, _cta_classes.native) }}{% endif %}
 				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}</div>{% endif %}
 				{% if _cta_style not in ['terminal', 'band', 'bubble'] %}{{ cta_button(_cta_style, _cta_button, _cta_classes.button) }}{% endif %}
 				</div>
@@ -661,7 +659,7 @@
 		.bubble-in:nth-child(2) { animation-delay: 60ms; }
 		.bubble-in:nth-child(3) { animation-delay: 120ms; }
 		.bubble-in:nth-child(4) { animation-delay: 180ms; }
-		.step-pulse { animation: pu-pulse 2.2s ease-in-out infinite; }
+		.step-pulse { animation: pu-pulse 2.2s ease-in-out 2; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.step-pulse, .diff-line, .bubble-in { animation: none; }

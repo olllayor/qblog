@@ -429,7 +429,7 @@ def cover_qblog(w, h, detail="full"):
         )
     rows = [
         ("aicom (i hate writing commit messages, so i automated them)", "Oct 2025"),
-        ("Payment Systems: the simple map, the messy details", "Sep 2024"),
+        ("Payment Systems: the simple map, the messy details", "Sep 2025"),
     ]
     row_h = 84 if hero else 96
     gap = max(24, int(ch * (0.045 if hero else 0.06)))
@@ -508,8 +508,9 @@ def cover_xcall(w, h, detail="full"):
         tx = margin + i * (tw + gap)
         tile = grad_tile(tw, th, (18, 58, 54), (10, 36, 34)).convert("RGBA")
         scx = tw // 2
-        # Varied heads: You larger/higher, Friend slightly smaller/lower.
-        head_d = int(th * (0.55 if i == 0 else 0.50))
+        # Equal head sizes for both figures (Round54 V6); You sits
+        # higher, Friend lower, so the pair keeps its staggered rhythm.
+        head_d = int(th * 0.52)
         head_r = head_d // 2
         head_cy = int(th * (0.38 if i == 0 else 0.42))
         # Soft window-rect highlight panel behind the head.
@@ -535,6 +536,9 @@ def cover_xcall(w, h, detail="full"):
             fill=(190, 240, 230, 52),
         )
         tile.alpha_composite(glow.filter(ImageFilter.GaussianBlur(40 if xs else 64)))
+        # Symmetric torso width for both figures (Round54 V6): one
+        # value drives the drop shadow and the shirt ellipse.
+        torso_w = int(tw * 0.43)
         # Subtle drop shadow under the whole figure.
         shadow = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
         sd = ImageDraw.Draw(shadow)
@@ -550,9 +554,9 @@ def cover_xcall(w, h, detail="full"):
         )
         sd.ellipse(
             [
-                scx - int(tw * 0.43) + ox,
+                scx - torso_w + ox,
                 int(th * 0.70) + oy,
-                scx + int(tw * 0.43) + ox,
+                scx + torso_w + ox,
                 int(th * 1.08) + oy,
             ],
             fill=(0, 0, 0, 110),
@@ -588,16 +592,18 @@ def cover_xcall(w, h, detail="full"):
                 ],
                 fill=hairs[i],
             )
-            # Strand grooves over the hair sides: three darker
+            # Strand grooves over the hair sides: three lighter
             # vertical strokes per side starting beside the cheek
             # and running below chin level, each ending at the hair
             # silhouette. Drawn before neck/shirt/face so those
-            # shapes trim the groove ends naturally.
-            groove_fill = tuple(int(c * 0.35) for c in hairs[i])
+            # shapes trim the groove ends naturally. Lighter than
+            # the hair fill (x1.6, clamped) so the grooves stay
+            # visible at 448px where darker grooves vanished.
+            groove_fill = tuple(min(255, int(c * 1.6)) for c in hairs[i])
             groove_y0 = head_cy + int(head_r * 0.35)
             hair_cy = (hair_top + hair_bot) // 2
             hair_ry = hair_bot - hair_cy
-            groove_w = max(4, int(head_r * 0.035))
+            groove_w = max(6, int(head_r * 0.05))
             for groove_frac in (1.03, 1.09, 1.14):
                 groove_dx = int(head_r * groove_frac)
                 groove_y1 = hair_cy + int(
@@ -630,9 +636,9 @@ def cover_xcall(w, h, detail="full"):
         # its base tucks into the collar; top edge sits below the chin.
         td.ellipse(
             [
-                scx - int(tw * 0.43),
+                scx - torso_w,
                 int(th * 0.70),
-                scx + int(tw * 0.43),
+                scx + torso_w,
                 int(th * 1.08),
             ],
             fill=shirts[i],
@@ -705,19 +711,7 @@ def cover_xcall(w, h, detail="full"):
                 fill=(22, 44, 104),
                 width=max(4, int(head_r * 0.06)),
             )
-            # Pocket square dot on the navy shirt, clear of the hair mass.
-            pocket_cx = scx + int(tw * 0.33)
-            pocket_cy = int(th * 0.83)
-            pocket_r = int(head_r * 0.16)
-            td.polygon(
-                [
-                    (pocket_cx, pocket_cy - pocket_r),
-                    (pocket_cx + pocket_r, pocket_cy),
-                    (pocket_cx, pocket_cy + pocket_r),
-                    (pocket_cx - pocket_r, pocket_cy),
-                ],
-                fill=(220, 250, 244),
-            )
+            # Round54 V6: no pocket-square diamond on the navy shirt.
         # Facial features: two dark oval eyes and a simple smile arc.
         feature_col = (38, 30, 26)
         eye_rx, eye_ry = int(head_r * 0.09), int(head_r * 0.13)

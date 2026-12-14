@@ -266,7 +266,7 @@ PROJECT_DETAILS = {
         ],
         "highlights": [
             "Runs entirely in your terminal",
-            "Your unstaged work never leaves the laptop",
+            "One global npm install puts aicom on your PATH.",
             "A free API key is the only setup there is",
         ],
         "real_width": COVER_DISPLAY_PX,
@@ -453,7 +453,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "Attendance and homework tracked without a separate LMS login.",
+        "cta_body": "I build Telegram courses you can launch to your students this week.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
@@ -530,7 +530,7 @@ PROJECT_DETAILS = {
         "cta": "Let the tool propose, you dispose.",
         "cta_style": "plain",
         "cta_prompt": "$ ship branches without fighting markers",
-        "cta_body": "Open-source terminal tooling, built and maintained in public.",
+        "cta_body": "Terminal tools that turn merge conflicts into proposals you approve.",
         "cta_button": {
             "label": "Star on GitHub",
             "href": "https://github.com/olllayor/aimerge",

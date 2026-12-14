@@ -2846,7 +2846,7 @@ def test_focus_problem_process_learnings_outcome_headings_all_slugs(app):
 def test_focus_second_visual_real_figure_and_run_it_heading(app):
     cases = [
         ("aicom", "aicom", 1200, 525),
-        ("qblog", "qblog", 1200, 417),
+        ("qblog", "qblog", 1200, 416),
         ("porla", "porla", 672, 737),
         ("aimerge", "aimerge", 1200, 1440),
     ]
@@ -3590,7 +3590,7 @@ def test_outcome_band_accent_and_constraints_wrapper(app):
             "mt-10 pt-8 border-t border-gray-200 dark:border-white/10" not in section
         ), slug
         standalone = re.search(
-            r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', section
+            r'<div class="mt-8">\s*<h2[^>]*>Constraints</h2>', section
         )
         assert standalone is not None, slug
         assert app_module.PROJECT_DETAILS[slug]["constraints"] in unescape(section), (
@@ -4021,7 +4021,7 @@ def test_section_treatment_constraints_spacing_and_learnings_wrapper(app):
         # every slug (no ruled break).
         assert "mt-10 pt-8 border-t" not in section, slug
         _standalone = re.search(
-            r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', section
+            r'<div class="mt-8">\s*<h2[^>]*>Constraints</h2>', section
         )
         assert _standalone is not None, slug
         assert "mt-16 pt-10" not in section, slug
@@ -4235,7 +4235,7 @@ def test_highlight_variants_per_slug_markers(app):
     assert "text-rose-400" not in rows
     for line in (
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ):
         assert line in rows, line
@@ -4414,7 +4414,7 @@ def test_round23_aicom_diff_lines_and_no_run_token(app):
     detail = app_module.PROJECT_DETAILS["aicom"]
     assert detail["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     assert "run" not in detail["order"]
@@ -4727,7 +4727,7 @@ def test_round25_motion_cues_css_and_classes(app):
     assert ".bubble-in:nth-child(2) { animation-delay: 60ms; }" in html
     assert ".bubble-in:nth-child(3) { animation-delay: 120ms; }" in html
     assert ".bubble-in:nth-child(4) { animation-delay: 180ms; }" in html
-    assert ".step-pulse { animation: pu-pulse 2.2s ease-in-out infinite; }" in html
+    assert ".step-pulse { animation: pu-pulse 2.2s ease-in-out 2; }" in html
 
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert aicom.count("diff-line") == 0  # Round51: rows, no diff lines
@@ -4901,10 +4901,10 @@ def test_round26_spacing_unify_sec_wrappers(app):
         "sec_highlights": "mt-8",
         "sec_run": "mt-10",
         "sec_outcome": "mt-12",
-        "sec_stack": "mt-10",
-        "sec_constraints": "mt-10",
-        "sec_next": "mt-10",
-        "sec_learnings": "mt-12",
+        "sec_stack": "mt-8",
+        "sec_constraints": "mt-8",
+        "sec_next": "mt-8",
+        "sec_learnings": "mt-8",
     }
     for name, wrapper in expected_wrapper.items():
         body = region.split(f"{{% macro {name}", 1)[1].split("{% endmacro %}", 1)[0]
@@ -4986,7 +4986,7 @@ def test_round27_copy_xcall_highlights_and_aicom_diff_line(app):
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     _, aicom_section = _slug_focus_html(app, "aicom", "aicom")
@@ -5078,11 +5078,11 @@ def test_round27_section_wrapper_gaps_by_kind(app):
     expected = {
         "The problem": "mt-10",
         "How it works": "mt-10",
-        "Constraints": "mt-10",
+        "Constraints": "mt-8",
         "Highlights": "mt-8",
         "Outcome": "mt-12",
-        "Stack": "mt-10",
-        "Learnings": "mt-12",
+        "Stack": "mt-8",
+        "Learnings": "mt-8",
     }
     for heading, wrapper in expected.items():
         match = re.search(
@@ -5092,8 +5092,8 @@ def test_round27_section_wrapper_gaps_by_kind(app):
         assert match is not None, heading
         assert match.group(1).startswith(wrapper), (heading, match.group(1))
         if heading == "Constraints":
-            # Round52: exactly mt-10, no pt-8/border-t ruled special.
-            assert match.group(1) == "mt-10", match.group(1)
+            # Round54: exactly mt-8, no pt-8/border-t ruled special.
+            assert match.group(1) == "mt-8", match.group(1)
     assert "mt-10 pt-8 border-t" not in section
     # h2 margins uniform.
     for tag in re.findall(r"<h2[^>]*>", section):
@@ -5259,7 +5259,7 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     assert details["aimerge"]["run"] == [
@@ -5425,7 +5425,7 @@ def test_round29_copy_qblog_fast_purge_aicom_aimerge_disjoint():
     )
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     a_others = norm(
@@ -5511,7 +5511,7 @@ def test_round29_constraints_wrapper_normalized(app):
     ]
     assert "Deliberate ruled break" not in source
     assert "pt-8 border-t" not in region
-    assert '<div class="mt-10">' in region
+    assert '<div class="mt-8">' in region
     _, section = _slug_focus_html(app, "qblog", "qblog")
     assert '<div class="mt-10">' in section
     # Sublabel paragraph stays under the Constraints heading.
@@ -5527,7 +5527,7 @@ def test_round30_aicom_diff_lines_disjoint_process_outcome_why():
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     combined = norm(" ".join([aicom["process"], aicom["outcome"], aicom["why"]]))
@@ -5578,8 +5578,8 @@ def test_round30_cta_body_per_slug_and_index_default(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Attendance and homework tracked without a separate LMS login.",
-        "aimerge": "Open-source terminal tooling, built and maintained in public.",
+        "porla": "I build Telegram courses you can launch to your students this week.",
+        "aimerge": "Terminal tools that turn merge conflicts into proposals you approve.",
     }
     generic = "I take on freelance builds — web apps, bots, and developer tools."
     for slug, body in expected_bodies.items():
@@ -5704,7 +5704,7 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     # staged-scope row is present as the second row (was removed in diff).
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     assert (
@@ -5730,7 +5730,7 @@ def test_round31_aicom_diff_lines_free_model_once_no_staged_scope(app):
     _, section = _slug_focus_html(app, "aicom", "aicom")
     assert "A free API key is the only setup there is" in section
     assert section.count("A free API key is the only setup there is") == 1
-    assert "Your unstaged work never leaves the laptop" in section
+    assert "One global npm install puts aicom on your PATH." in section
     assert "- wip: stuff" not in section
 
 
@@ -5798,7 +5798,7 @@ def test_round31_constraints_wrapper_no_ruled_break(app):
     ]
     assert "Deliberate ruled break" not in source
     assert "to separate the stack from the closing sections" not in source
-    assert '<div class="mt-10">' in region
+    assert '<div class="mt-8">' in region
     assert "pt-8" not in region and "border-t" not in region
     _, section = _slug_focus_html(app, "qblog", "qblog")
     assert '<div class="mt-10">' in section
@@ -6244,12 +6244,12 @@ def test_round35_cta_headings_bodies_and_closings_per_slug(app):
         ),
         "porla": (
             "Lessons that live where students already are.",
-            "Attendance and homework tracked without a separate LMS login.",
+            "I build Telegram courses you can launch to your students this week.",
             "Homework happens in the thread now.",
         ),
         "aimerge": (
             "Let the tool propose, you dispose.",
-            "Open-source terminal tooling, built and maintained in public.",
+            "Terminal tools that turn merge conflicts into proposals you approve.",
             "Conflicts proposed, not fought.",
         ),
     }
@@ -6359,17 +6359,17 @@ def test_round36_cta_bodies_off_frame(app):
         "aicom": "Commits that explain themselves, without opening an editor.",
         "qblog": "I build publishing sites where the essay is the whole page — nothing else competes for attention.",
         "xcall": "Videochat infrastructure you can embed without building WebRTC plumbing.",
-        "porla": "Attendance and homework tracked without a separate LMS login.",
-        "aimerge": "Open-source terminal tooling, built and maintained in public.",
+        "porla": "I build Telegram courses you can launch to your students this week.",
+        "aimerge": "Terminal tools that turn merge conflicts into proposals you approve.",
     }
     bodies = [app_module.PROJECT_DETAILS[slug]["cta_body"] for slug in expected]
     for slug, body in expected.items():
         assert app_module.PROJECT_DETAILS[slug]["cta_body"] == body, slug
     prefixes = [" ".join(body.lower().split()[:3]) for body in bodies]
     assert len(set(prefixes)) == len(prefixes) == 5
-    # Round51: qblog's body uses the "I build" framing; the other four do not.
-    assert sum(not b.startswith("I build") for b in bodies) == 4
-    assert sum(b.startswith("I build") for b in bodies) == 1
+    # Round54: porla joins qblog on the "I build" framing; three do not.
+    assert sum(not b.startswith("I build") for b in bodies) == 3
+    assert sum(b.startswith("I build") for b in bodies) == 2
     assert bodies[1].startswith("I build")
     for title, slug in KNOWN_SLUGS:
         html, _ = _slug_focus_html(app, title, slug)
@@ -6385,7 +6385,7 @@ def test_round36_aicom_diff_line1_wip_disjoint():
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
@@ -6549,7 +6549,7 @@ def test_round37_cta_body_copy_disjoint():
 
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Attendance and homework tracked without a separate LMS login."
+        "I build Telegram courses you can launch to your students this week."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -6561,7 +6561,7 @@ def test_round37_cta_body_copy_disjoint():
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert (
         aimerge["cta_body"]
-        == "Open-source terminal tooling, built and maintained in public."
+        == "Terminal tools that turn merge conflicts into proposals you approve."
     )
     assert_disjoint(
         aimerge["cta_body"],
@@ -6578,7 +6578,7 @@ def test_round37_merged_h3_ruled_breaks(app):
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
     assert '<h2 class="font-serif text-xl font-bold mb-3">Constraints</h2>' in aicom
     assert (
-        re.search(r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', aicom) is not None
+        re.search(r'<div class="mt-8">\s*<h2[^>]*>Constraints</h2>', aicom) is not None
     )
     assert (
         'class="mt-10 pt-8 border-t border-gray-200 dark:border-white/10"' not in aicom
@@ -6700,7 +6700,7 @@ def test_round38_aicom_diff_lines_final_list_and_disjoint():
     aicom = app_module.PROJECT_DETAILS["aicom"]
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     assert len(set(aicom["highlights"])) == 3
@@ -6841,10 +6841,10 @@ def test_round39_aicom_diff_line2_fix_api_disjoint(app):
 
     aicom = app_module.PROJECT_DETAILS["aicom"]
     # Round51: second rows highlight replaces the old diff line 2.
-    new_line = "Your unstaged work never leaves the laptop"
+    new_line = "One global npm install puts aicom on your PATH."
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     assert len(set(aicom["highlights"])) == 3
@@ -7224,7 +7224,7 @@ def test_round41_copy_outcomes_cta_bodies_disjoint_and_no_tashkent(app):
     )
     porla = app_module.PROJECT_DETAILS["porla"]
     assert porla["cta_body"] == (
-        "Attendance and homework tracked without a separate LMS login."
+        "I build Telegram courses you can launch to your students this week."
     )
 
     def assert_disjoint(text, sources):
@@ -7455,7 +7455,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     porla = details["porla"]
     assert (
         porla["cta_body"]
-        == "Attendance and homework tracked without a separate LMS login."
+        == "I build Telegram courses you can launch to your students this week."
     )
     body = _norm(porla["cta_body"])
     for source in (porla["cta"], porla["why"], porla["outcome"]):
@@ -7478,7 +7478,7 @@ def test_round42_copy_qblog_porla_aimerge_aicom():
     aicom = details["aicom"]
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     stripped = _norm(aicom["highlights"][2])
@@ -7667,7 +7667,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
     porla = details["porla"]
     assert porla["cta_body"] == (
-        "Attendance and homework tracked without a separate LMS login."
+        "I build Telegram courses you can launch to your students this week."
     )
     # Round52: disjoint vs heading, why, outcome, process, highlights.
     assert_disjoint(
@@ -7696,7 +7696,7 @@ def test_round43_copy_exact_and_disjoint(app):
     aicom = details["aicom"]
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     for line in aicom["highlights"]:
@@ -7798,14 +7798,14 @@ def test_round43_qblog_recrop_two_complete_rows(app):
     root = Path(app.root_path) / "static" / "projects"
     with app.test_request_context("/projects"):
         dims = app.jinja_env.filters["image_dims"]
-        assert dims("/static/projects/qblog-real.webp") == (1200, 417)
-        assert dims("/static/projects/qblog-real-sm.webp") == (672, 234)
+        assert dims("/static/projects/qblog-real.webp") == (1200, 416)
+        assert dims("/static/projects/qblog-real-sm.webp") == (672, 233)
         real = app.jinja_env.filters["real_image"]("qblog")
-        assert (real["width"], real["height"]) == (1200, 417)
+        assert (real["width"], real["height"]) == (1200, 416)
         assert " 672w," in real["srcset"]
         assert real["srcset"].endswith(" 1200w")
     img = Image.open(root / "qblog-real.webp").convert("L")
-    assert img.size == (1200, 417)
+    assert img.size == (1200, 416)
 
     def bright_in(y0, y1):
         band = img.crop((0, y0, img.width, y1))
@@ -7817,9 +7817,9 @@ def test_round43_qblog_recrop_two_complete_rows(app):
     assert bright_in(37, 169) > 3000
     assert bright_in(238, 290) > 2000
     assert bright_in(310, 393) > 2000
-    # Nothing truncated at the bottom edge: the 24px pad under the
+    # Nothing truncated at the bottom edge: the pad under the
     # last ink row (row 2 date, y=392) carries no text ink.
-    assert bright_in(img.height - 24, img.height) == 0
+    assert bright_in(img.height - 23, img.height) == 0
 
 
 def test_round44_cover_and_real_alt_labels():
@@ -7876,7 +7876,7 @@ def test_round44_copy_cms_count_porla_cta_and_aimerge_caption():
     )
     assert combined.count("CMS") == 1
     assert details["porla"]["cta_body"] == (
-        "Attendance and homework tracked without a separate LMS login."
+        "I build Telegram courses you can launch to your students this week."
     )
     aimerge = details["aimerge"]
     assert aimerge["real_caption"] == (
@@ -7898,7 +7898,7 @@ def test_round44_qblog_cover_rows_and_std_dims(app):
         'so i automated them)", "Oct 2025")' in region
     )
     assert (
-        '("Payment Systems: the simple map, the messy details", "Sep 2024")' in region
+        '("Payment Systems: the simple map, the messy details", "Sep 2025")' in region
     )
     assert '"aicom (i hate writing commit messages)"' not in region
     with app.test_request_context("/projects"):
@@ -8344,7 +8344,7 @@ def test_round47_xcall_cover_silhouettes_chips_pills_and_dims(app):
     assert "hairs = [(101, 67, 33), (18, 16, 20)]" in region
     assert "shirts = [(20, 148, 136), (30, 58, 138)]" in region
     # Round50 V3: varied head sizes/positions (Friend smaller+lower).
-    assert "head_d = int(th * (0.55 if i == 0 else 0.50))" in region
+    assert "head_d = int(th * 0.52)" in region
     assert "head_cy = int(th * (0.38 if i == 0 else 0.42))" in region
     assert "GaussianBlur" in region
     assert '"YOU"' in region and '"STRANGER"' in region
@@ -8446,7 +8446,7 @@ def test_round47_cta_markers_per_slug(app):
     assert anchor in cta
     # Inside the bubble: after the body, before the bubble closes and
     # before the CTA button below/outside the bubble.
-    assert cta.index("Attendance and homework") < cta.index(anchor)
+    assert cta.index("I build Telegram courses") < cta.index(anchor)
     assert cta.index(anchor) < cta.index("</div>", cta.index(anchor))
     assert cta.index(anchor) < cta.index("Open the bot")
     assert "npm install -g aicom" not in cta
@@ -8541,14 +8541,14 @@ def test_round47_qblog_real_bottom_crop(app):
     root = Path(app.root_path) / "static" / "projects"
     with app.test_request_context("/projects"):
         dims = app.jinja_env.filters["image_dims"]
-        assert dims("/static/projects/qblog-real.webp") == (1200, 417)
-        assert dims("/static/projects/qblog-real-sm.webp") == (672, 234)
+        assert dims("/static/projects/qblog-real.webp") == (1200, 416)
+        assert dims("/static/projects/qblog-real-sm.webp") == (672, 233)
         real = app.jinja_env.filters["real_image"]("qblog")
-        assert (real["width"], real["height"]) == (1200, 417)
+        assert (real["width"], real["height"]) == (1200, 416)
         assert " 672w" in real["srcset"]
 
     img = Image.open(root / "qblog-real.webp").convert("L")
-    assert img.size == (1200, 417)
+    assert img.size == (1200, 416)
     # Dark background: the bottom pad strip averages near-black (the
     # dim hero photo keeps a few pixels up to ~91 at the right edge).
     pad = img.crop((0, img.height - 24, img.width, img.height))
@@ -8561,13 +8561,13 @@ def test_round47_qblog_real_bottom_crop(app):
             last_ink = y
             break
     assert last_ink == 392, last_ink
-    assert img.height - last_ink - 1 == 24
+    assert img.height - last_ink - 1 == 23
     # Row 2 (title through date) is complete above the crop.
-    row2 = img.crop((0, 238, img.width, 417))
+    row2 = img.crop((0, 238, img.width, 416))
     assert sum(1 for v in row2.getdata() if v > 140) > 3000
     # sm rendition derives from the cropped std (672w, same aspect).
     sm = Image.open(root / "qblog-real-sm.webp")
-    assert sm.size == (672, round(417 * 672 / 1200))
+    assert sm.size == (672, round(416 * 672 / 1200))
 
 
 def test_round48_aimerge_cta_prompt_before_heading(app):
@@ -8947,7 +8947,7 @@ def test_round49_copy_exact():
     )
     assert (
         details["porla"]["cta_body"]
-        == "Attendance and homework tracked without a separate LMS login."
+        == "I build Telegram courses you can launch to your students this week."
     )
     assert [h["text"] for h in details["aimerge"]["highlights"]] == [
         "Your working tree stays exactly as git left it until you decide",
@@ -8956,7 +8956,7 @@ def test_round49_copy_exact():
     ]
     assert details["aicom"]["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     assert details["xcall"]["cover_alt"] == (
@@ -8987,18 +8987,16 @@ def test_round49_cover_img_and_cta_native_single_sources(app):
     assert native_macro.count("native.href") == 2
     assert native_macro.count("<a href=") == 1
     assert native_macro.count("<span") == 1
-    assert cta_region.count("cta_native_line(detail.cta_native") == 3
+    # Round54: one native render block for all three styles.
+    assert cta_region.count("cta_native_line(detail.cta_native") == 1
     assert (
         cta_region.count(
             "cta_native_line(detail.cta_native, _cta_classes.native_wrap, "
             "_cta_classes.native)"
         )
-        == 3
+        == 1
     )
-    for style in ("terminal", "band", "bubble"):
-        assert (
-            f"_cta_style == '{style}' and detail and detail.cta_native" in cta_region
-        ), style
+    assert "_cta_style in ['terminal', 'band', 'bubble']" in cta_region
     assert "detail.cta_native.text" not in cta_region
     assert "detail.cta_native.href" not in cta_region
     # Native text literals stay out of the template entirely.
@@ -9023,8 +9021,8 @@ def test_round49_xcall_cover_facial_features(app):
     smile = img.crop((340, 490, 502, 540))
     assert sum(1 for p in smile.getdata() if max(p) < 100) > 200
     # Ears (You) protrude at the head sides in darker skin.
-    assert near(img.getpixel((228, 421)), (213, 176, 141), tol=20), img.getpixel(
-        (228, 421)
+    assert near(img.getpixel((255, 420)), (213, 176, 141), tol=20), img.getpixel(
+        (255, 420)
     )
     # Round52 V4: Friend hair is one silhouette mass behind the head
     # and shoulders; both sides beside the face read as hair.
@@ -9049,7 +9047,7 @@ def test_round49_qblog_real_dark_capture(app):
 
     root = Path(app.root_path) / "static" / "projects"
     img = Image.open(root / "qblog-real.webp").convert("L")
-    assert img.size == (1200, 417)
+    assert img.size == (1200, 416)
     # Dark background at the bottom-left corner, bright row ink.
     assert img.getpixel((10, img.height - 10)) < 60
     row1 = img.crop((0, 37, img.width, 169))
@@ -9057,7 +9055,7 @@ def test_round49_qblog_real_dark_capture(app):
     assert sum(1 for v in row1.getdata() if v > 140) > 3000
     assert sum(1 for v in row2.getdata() if v > 140) > 3000
     sm = Image.open(root / "qblog-real-sm.webp")
-    assert sm.size == (672, 234)
+    assert sm.size == (672, 233)
 
 
 def test_round52_xcall_cover_v4_faces_distinct(app):
@@ -9070,7 +9068,7 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     ).read_text()
     region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
     # Varied heads: Friend smaller and lower than You.
-    assert "head_d = int(th * (0.55 if i == 0 else 0.50))" in region
+    assert "head_d = int(th * 0.52)" in region
     assert "head_cy = int(th * (0.38 if i == 0 else 0.42))" in region
     # Soft window-rect highlight panels behind heads.
     assert "win_w = int(head_d * 1.9)" in region
@@ -9089,9 +9087,9 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     assert region.index("int(c * 0.85)") < region.index(
         "[scx - head_r, head_cy - head_r, scx + head_r, head_cy + head_r]"
     )
-    # You crew collar; Friend pocket-square dot and open smile chord.
+    # You crew collar; Friend open smile chord, no pocket diamond.
     assert "collar_r_x" in region
-    assert "pocket_cx" in region
+    assert "pocket_cx" not in region and "pocket_cy" not in region
     assert "td.chord(mouth_box" in region
     assert "int(head_r * 0.038)" in region
     assert "int(head_r * 0.085)" in region
@@ -9125,10 +9123,12 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     assert near(img.getpixel((1010, 600)), (18, 16, 20), tol=20)
     assert near(img.getpixel((1350, 600)), (18, 16, 20), tol=20)
     assert "int(head_r * 0.30)" in region
-    # Crew collar line (You) on the shirt and pocket-square dot (Friend).
-    assert near(img.getpixel((421, 678)), (10, 105, 98), tol=24)
-    assert near(img.getpixel((1420, 691)), (220, 250, 244), tol=16)
-    assert near(xs_img.getpixel((398, 194)), (220, 250, 244), tol=24)
+    # Crew collar line (You) on the shirt; no pocket diamond (Friend).
+    assert near(img.getpixel((421, 662)), (10, 105, 98), tol=24)
+    pocket_box = img.crop((1380, 650, 1470, 730))
+    assert sum(1 for p in pocket_box.getdata() if p[0] > 200 and p[1] > 230) == 0
+    xs_pocket_box = xs_img.crop((385, 175, 415, 205))
+    assert sum(1 for p in xs_pocket_box.getdata() if p[0] > 180 and p[1] > 200) == 0
     # Smiles distinct, not identical twins: Friend filled open mouth
     # carries far more dark ink than You thin closed-mouth arc,
     # at std size and in the 448px rendition.
@@ -9148,7 +9148,7 @@ def test_round50_copy_porla_cta_body_and_qblog_outcome(app):
     porla = app_module.PROJECT_DETAILS["porla"]
     qblog = app_module.PROJECT_DETAILS["qblog"]
     assert porla["cta_body"] == (
-        "Attendance and homework tracked without a separate LMS login."
+        "I build Telegram courses you can launch to your students this week."
     )
     # Live qblog outcome already matches the target sentence exactly.
     assert qblog["outcome"] == (
@@ -9466,7 +9466,7 @@ def test_round51_aimerge_cta_body_disjoint(app):
 
     aimerge = app_module.PROJECT_DETAILS["aimerge"]
     assert aimerge["cta_body"] == (
-        "Open-source terminal tooling, built and maintained in public."
+        "Terminal tools that turn merge conflicts into proposals you approve."
     )
     assert aimerge["cta_prompt"] == "$ ship branches without fighting markers"
     body = norm(aimerge["cta_body"])
@@ -9490,7 +9490,7 @@ def test_round51_aicom_rows_highlights_no_diff(app):
     assert aicom["highlights_style"] == "rows"
     assert aicom["highlights"] == [
         "Runs entirely in your terminal",
-        "Your unstaged work never leaves the laptop",
+        "One global npm install puts aicom on your PATH.",
         "A free API key is the only setup there is",
     ]
     sources = [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]]
@@ -9613,13 +9613,13 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
         Path(app.root_path) / "scripts" / "generate_project_covers.py"
     ).read_text()
     region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
-    # Round53 V5: Friend hair stays one silhouette ellipse (1.24),
-    # three darker strand groove strokes per side are drawn over
-    # the hair sides before neck/shirt/face trim them, both necks
-    # widen to 0.30 top half-width, and both shirts get a collar
-    # arc over the neck base.
+    # Round53 V5 / Round54 V6: Friend hair stays one silhouette
+    # ellipse (1.24), three lighter strand groove strokes per side
+    # are drawn over the hair sides before neck/shirt/face trim
+    # them, both necks widen to 0.30 top half-width, and both
+    # shirts get a collar arc over the neck base.
     assert "for groove_frac in (1.03, 1.09, 1.14):" in region
-    assert "groove_fill = tuple(int(c * 0.35) for c in hairs[i])" in region
+    assert "groove_fill = tuple(min(255, int(c * 1.6)) for c in hairs[i])" in region
     assert "td.line(" in region
     assert "neck_top_w = int(head_r * 0.30)" in region
     assert region.count("collar_r_x = int(head_r * 0.55)") == 2
@@ -9633,30 +9633,31 @@ def test_round53_xcall_hair_grooves_neck_collar_v5(app):
     root = Path(app.root_path) / "static" / "projects"
     img = Image.open(root / "xcall.webp").convert("RGB")
     # Groove centers at std y=560 (Friend center x=1179, groove
-    # offsets 164/174/182px) read near-black (6,5,8); hair between
-    # grooves reads the lighter (18,16,20) mass.
-    for gx in (1015, 1005, 997, 1343, 1353, 1363):
+    # offsets 171/181/189px) read lighter than the hair mass:
+    # grooves near (28,25,32), pure hair columns near (18,16,20).
+    for gx in (1008, 998, 990, 1350, 1360, 1368):
         px = img.getpixel((gx, 560))
-        assert max(px) <= 12, (gx, px)
-    for hx in (1010, 1001):
+        assert near(px, (28, 25, 32), tol=12), (gx, px)
+    for hx in (985, 1345):
         px = img.getpixel((hx, 560))
-        assert 14 <= max(px) <= 24, (hx, px)
+        assert near(px, (18, 16, 20), tol=10), (hx, px)
+        assert max(px) < 24, (hx, px)
     # Single hair mass still frames both cheeks (no slabs/blob).
     assert near(img.getpixel((1010, 600)), (18, 16, 20), tol=20)
     assert near(img.getpixel((1350, 600)), (18, 16, 20), tol=20)
     # Collar arcs over both neck bases: Friend navy, You teal.
-    assert near(img.getpixel((1179, 683)), (22, 44, 104), tol=16)
-    assert near(img.getpixel((421, 678)), (10, 105, 98), tol=24)
-    # Xs rendition: groove columns merge into a darker strand band
-    # on the hair side (column 281 mean well below hair column 287).
+    assert near(img.getpixel((1179, 685)), (22, 44, 104), tol=16)
+    assert near(img.getpixel((421, 662)), (10, 105, 98), tol=24)
+    # Xs rendition: groove columns read lighter than pure hair
+    # (column 281 mean above hair column 287) at 448px.
     xs_img = Image.open(root / "xcall-xs.webp").convert("RGB")
 
     def col_mean(x):
-        vals = [max(xs_img.getpixel((x, y))) for y in range(135, 170)]
+        vals = [max(xs_img.getpixel((x, y))) for y in range(140, 161)]
         return sum(vals) / len(vals)
 
-    assert col_mean(281) < 12
-    assert col_mean(281) < col_mean(287)
+    assert col_mean(281) > 20
+    assert col_mean(281) > col_mean(285)
 
 
 def test_round53_aimerge_extended_crop_and_copy(app):
@@ -9798,7 +9799,7 @@ def test_round53_constraints_learnings_standalone_everywhere(app):
         d = details[slug]
         assert h2_constraints in section, slug
         assert (
-            re.search(r'<div class="mt-10">\s*<h2[^>]*>Constraints</h2>', section)
+            re.search(r'<div class="mt-8">\s*<h2[^>]*>Constraints</h2>', section)
             is not None
         ), slug
         merged_c = (
@@ -9824,3 +9825,180 @@ def test_round53_constraints_learnings_standalone_everywhere(app):
     assert "_next_order" not in source
     assert "merge_constraints" not in source
     assert "merge_learnings" not in source
+
+
+def test_round54_xcall_cover_v6_symmetric_grooves_no_pocket(app):
+    from PIL import Image
+
+    source = (
+        Path(app.root_path) / "scripts" / "generate_project_covers.py"
+    ).read_text()
+    region = source.split("def cover_xcall", 1)[1].split("def cover_porla", 1)[0]
+    # Equal head sizes, one symmetric torso width, lighter grooves.
+    assert "head_d = int(th * 0.52)" in region
+    assert "torso_w = int(tw * 0.43)" in region
+    assert region.count("torso_w") >= 3
+    assert "int(tw * 0.43)" not in region.replace("torso_w = int(tw * 0.43)", "")
+    assert "groove_fill = tuple(min(255, int(c * 1.6)) for c in hairs[i])" in region
+    assert "pocket_cx" not in region and "pocket_cy" not in region
+
+    root = Path(app.root_path) / "static" / "projects"
+    img = Image.open(root / "xcall.webp").convert("RGB")
+
+    def span(y, x0, x1, col, tol=24):
+        hits = [
+            x
+            for x in range(x0, x1)
+            if all(
+                abs(g - e) <= tol
+                for g, e in zip(img.getpixel((x, y)), col, strict=True)
+            )
+        ]
+        return max(hits) - min(hits)
+
+    # Symmetric busts: equal head widths and equal torso widths.
+    you_head = span(403, 56, 786, (242, 200, 160))
+    friend_head = span(429, 814, 1544, (184, 124, 84))
+    assert abs(you_head - friend_head) <= 4, (you_head, friend_head)
+    you_torso = span(700, 0, 800, (20, 148, 136), tol=20)
+    friend_torso = span(700, 800, 1600, (30, 58, 138), tol=20)
+    assert abs(you_torso - friend_torso) <= 4, (you_torso, friend_torso)
+    # No pocket diamond: old pocket locality carries no near-white ink.
+    pocket_box = img.crop((1380, 650, 1470, 730))
+    assert sum(1 for p in pocket_box.getdata() if p[0] > 200 and p[1] > 230) == 0
+    # Grooves visible at 448px: lighter than the pure hair columns.
+    xs_img = Image.open(root / "xcall-xs.webp").convert("RGB")
+
+    def col_mean(x):
+        vals = [max(xs_img.getpixel((x, y))) for y in range(140, 161)]
+        return sum(vals) / len(vals)
+
+    assert col_mean(281) > 20
+    assert col_mean(281) > col_mean(285)
+
+
+def test_round54_qblog_cover_date_and_real_crop_variants(app):
+    from PIL import Image
+
+    source = (
+        Path(app.root_path) / "scripts" / "generate_project_covers.py"
+    ).read_text()
+    region = source.split("def cover_qblog", 1)[1].split("def cover_xcall", 1)[0]
+    assert (
+        '("Payment Systems: the simple map, the messy details", "Sep 2025")' in region
+    )
+    assert "Sep 2024" not in region
+
+    root = Path(app.root_path) / "static" / "projects"
+    with app.test_request_context("/projects"):
+        dims = app.jinja_env.filters["image_dims"]
+        # Last substantive ink row 391 + 24px pad -> height 416.
+        assert dims("/static/projects/qblog-real.webp") == (1200, 416)
+        assert dims("/static/projects/qblog-real-md.webp") == (896, 311)
+        assert dims("/static/projects/qblog-real-sm.webp") == (672, 233)
+        assert dims("/static/projects/qblog-real-xs.webp") == (360, 125)
+        real = app.jinja_env.filters["real_image"]("qblog")
+        assert (real["width"], real["height"]) == (1200, 416)
+        for cand in (" 360w", " 672w", " 896w"):
+            assert cand in real["srcset"], real["srcset"]
+        assert real["srcset"].endswith(" 1200w")
+
+    img = Image.open(root / "qblog-real.webp").convert("L")
+
+    def bright_in(y0, y1):
+        band = img.crop((0, y0, img.width, y1))
+        return sum(1 for value in band.getdata() if value > 140)
+
+    # Both rows complete (title+excerpt+date), nothing truncated.
+    assert bright_in(37, 169) > 3000
+    assert bright_in(238, 290) > 2000
+    assert bright_in(310, 393) > 2000
+    assert bright_in(img.height - 23, img.height) == 0
+
+
+def test_round54_copy_porla_aimerge_aicom_exact_and_disjoint():
+    import app as app_module
+
+    def assert_disjoint(text, sources):
+        body = _norm(text)
+        for source in sources:
+            assert body not in _norm(source), source
+            assert _norm(source) not in body, source
+            for sentence in re.split(r"(?<=[.!?])\s+", source):
+                if sentence.strip():
+                    assert _norm(sentence) not in body, sentence
+                    assert body not in _norm(sentence), sentence
+
+    porla = app_module.PROJECT_DETAILS["porla"]
+    assert porla["cta_body"] == (
+        "I build Telegram courses you can launch to your students this week."
+    )
+    assert_disjoint(
+        porla["cta_body"],
+        [porla["cta"], porla["why"], porla["outcome"], porla["problem"]],
+    )
+
+    aimerge = app_module.PROJECT_DETAILS["aimerge"]
+    assert aimerge["cta_body"] == (
+        "Terminal tools that turn merge conflicts into proposals you approve."
+    )
+    assert_disjoint(
+        aimerge["cta_body"],
+        [
+            aimerge["problem"],
+            aimerge["process"],
+            aimerge["outcome"],
+            aimerge["cta_prompt"],
+        ],
+    )
+
+    aicom = app_module.PROJECT_DETAILS["aicom"]
+    # README (olllayor/aicom master): `npm install -g aicom`.
+    assert aicom["highlights"][1] == "One global npm install puts aicom on your PATH."
+    assert_disjoint(
+        aicom["highlights"][1],
+        [aicom["process"], aicom["outcome"], aicom["why"], aicom["constraints"]],
+    )
+
+
+def test_round54_spacing_by_tier_on_qblog(app):
+    _, section = _slug_focus_html(app, "qblog", "qblog")
+    expected = {
+        "The problem": "mt-10",
+        "How it works": "mt-10",
+        "Highlights": "mt-8",
+        "Outcome": "mt-12",
+        "Stack": "mt-8",
+        "Constraints": "mt-8",
+        "Learnings": "mt-8",
+    }
+    for heading, wrapper in expected.items():
+        match = re.search(
+            rf'<div class="([^"]*)"[^>]*>\s*<h2[^>]*>{re.escape(heading)}</h2>',
+            section,
+        )
+        assert match is not None, heading
+        assert match.group(1).startswith(wrapper), (heading, match.group(1))
+    # Run it stays primary (mt-10) and What's next secondary (mt-8)
+    # at the macro level; qblog renders neither as its own section.
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    for macro, wrapper in (("sec_run", "mt-10"), ("sec_next", "mt-8")):
+        body = source.split(f"{{% macro {macro}", 1)[1].split("{% endmacro %}", 1)[0]
+        assert f'class="{wrapper}' in body, macro
+
+
+def test_round54_motion_finite_pulse_and_native_single_block(app):
+    html = render_projects(app, [make_project(title="MotionProj")])
+    assert ".step-pulse { animation: pu-pulse 2.2s ease-in-out 2; }" in html
+    assert "pu-pulse 2.2s ease-in-out infinite" not in html
+
+    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    cta_region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
+    assert cta_region.count("cta_native_line(detail.cta_native") == 1
+    assert "_cta_style in ['terminal', 'band', 'bubble']" in cta_region
+    native_macro = source.split("{% macro cta_native_line", 1)[1].split(
+        "{% endmacro %}", 1
+    )[0]
+    assert native_macro.count("<a href=") == 1
+    assert native_macro.count("<span") == 1
+    assert source.count("$ npm install -g aicom") == 0
