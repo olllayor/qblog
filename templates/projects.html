@@ -104,16 +104,10 @@
 {% endmacro %}
 
 {% macro sec_highlights(detail, primary=false, lead=false) %}
-	{% if detail and (detail.diff_lines or detail.highlights) %}
+	{% if detail and detail.highlights %}
 	<div class="mt-8">
 	<h2 class="font-serif {% if lead %}text-3xl{% elif primary %}text-2xl{% else %}text-xl{% endif %} font-bold mb-3">Highlights</h2>
-	{% if detail.highlights_style == 'diff' %}
-	<ul class="bg-neutral-900 dark:bg-neutral-900 text-neutral-100 rounded-xl p-4 space-y-2 font-mono text-sm max-w-2xl mt-4 list-none">
-	{% for _line in detail.diff_lines %}
-	<li class="diff-line {% if _line.startswith('+') %}text-emerald-400{% elif _line.startswith('-') %}text-rose-400{% else %}text-neutral-100{% endif %}">{{ _line }}</li>
-	{% endfor %}
-	</ul>
-	{% elif detail.highlights_style == 'hunks' %}
+	{% if detail.highlights_style == 'hunks' %}
 	<ul class="space-y-3 max-w-2xl mt-4 list-none">
 	{% for _highlight in detail.highlights %}
 	{% set _hl_label = (_highlight.get('label') if _highlight is mapping else '@@ proposal ' ~ loop.index ~ ' @@') or ('@@ proposal ' ~ loop.index ~ ' @@') %}
@@ -141,7 +135,7 @@
 	{% else %}
 	<ul class="max-w-2xl list-none">
 	{% for _highlight in detail.highlights %}
-	<li class="flex gap-4 items-baseline border-b border-gray-200 dark:border-white/10 py-3"><span class="font-mono text-sm text-gray-400 dark:text-gray-600" aria-hidden="true">{{ '%02d' | format(loop.index) }}</span><span class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ _highlight if _highlight is not mapping else _highlight.get('text', '') }}</span></li>
+	<li class="flex gap-4 items-baseline border-b border-gray-200 dark:border-white/10 py-3"><span class="font-mono text-sm text-gray-500 dark:text-gray-400" aria-hidden="true">{{ '%02d' | format(loop.index) }}</span><span class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ _highlight if _highlight is not mapping else _highlight.get('text', '') }}</span></li>
 	{% endfor %}
 	</ul>
 	{% endif %}
@@ -288,7 +282,7 @@
 	<div class="mt-8">
 	<h2 class="font-serif text-xl font-bold mb-3">Learnings</h2>
 	{% if detail.learnings_style == 'quote' %}
-	<blockquote><p class="font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto mt-6 before:content-['“'] before:block before:font-serif before:text-5xl before:leading-none before:text-gray-400 dark:before:text-gray-600">{{ detail.learnings }}</p></blockquote>
+	<blockquote><p class="font-serif italic text-xl text-center text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl mx-auto mt-6 before:content-['“'] before:block before:font-serif before:text-5xl before:leading-none before:text-gray-500 dark:before:text-gray-400">{{ detail.learnings }}</p></blockquote>
 	{% else %}
 	<div class="border-l-2 border-gray-300 dark:border-white/20 pl-4">
 	<p class="text-gray-600 dark:text-gray-400 leading-relaxed max-w-2xl">{{ detail.learnings }}</p>
@@ -307,7 +301,7 @@
 					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
 					class="{{ button_class }}"
 				>
-					{% if button %}{{ button.label }}{% else %}Let's talk{% endif %} <span aria-hidden="true">→</span>
+					{% if button %}{{ button.label }}{% else %}Start a project{% endif %} <span aria-hidden="true">→</span>
 				</a>
 				{% else %}
 				<a
@@ -315,7 +309,7 @@
 					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
 					class="{{ button_class }}"
 				>
-					{% if button %}{{ button.label }}{% else %}Let's talk{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
+					{% if button %}{{ button.label }}{% else %}Start a project{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
 				</a>
 				{% endif %}
 {% endmacro %}
@@ -453,7 +447,7 @@
 						class="relative {% if wide %}aspect-[16/10] md:aspect-[21/9]{% else %}aspect-[16/10]{% endif %} w-full block rounded-2xl overflow-hidden"
 					>
 						<span
-							class="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-neutral-900 font-serif text-6xl text-gray-400 dark:text-neutral-600"
+							class="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-neutral-900 font-serif text-6xl text-gray-500 dark:text-gray-400"
 							aria-hidden="true"
 							>{{ project.title[0] if project.title else '?' }}</span
 						>
@@ -473,7 +467,7 @@
 						>
 							<a class="project-title-link relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm" href="{{ url_for('project_detail', slug=project.title | slugify) }}">{{ project.title }}</a>
 							<span aria-hidden="true"
-								>{{ icon('arrow-right', 'w-5 h-5 mt-1 shrink-0 text-gray-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-gray-900 dark:group-hover:text-white') }}</span
+								>{{ icon('arrow-right', 'w-5 h-5 mt-1 shrink-0 text-gray-500 dark:text-gray-400 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-gray-900 dark:group-hover:text-white') }}</span
 							>
 						</{{ title_tag }}>
 						{% if project.is_featured %}
@@ -651,10 +645,6 @@
 			0%, 100% { opacity: 0.65; }
 			50% { opacity: 1; }
 		}
-		.diff-line { animation: pu-fade-up .45s ease-out both; }
-		.diff-line:nth-child(2) { animation-delay: 60ms; }
-		.diff-line:nth-child(3) { animation-delay: 120ms; }
-		.diff-line:nth-child(4) { animation-delay: 180ms; }
 		.bubble-in { animation: pu-fade-up .4s ease-out both; }
 		.bubble-in:nth-child(2) { animation-delay: 60ms; }
 		.bubble-in:nth-child(3) { animation-delay: 120ms; }
@@ -662,7 +652,7 @@
 		.step-pulse { animation: pu-pulse 2.2s ease-in-out 2; }
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.step-pulse, .diff-line, .bubble-in { animation: none; }
+		.step-pulse, .bubble-in { animation: none; }
 		.projects-js .reveal {
 			opacity: 1;
 			transform: none;
@@ -761,7 +751,7 @@
 					{% for _section in _focus_order %}
 						{% if _section == 'problem' %}{{ sec_problem(_focus_detail) }}
 						{% elif _section == 'process' %}{{ sec_process(_focus_detail) }}
-						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) or (_focus_detail.highlights_style == 'diff') %}{% set _hl_lead = (_section == _focus_detail.order[0]) if _focus_detail.order else false %}{{ sec_highlights(_focus_detail, _hl_primary, _hl_lead) }}
+						{% elif _section == 'highlights' %}{% set _hl_primary = ((_focus_detail.order[0] == 'highlights') if _focus_detail.order else false) %}{% set _hl_lead = (_section == _focus_detail.order[0]) if _focus_detail.order else false %}{{ sec_highlights(_focus_detail, _hl_primary, _hl_lead) }}
 						{% elif _section == 'real' %}{{ sec_real(_focus_detail, _real, focus_project.title) }}
 						{% elif _section == 'run' %}{{ sec_run(_focus_detail) }}
 						{% elif _section == 'outcome' %}{{ sec_outcome(_focus_detail, _focus_slug, _focus_outcome_text, essay_count, _focus_techs) }}
@@ -845,7 +835,7 @@
 			{% endif %}
 			{% endif %}
 
-			{{ sec_cta(_focus_detail, _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?', _focus_detail.cta_body if focus_project and _focus_detail and _focus_detail.cta_body else 'I take on freelance builds — web apps, bots, and developer tools.') }}
+			{{ sec_cta(_focus_detail, _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Have an idea that needs building?', _focus_detail.cta_body if focus_project and _focus_detail and _focus_detail.cta_body else 'I take on freelance builds — web apps, bots, and developer tools.') }}
 			{% else %}
 			<div class="py-12 text-center">
 				<p class="text-gray-700 dark:text-gray-300">No projects found.</p>
