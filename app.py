@@ -163,6 +163,12 @@ CTA_STYLE_CLASSES = {
             "focus-visible:ring-offset-white "
             "dark:focus-visible:ring-offset-black"
         ),
+        "outer": "",
+        "text_wrap": "flex flex-col order-1",
+        "heading_order": "order-1",
+        "body_order": "order-2",
+        "native_order": "order-3",
+        "button_order": "order-2",
     },
     "terminal": {
         "wrap": "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left",
@@ -180,6 +186,12 @@ CTA_STYLE_CLASSES = {
             "duration-200 active:scale-95 focus-visible:outline-none "
             "focus-visible:ring-2 focus-visible:ring-offset-2"
         ),
+        "outer": "",
+        "text_wrap": "flex flex-col order-1",
+        "heading_order": "order-1",
+        "body_order": "order-2",
+        "native_order": "order-3",
+        "button_order": "order-2 mt-6",
     },
     "quote": {
         "wrap": "text-center",
@@ -199,6 +211,12 @@ CTA_STYLE_CLASSES = {
             "focus-visible:ring-offset-white "
             "dark:focus-visible:ring-offset-black rounded-sm"
         ),
+        "outer": "items-center",
+        "text_wrap": "flex flex-col items-center order-1",
+        "heading_order": "order-1",
+        "body_order": "order-2",
+        "native_order": "order-3",
+        "button_order": "order-2",
     },
     "band": {
         "wrap": (
@@ -224,9 +242,15 @@ CTA_STYLE_CLASSES = {
             "focus-visible:ring-offset-white "
             "dark:focus-visible:ring-offset-black sm:ml-auto shrink-0"
         ),
+        "outer": "",
+        "text_wrap": "flex flex-col order-1",
+        "heading_order": "order-1",
+        "body_order": "order-2",
+        "native_order": "order-3",
+        "button_order": "order-last",
     },
     "bubble": {
-        "wrap": "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto",
+        "wrap": "",
         "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
         "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
         "native_wrap": "mt-3",
@@ -242,6 +266,15 @@ CTA_STYLE_CLASSES = {
             "focus-visible:ring-offset-white "
             "dark:focus-visible:ring-offset-black"
         ),
+        "outer": "",
+        "text_wrap": (
+            "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] "
+            "mr-auto flex flex-col order-1"
+        ),
+        "heading_order": "order-1",
+        "body_order": "order-2",
+        "native_order": "order-3",
+        "button_order": "order-2",
     },
 }
 
@@ -301,6 +334,7 @@ PROJECT_DETAILS = {
             "outcome",
             "stack",
             "constraints",
+            "next",
             "learnings",
         ],
         "constraints": (
@@ -324,7 +358,7 @@ PROJECT_DETAILS = {
         "next": "More essays; the template keeps getting out of the way.",
         # The live essay count (_qblog_evidence) stays in the stat tile
         # and the dialog evidence line; the outcome is this sentence.
-        "outcome": "From draft to published in one push, with nothing else to tend.",
+        "outcome": "Essays publish by pushing to git — the repo is the whole newsroom.",
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
@@ -354,6 +388,7 @@ PROJECT_DETAILS = {
             "real",
             "outcome",
             "stack",
+            "next",
             "learnings",
         ],
         "constraints": "No comments or accounts by design — the surface stays small.",
@@ -454,7 +489,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "Bot-powered courses built around your curriculum, not a platform's terms.",
+        "cta_body": "I build Telegram bots that teach, quiz, and track — one thread, no new app.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
@@ -515,7 +550,7 @@ PROJECT_DETAILS = {
             },
             {
                 "label": "@@ proposal 3/3 @@",
-                "text": "Key lives in GEMINI_API_KEY, not in your repo",
+                "text": "Your Gemini key stays in the environment, never in the repo",
             },
         ],
         "next": "More conflict shapes and safer auto-apply rules.",
