@@ -201,6 +201,12 @@
 	<pre class="mt-3 overflow-x-auto rounded-xl bg-neutral-900 text-neutral-200 p-4 font-mono text-xs leading-relaxed">{{ detail.transcript | join('\n') }}</pre>
 	</details>
 	{% endif %}
+	{% if detail and detail.transcript_en %}
+	<details class="mt-4">
+	<summary class="cursor-pointer text-sm font-medium">English translation</summary>
+	<pre class="mt-3 overflow-x-auto rounded-xl bg-neutral-900 text-neutral-200 p-4 font-mono text-xs leading-relaxed">{{ detail.transcript_en | join('\n') }}</pre>
+	</details>
+	{% endif %}
 	{% elif detail and detail.real_note %}
 	<p class="mt-4 text-sm text-gray-600 dark:text-gray-400">{{ detail.real_note }}</p>
 	{% endif %}
@@ -294,6 +300,15 @@
 {% endmacro %}
 
 {% macro cta_button(style, button) %}
+				{% if style == 'quote' %}
+				<a
+					href="{{ button.href if button else 'mailto:contact@ollayor.uz' }}"
+					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
+					class="inline-flex items-center gap-2 mt-6 text-sm font-medium text-gray-900 dark:text-white underline underline-offset-4 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 dark:focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-black rounded-sm"
+				>
+					{% if button %}{{ button.label }}{% else %}Let's talk{% endif %} <span aria-hidden="true">→</span>
+				</a>
+				{% else %}
 				<a
 					href="{{ button.href if button else 'mailto:contact@ollayor.uz' }}"
 					{% if button and button.external %}target="_blank" rel="noopener noreferrer"{% endif %}
@@ -301,6 +316,44 @@
 				>
 					{% if button %}{{ button.label }}{% else %}Let's talk{% endif %} {{ icon('arrow-right', 'w-4 h-4') }}
 				</a>
+				{% endif %}
+{% endmacro %}
+
+{% macro sec_cta(detail, heading, body) %}
+			<section
+				class="reveal mt-20 border-t border-gray-200 dark:border-white/10 pt-12"
+				style="--i: 0"
+			>
+				{% set _cta_style = detail.cta_style if detail and detail.cta_style else 'plain' %}
+				{% set _cta_button = detail.cta_button if detail and detail.cta_button else none %}
+				{% if detail and detail.cta_prompt %}<p class="text-sm font-mono text-gray-600 dark:text-gray-400 mb-2">{{ detail.cta_prompt }}</p>{% endif %}
+				{% if _cta_style == 'terminal' %}
+				<div class="bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left">
+				{% elif _cta_style == 'quote' %}
+				<div class="text-center">
+				{% elif _cta_style == 'band' %}
+				<div class="p-6 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center gap-6" style="border-top: 3px solid {{ detail.accent if detail and detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ detail.accent if detail and detail.accent else '#34d399' }} 8%, transparent)">
+					<div>
+				{% elif _cta_style == 'bubble' %}
+				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
+				{% endif %}
+				<h2 class="font-serif{% if _cta_style == 'quote' %} italic{% endif %} text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}">
+					{{ heading }}
+				</h2>
+				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
+					{{ body }}
+				</p>
+				{% if _cta_style == 'terminal' and detail and detail.cta_native %}{% if detail.cta_native.href %}<p class="font-mono text-sm text-emerald-400 mt-3"><a href="{{ detail.cta_native.href }}">{{ detail.cta_native.text }}</a></p>{% else %}<p class="font-mono text-sm text-emerald-400 mt-3">{{ detail.cta_native.text }}</p>{% endif %}{% endif %}
+				{% if _cta_style == 'band' and detail and detail.cta_native %}{% if detail.cta_native.href %}<a href="{{ detail.cta_native.href }}" class="inline-flex mt-3 font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200">{{ detail.cta_native.text }}</a>{% else %}<span class="inline-flex mt-3 font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200">{{ detail.cta_native.text }}</span>{% endif %}{% endif %}
+				{% if _cta_style == 'bubble' and detail and detail.cta_native %}{% if detail.cta_native.href %}<p class="mt-3"><a href="{{ detail.cta_native.href }}" class="font-mono text-sm underline">{{ detail.cta_native.text }}</a></p>{% else %}<p class="mt-3 font-mono text-sm underline">{{ detail.cta_native.text }}</p>{% endif %}{% endif %}
+				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button) }}</div>{% endif %}
+				{% if _cta_style == 'band' %}</div>{% endif %}
+				{% if _cta_style == 'bubble' %}</div>{% endif %}
+				{% if _cta_style != 'terminal' %}{{ cta_button(_cta_style, _cta_button) }}{% endif %}
+				{% if _cta_style in ['terminal', 'quote', 'band'] %}
+				</div>
+				{% endif %}
+			</section>
 {% endmacro %}
 
 {% macro link_labels(title, gh, dm, ns) %}
@@ -820,39 +873,7 @@
 			{% endif %}
 			{% endif %}
 
-			<section
-				class="reveal mt-20 border-t border-gray-200 dark:border-white/10 pt-12"
-				style="--i: 0"
-			>
-				{% set _cta_style = _focus_detail.cta_style if _focus_detail and _focus_detail.cta_style else 'plain' %}
-				{% set _cta_button = _focus_detail.cta_button if _focus_detail and _focus_detail.cta_button else none %}
-				{% if _cta_style == 'terminal' %}
-				<div class="bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left">
-				{% elif _cta_style == 'quote' %}
-				<div class="text-center">
-				{% elif _cta_style == 'band' %}
-				<div class="p-6 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center gap-6" style="border-top: 3px solid {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }}; background: color-mix(in srgb, {{ _focus_detail.accent if _focus_detail and _focus_detail.accent else '#34d399' }} 8%, transparent)">
-					<div>
-				{% elif _cta_style == 'bubble' %}
-				<div class="bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto">
-				{% endif %}
-				<h2 class="font-serif{% if _cta_style == 'quote' %} italic{% endif %} text-3xl md:text-4xl font-bold tracking-tight{% if _cta_style == 'terminal' %} text-neutral-100{% endif %}">
-					{{ _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?' }}
-				</h2>
-				<p class="{% if _cta_style == 'terminal' %}text-neutral-400 mt-3 max-w-xl leading-relaxed{% elif _cta_style == 'quote' %}text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed{% else %}text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed{% endif %}">
-					{% if focus_project and _focus_detail and _focus_detail.cta_body %}{{ _focus_detail.cta_body }}{% else %}I take on freelance builds — web apps, bots, and developer tools.{% endif %}
-				</p>
-				{% if _cta_style == 'terminal' %}<p class="font-mono text-sm text-emerald-400 mt-3">$ npm install -g aicom</p>{% endif %}
-				{% if _cta_style == 'band' %}<span class="inline-flex mt-3 font-mono text-xs px-2 py-1 rounded-md border border-gray-300/60 dark:border-white/10 bg-white/60 dark:bg-white/10 text-gray-700 dark:text-gray-200">xcall.ollayor.uz</span>{% endif %}
-				{% if _cta_style == 'bubble' %}<p class="mt-3"><a href="https://t.me/porlabot" class="font-mono text-sm underline">@porlabot</a></p>{% endif %}
-				{% if _cta_style == 'terminal' %}<div class="mt-6 flex flex-wrap items-center gap-3">{{ cta_button(_cta_style, _cta_button) }}</div>{% endif %}
-				{% if _cta_style == 'band' %}</div>{% endif %}
-				{% if _cta_style == 'bubble' %}</div>{% endif %}
-				{% if _cta_style != 'terminal' %}{{ cta_button(_cta_style, _cta_button) }}{% endif %}
-				{% if _cta_style in ['terminal', 'quote', 'band'] %}
-				</div>
-				{% endif %}
-			</section>
+			{{ sec_cta(_focus_detail, _focus_detail.cta if _focus_detail and _focus_detail.cta else 'Want the same for your product?', _focus_detail.cta_body if focus_project and _focus_detail and _focus_detail.cta_body else 'I take on freelance builds — web apps, bots, and developer tools.') }}
 			{% else %}
 			<div class="py-12 text-center">
 				<p class="text-gray-700 dark:text-gray-300">No projects found.</p>

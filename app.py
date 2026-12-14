@@ -174,7 +174,8 @@ PROJECT_DETAILS = {
         "closing": "Ship the message, keep the flow.",
         "cta": "Ship your next commit without the stall.",
         "cta_style": "terminal",
-        "cta_body": "Terminal-native tools that respect your flow — staged diff in, conventional message out.",
+        "cta_body": "Commits that explain themselves, without opening an editor.",
+        "cta_native": {"text": "$ npm install -g aicom", "href": None},
         "cta_button": {
             "label": "Discuss a tool build",
             "href": "mailto:contact@ollayor.uz",
@@ -277,7 +278,8 @@ PROJECT_DETAILS = {
         "closing": "Your next stranger is one click away.",
         "cta": "Bring strangers face to face in your product.",
         "cta_style": "band",
-        "cta_body": "I build real-time web apps that connect people in the browser.",
+        "cta_body": "Videochat infrastructure you can embed without building WebRTC plumbing.",
+        "cta_native": {"text": "xcall.ollayor.uz", "href": None},
         "cta_button": {
             "label": "Try the live demo",
             "href": "https://xcall.ollayor.uz",
@@ -343,6 +345,7 @@ PROJECT_DETAILS = {
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
         "cta_body": "Chat-native learning, shipped as a Telegram bot you can launch this week.",
+        "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
             "href": "https://t.me/porlabot",
@@ -377,6 +380,14 @@ PROJECT_DETAILS = {
             "Welcome! Your classroom in Telegram.",
         ],
         "evidence": "Live bot on Telegram",
+        "transcript_en": [
+            "Welcome to Porla freelancing courses!",
+            "This bot helps you learn the skills you need to grow your freelancing practice:",
+            "• Courses on trade, e-commerce, SMM, personal branding, and Upwork",
+            "• Support and guidance from experienced mentors",
+            "• A dedicated platform for supporting women",
+            "Press “Start” to begin!",
+        ],
     },
     "aimerge": {
         "tagline": "aimerge — AI merge-conflict fixes",
@@ -411,6 +422,7 @@ PROJECT_DETAILS = {
         "closing": "Conflicts proposed, not fought.",
         "cta": "Let the tool propose, you dispose.",
         "cta_style": "plain",
+        "cta_prompt": "$ ship branches without fighting markers",
         "cta_body": "Ship branches without stopping to fight markers.",
         "cta_button": {
             "label": "Star on GitHub",
