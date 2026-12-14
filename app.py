@@ -142,6 +142,95 @@ HERO_SLOT_PX = 896
 CARD_SLOT_PX = 448
 COVER_DISPLAY_PX = 672
 
+# Per-style CTA class literals, single-sourced here so the template
+# keeps only layout-order conditionals. Values are the exact rendered
+# classes each style used before the move; "plain" is the default.
+CTA_STYLE_CLASSES = {
+    "plain": {
+        "wrap": "",
+        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
+        "button": (
+            "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 "
+            "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
+            "font-medium transition-transform duration-200 hover:opacity-90 "
+            "active:scale-95 focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-gray-900 "
+            "dark:focus-visible:ring-white "
+            "focus-visible:ring-offset-2 "
+            "focus-visible:ring-offset-white "
+            "dark:focus-visible:ring-offset-black"
+        ),
+    },
+    "terminal": {
+        "wrap": "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left",
+        "heading": (
+            "font-serif text-3xl md:text-4xl font-bold tracking-tight text-neutral-100"
+        ),
+        "body": "text-neutral-400 mt-3 max-w-xl leading-relaxed",
+        "button": (
+            "inline-flex items-center gap-2 rounded-full bg-white "
+            "text-neutral-900 hover:bg-neutral-200 "
+            "focus-visible:ring-white focus-visible:ring-offset-neutral-900 "
+            "px-5 py-2.5 text-sm font-medium transition-transform "
+            "duration-200 active:scale-95 focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-offset-2"
+        ),
+    },
+    "quote": {
+        "wrap": "text-center",
+        "heading": ("font-serif italic text-3xl md:text-4xl font-bold tracking-tight"),
+        "body": (
+            "text-gray-600 dark:text-gray-400 mt-3 max-w-md mx-auto leading-relaxed"
+        ),
+        "button": (
+            "inline-flex items-center gap-2 mt-6 text-sm font-medium "
+            "text-gray-900 dark:text-white underline underline-offset-4 "
+            "hover:opacity-90 transition-opacity "
+            "focus-visible:outline-none focus-visible:ring-2 "
+            "focus-visible:ring-gray-900 dark:focus-visible:ring-white "
+            "focus-visible:ring-offset-2 "
+            "focus-visible:ring-offset-white "
+            "dark:focus-visible:ring-offset-black rounded-sm"
+        ),
+    },
+    "band": {
+        "wrap": (
+            "p-6 rounded-2xl flex flex-col sm:flex-row items-start "
+            "sm:items-center gap-6"
+        ),
+        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
+        "button": (
+            "inline-flex items-center gap-2 rounded-full bg-gray-900 "
+            "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
+            "font-medium transition-transform duration-200 hover:opacity-90 "
+            "active:scale-95 focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-gray-900 "
+            "dark:focus-visible:ring-white "
+            "focus-visible:ring-offset-2 "
+            "focus-visible:ring-offset-white "
+            "dark:focus-visible:ring-offset-black sm:ml-auto shrink-0"
+        ),
+    },
+    "bubble": {
+        "wrap": "bg-sky-100 dark:bg-sky-900/40 rounded-2xl p-6 max-w-[85%] mr-auto",
+        "heading": "font-serif text-3xl md:text-4xl font-bold tracking-tight",
+        "body": "text-gray-600 dark:text-gray-400 mt-3 max-w-xl leading-relaxed",
+        "button": (
+            "inline-flex items-center gap-2 mt-6 rounded-full bg-gray-900 "
+            "text-white dark:bg-white dark:text-black px-5 py-2.5 text-sm "
+            "font-medium transition-transform duration-200 hover:opacity-90 "
+            "active:scale-95 focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-gray-900 "
+            "dark:focus-visible:ring-white "
+            "focus-visible:ring-offset-2 "
+            "focus-visible:ring-offset-white "
+            "dark:focus-visible:ring-offset-black"
+        ),
+    },
+}
+
 # Per-slug detail copy for /projects cards and the dialog. The qblog
 # evidence line needs the live essay count, so this holds the fallback
 # text; templates/projects.html swaps in the count-aware line when
@@ -181,6 +270,14 @@ PROJECT_DETAILS = {
         },
         "real_caption": "aicom, real terminal run",
         "real_alt": "aicom terminal committing feat(greet): add greet function",
+        "transcript": [
+            "$ git add greet.py",
+            "$ aicom",
+            "feat(greet): add greet function",
+            "[main (root-commit) 6a32d46] feat(greet): add greet function",
+            "1 file changed, 2 insertions(+)",
+            "create mode 100644 greet.py",
+        ],
         "cover_alt": "Diagram of a staged diff becoming a conventional commit message",
         "order": [
             "problem",
@@ -229,6 +326,10 @@ PROJECT_DETAILS = {
         "real_caption": "ollayor.uz blog — essay index",
         "learnings_style": "quote",
         "real_alt": "ollayor.uz blog index: 01 aicom (i hate writing commit messages, so i automated them), 02 Payment Systems: the simple map and the messy details, with dates",
+        "transcript": [
+            "01  aicom (i hate writing commit messages, so i automated them) — Oct 24, 2025 · 2 min read",
+            "02  Payment Systems: the simple map and the messy details (so you don't learn them the hard way) — Sep 24, 2025 · 4 min read",
+        ],
         "cover_alt": "Illustration of the ollayor.uz blog homepage with essay list",
         "order": [
             "problem",
@@ -337,7 +438,7 @@ PROJECT_DETAILS = {
         "closing": "Homework happens in the thread now.",
         "cta": "Lessons that live where students already are.",
         "cta_style": "bubble",
-        "cta_body": "I build bot-powered courses for teachers who live on Telegram.",
+        "cta_body": "Send /start — the first lesson lands in the same thread.",
         "cta_native": {"text": "@porlabot", "href": "https://t.me/porlabot"},
         "cta_button": {
             "label": "Open the bot",
@@ -493,6 +594,7 @@ def inject_globals():
         "icon": render_icon,
         "render_icon": render_icon,
         "project_details": PROJECT_DETAILS,
+        "cta_styles": CTA_STYLE_CLASSES,
         "hero_slot_px": HERO_SLOT_PX,
         "card_slot_px": CARD_SLOT_PX,
         "cover_display_px": COVER_DISPLAY_PX,
@@ -713,6 +815,9 @@ def real_image(slug):
         "sizes": sizes,
         "width": std_dims[0],
         "height": std_dims[1],
+        # Single display-width source for figure style + sizes above;
+        # "width" stays the native pixel width for the img attributes.
+        "display_width": real_width,
         "figure_variant": detail.get("figure_variant", "standard"),
     }
 
