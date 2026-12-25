@@ -477,29 +477,13 @@ def cover_xcall(w, h, detail="full"):
     # No window chrome: two large participant tiles + control bar direct
     # on canvas. Tiles fill most of the frame; labels sit in bottom-left
     # chips; the control bar sits inside the tiled area below the tiles.
-    accent = (45, 212, 191)
     hero = is_hero(w, h)
     xs = detail == "xs" or w <= 448
     img = canvas(w, h, *CANVAS_TINTS["xcall"]).convert("RGBA")
     d = ImageDraw.Draw(img)
     cx = w // 2
-    # Compact wordmark row so the tiles dominate the frame.
-    word_y = int(h * 0.075)
-    d.text(
-        (cx, word_y),
-        "xCall.",
-        font=sans(64 if xs else 76, bold=True),
-        fill=accent,
-        anchor="mm",
-    )
-    if not xs:
-        d.text(
-            (cx, word_y + int(h * (0.08 if hero else 0.055))),
-            "WebRTC · P2P",
-            font=mono(26),
-            fill=MUTED,
-            anchor="mm",
-        )
+    # Round67: no baked wordmark/title text; tiles and controls carry
+    # the frame (other covers keep their titles).
     margin = int(w * 0.035)
     gap = int(w * 0.018)
     tw = (w - 2 * margin - gap) // 2

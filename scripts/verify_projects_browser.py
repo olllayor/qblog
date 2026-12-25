@@ -10,7 +10,7 @@ QBLOG_BASE_URL):
   (#cta-section) is at least 44px tall, and every github/demo link
   on the /projects index cards is at least 44px tall
 
-At 360px, 768px and 1280px viewports:
+At 360px, 768px, 1024px, 1280px and 1440px viewports:
 
 - on every slug page, CTA visual order (bounding-box y, with the
   band button read after the text block) matches DOM order
@@ -26,17 +26,19 @@ At a 1280px viewport:
   trigger; /projects/xcall has no .real-zoom
 
 Performance budget on every slug page (fresh context per slug):
-summed transfer sizes of document + stylesheet + image
+summed transfer sizes of document/link/script/img/font/css
 performance entries stay under 500,000 bytes (value printed)
 
 Dark color scheme on every slug page:
 
 - no horizontal overflow (scrollWidth - clientWidth == 0)
-- every img inside the dialog/lightbox has a non-empty alt
-  (xcall has no dialog/lightbox img, so its alt list is empty)
+- every img in <main> plus every img inside the dialog/lightbox
+  has a non-empty alt (count printed; every slug has main imgs,
+  so the xcall hero alt is checked non-vacuously)
 
 With reduced-motion emulation on every slug page, .reveal
-elements compute opacity 1.
+elements compute opacity 1; on /projects/porla every .bubble-in
+element computes animation-name none or duration 0s.
 
 Prints one PASS/FAIL line per check and exits 1 on any failure.
 Requires the ``playwright`` Python package and a Playwright browser.
@@ -150,10 +152,15 @@ XCALL_BAND_JS = """
 REDUCED_MOTION_JS = """
 () => {
   const el = document.querySelector(".reveal");
-  if (!el) return {opacity: "missing", reduce: false};
+  const bubbles = [...document.querySelectorAll(".bubble-in")].map((b) => {
+    const cs = getComputedStyle(b);
+    return {name: cs.animationName, duration: cs.animationDuration};
+  });
+  if (!el) return {opacity: "missing", reduce: false, bubbles};
   return {
     opacity: getComputedStyle(el).opacity,
     reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    bubbles,
   };
 }
 """
@@ -173,7 +180,9 @@ PERF_BUDGET_JS = """
 () => {
   const nav = performance.getEntriesByType("navigation")[0];
   let total = nav ? nav.transferSize || 0 : 0;
+  const counted = new Set(["document", "link", "script", "img", "font", "css"]);
   for (const entry of performance.getEntriesByType("resource")) {
+    const isCountedType = counted.has(entry.initiatorType);
     const isStyle =
       entry.initiatorType === "stylesheet" ||
       /\\.css(\\?|$)/.test(entry.name);
@@ -181,7 +190,14 @@ PERF_BUDGET_JS = """
       entry.initiatorType === "image" ||
       entry.initiatorType === "img" ||
       /\\.(webp|png|jpe?g|gif|svg|avif)(\\?|$)/.test(entry.name);
-    if (isStyle || isImage) total += entry.transferSize || 0;
+    const isFont =
+      entry.initiatorType === "font" ||
+      /\\.(woff2?|ttf|otf)(\\?|$)/.test(entry.name);
+    const isScript =
+      entry.initiatorType === "script" ||
+      /\\.m?js(\\?|$)/.test(entry.name);
+    if (isCountedType || isStyle || isImage || isFont || isScript)
+      total += entry.transferSize || 0;
   }
   return total;
 }
@@ -190,6 +206,11 @@ PERF_BUDGET_JS = """
 DARK_DIALOG_ALT_JS = """
 () => {
   const alts = [];
+  const main = document.querySelector("main");
+  if (main) {
+    for (const img of main.querySelectorAll("img"))
+      alts.push(img.getAttribute("alt") || "");
+  }
   for (const id of ["project-dialog", "real-lightbox"]) {
     const dialog = document.getElementById(id);
     if (!dialog) continue;
@@ -311,11 +332,11 @@ def main():
                     )
         context.close()
 
-        # CTA DOM/visual order at 360, 768 and 1280. Stacked CTAs and
-        # the 360px xcall band (column) read in y order; at >=768px the
-        # xcall band button sits beside the text and visual_order()
-        # reads it after the text block.
-        for width in (360, 768, 1280):
+        # CTA DOM/visual order at 360, 768, 1024, 1280 and 1440.
+        # Stacked CTAs and the 360px xcall band (column) read in y
+        # order; at >=768px the xcall band button sits beside the
+        # text and visual_order() reads it after the text block.
+        for width in (360, 768, 1024, 1280, 1440):
             cta_ctx = browser.new_context(
                 viewport={"width": width, "height": 740 if width == 360 else 900}
             )
@@ -399,9 +420,10 @@ def main():
         )
         desktop.close()
 
-        # Performance budget per slug: document + stylesheet + image
-        # transfer sizes from performance entries. Fresh context per
-        # slug so cached responses (transferSize 0) do not undercount.
+        # Performance budget per slug: document/link/script/img/
+        # font/css transfer sizes from performance entries. Fresh
+        # context per slug so cached responses (transferSize 0) do
+        # not undercount.
         for slug in SLUGS:
             path = f"/projects/{slug}"
             perf_ctx = browser.new_context(viewport={"width": 1280, "height": 900})
@@ -429,11 +451,12 @@ def main():
                 f"scrollWidth-clientWidth={overflow}",
             )
             alts = page.evaluate(DARK_DIALOG_ALT_JS)
-            # xcall has no dialog/lightbox img: empty list passes
-            # vacuously; any img present must carry a non-empty alt.
+            # Main hero/cover imgs included: every slug has at least
+            # one main img (xcall hero alt checked non-vacuously);
+            # every img present must carry a non-empty alt.
             failures += report(
-                all(alt.strip() for alt in alts),
-                f"dark-dialog-alt {path} alts={alts}",
+                len(alts) >= 1 and all(alt.strip() for alt in alts),
+                f"dark-dialog-alt {path} alts={alts} n={len(alts)}",
             )
         dark.close()
 
@@ -451,6 +474,16 @@ def main():
                 f"reduced-motion {path} "
                 f"reduce={motion['reduce']} reveal opacity={motion['opacity']}",
             )
+            if slug == "porla":
+                bubbles = motion.get("bubbles") or []
+                bubble_ok = len(bubbles) >= 1 and all(
+                    b["name"] == "none" or b["duration"] == "0s" for b in bubbles
+                )
+                failures += report(
+                    bubble_ok,
+                    f"reduced-motion-bubble-in {path} "
+                    f"n={len(bubbles)} bubbles={bubbles}",
+                )
         reduced.close()
         browser.close()
 
