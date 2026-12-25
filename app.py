@@ -286,6 +286,7 @@ PROJECT_DETAILS = {
         "stats": [
             {"value": "2,300+", "label": "downloads on npm"},
         ],
+        "stat_scale": "text-3xl",
         "highlights": [
             "The subject line writes itself while you code",
             "Drafts arrive formatted for `git commit -m`",
@@ -353,6 +354,7 @@ PROJECT_DETAILS = {
         "stats": [
             {"value": "{essays}", "label": "essays published"},
         ],
+        "stat_scale": "text-2xl",
         "real_width": COVER_DISPLAY_PX,
         "highlights_style": "rows",
         "outcome_style": "band",
@@ -407,7 +409,10 @@ PROJECT_DETAILS = {
         ],
         "highlights_style": "checks",
         "next": "Turn controls and simple moderation.",
-        "outcome": "Two people, one tab each, talking.",
+        "outcome": (
+            "Two people, one tab each, talking. "
+            "Strangers stay strangers: no names, no profiles."
+        ),
         "process_steps": [
             "Open xcall.ollayor.uz in your browser",
             "Allow camera and microphone",
@@ -427,7 +432,8 @@ PROJECT_DETAILS = {
             "href": "https://xcall.ollayor.uz",
             "external": True,
         },
-        "cover_alt": "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls",
+        "stat_scale": "text-2xl",
+        "cover_alt": "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls",
         "real_note": "No screenshot: calls need two people.",
         "order": [
             "outcome",
@@ -499,6 +505,7 @@ PROJECT_DETAILS = {
             "freelancing courses — press Start to begin.' (whitespace trimmed)"
         ),
         "real_alt": "Porla bot welcome message in Uzbek (freelancing courses welcome, press Start to begin) with green Start button",
+        "stat_scale": "text-2xl",
         "cover_alt": "Illustration of a phone showing a Telegram classroom chat with a Start button",
         "order": [
             "highlights",
@@ -574,6 +581,7 @@ PROJECT_DETAILS = {
         },
         "real_caption": "Example terminal transcript: conflict proposed and resolved (path shortened)",
         "real_alt": "Example terminal transcript showing a merge conflict, AI proposal applied, and processing completed; local path shortened",
+        "stat_scale": "text-2xl",
         "cover_alt": "Illustration of a split diff view merging two branches with a proposed resolution",
         "order": [
             "problem",

@@ -12,6 +12,21 @@ from flask import render_template
 ARTICLE_RE = re.compile(r"<article.*?</article>", re.S)
 
 
+def _template_source(app, name="projects.html"):
+    return (Path(app.root_path) / "templates" / name).read_text()
+
+
+def _macros_source(app):
+    return _template_source(app, "project_macros.html")
+
+
+def _both_template_source(app):
+    # Macro definitions live in project_macros.html (round67 split);
+    # body call sites and JS stay in projects.html. Tests asserting
+    # over the whole template system read both files concatenated.
+    return _template_source(app) + _macros_source(app)
+
+
 def make_project(**overrides):
     defaults = {
         "title": "Alpha Project",
@@ -1138,7 +1153,7 @@ def test_focus_og_versioned_and_preload_media_pair(app):
     # by the focus figure srcset instead of a card data-image.
     assert 'data-slug="xcall"' not in html
     figure_img = re.search(
-        r'<img[^>]*alt="Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls"[^>]*>',
+        r'<img[^>]*alt="Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"[^>]*>',
         html,
         re.S,
     )
@@ -1332,9 +1347,12 @@ def test_slug_page_h1_focus_title_no_auto_open_eager_figure_when_not_hero(app):
     assert "data-initial-slug" not in html
     assert ">Project detail<" not in html
     assert "A random stranger, an instant video call." in main
-    assert "Two people, one tab each, talking." in main
+    assert (
+        "Two people, one tab each, talking. Strangers stay strangers: no names, no profiles."
+        in main
+    )
     figure_img = re.search(
-        r'<img[^>]*alt="Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls"[^>]*>',
+        r'<img[^>]*alt="Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"[^>]*>',
         main,
         re.S,
     )
@@ -1535,7 +1553,10 @@ def test_slug_pages_drop_grid_index_renders_five(app):
         assert f'data-slug="{slug}"' not in html
     assert "<title>xCall — instant random video chat · Ollayor</title>" in html
     assert "A random stranger, an instant video call." in html
-    assert "Two people, one tab each, talking." in html
+    assert (
+        "Two people, one tab each, talking. Strangers stay strangers: no names, no profiles."
+        in html
+    )
     assert 'id="project-dialog-evidence"' not in html
     assert "Recent work" not in html
     assert "Bring strangers face to face in your product." in html
@@ -1736,7 +1757,7 @@ def test_focus_slug_page_has_exactly_one_eager_lcp_image(app):
     eager_imgs = re.findall(r'<img\b[^>]*fetchpriority="high"[^>]*>', html)
     assert len(eager_imgs) == 1
     assert (
-        'alt="Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls"'
+        'alt="Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"'
         in eager_imgs[0]
     )
     assert 'loading="eager"' in eager_imgs[0]
@@ -1997,7 +2018,7 @@ def test_print_reveal_project_details_and_excluded_source(app):
     assert (
         "@media print { .projects-js .reveal { opacity: 1; transform: none; } }" in html
     )
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     assert "PROJECT_DETAILS" not in template_source
     assert "project_details.get" in template_source
     assert "loop.index0 != hero_ns.index" not in template_source
@@ -2336,7 +2357,7 @@ def test_cover_url_filter_cases(app):
 
 def test_link_labels_single_source_and_dialog_chip_class(app):
     html = render_projects(app, [make_project(title="aicom")])
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     # One literal site (the link_labels macro) feeds card links, focus
     # links, and the dialog JSON labels.
     assert source.count("npm package") == 1
@@ -2390,7 +2411,7 @@ def test_focus_problem_process_run_outcome_sections(app):
             "xCall",
             "WebRTC demos usually mean testing yourself in two tabs. Real random pairing hits NAT problems fast — most restrictive networks need a TURN server or the call never connects.",
             "Signaling runs on Cloudflare Workers over WebSockets while media stays peer-to-peer. STUN/TURN handling covers restrictive networks.",
-            "Two people, one tab each, talking.",
+            "Two people, one tab each, talking. Strangers stay strangers: no names, no profiles.",
         ),
         (
             "porla",
@@ -2940,13 +2961,13 @@ def test_focus_second_visual_real_figure_and_run_it_heading(app):
     assert "/static/projects/xcall-real.webp" not in xsection
     assert xsection.count("<figure") == 1
     assert (
-        'alt="Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls"'
+        'alt="Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"'
         in xsection
     )
 
 
 def test_og_image_cover_url_and_no_slice_path(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "[8:]" not in source
     focus = make_project(
         title="porla",
@@ -2962,7 +2983,7 @@ def test_og_image_cover_url_and_no_slice_path(app):
 
 
 def test_link_labels_single_literal_and_computation_site(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert source.count("{% macro link_labels") == 1
     assert source.count("ns.pill_label =") == 1
     assert source.count("ns.demo_label =") == 1
@@ -3054,7 +3075,10 @@ def test_project_details_stats_and_constraints_shape():
         "label": "essays published",
     }
     assert "stats" not in details["xcall"]
-    assert details["xcall"]["outcome"] == "Two people, one tab each, talking."
+    assert (
+        details["xcall"]["outcome"]
+        == "Two people, one tab each, talking. Strangers stay strangers: no names, no profiles."
+    )
     assert details["qblog"]["stats"] == [
         {"value": "{essays}", "label": "essays published"}
     ]
@@ -3095,14 +3119,18 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
             assert band_cls in section, slug
         else:
             assert band_cls not in section, slug
+        _stat_scale = app_module.PROJECT_DETAILS[slug].get("stat_scale", "text-2xl")
         values = re.findall(
-            r'<p class="font-serif text-4xl font-bold">([^<]+)</p>',
+            r'<p class="font-serif '
+            + re.escape(_stat_scale)
+            + r' font-bold">([^<]+)</p>',
             section,
         )
         if "stats" in app_module.PROJECT_DETAILS[slug]:
             stats = app_module.PROJECT_DETAILS[slug]["stats"]
             if len(stats) == 1:
-                # Single real-numbers tile: centered text-4xl, no 3-col grid.
+                # Single real-numbers tile at the per-slug stat_scale
+                # (round67), centered, no 3-col grid.
                 assert "grid-cols-1 min-[480px]:grid-cols-3 gap-4" not in section, slug
                 assert "grid-cols-3" not in section, slug
                 assert 'class="text-center mt-4"' in section, slug
@@ -3113,7 +3141,7 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
                 assert "grid-cols-1 min-[480px]:grid-cols-3 gap-4" in section, slug
                 assert values == [], (slug, values)
                 grid_values = re.findall(
-                    r'<p class="font-serif text-2xl min-\[480px\]:text-3xl font-bold">([^<]+)</p>',
+                    r'<p class="font-serif text-2xl font-bold">([^<]+)</p>',
                     section,
                 )
                 assert grid_values == [
@@ -3220,7 +3248,7 @@ def test_focus_stats_tiles_constraints_and_section_order(app):
     # qblog stat value falls back to an em dash without a live count.
     _, fallback = _slug_focus_html(app, "qblog", "qblog", essay_count=None)
     values = re.findall(
-        r'<p class="font-serif text-4xl font-bold">([^<]+)</p>',
+        r'<p class="font-serif text-2xl font-bold">([^<]+)</p>',
         fallback,
     )
     assert values[0] == "—", values
@@ -3262,7 +3290,7 @@ def test_cover_srcset_filter_cases(app):
 
 
 def test_template_uses_cover_srcset_filter(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "cover_srcset" in source
     assert "std_xs_url" not in source
     assert "hero_md_url" not in source
@@ -3281,7 +3309,7 @@ def test_text_gray_500_only_paired_in_projects_template(app):
     # Round55: light-mode gray-500 allowed only paired with
     # dark:text-gray-400 (bare gray-400 tokens are gone); the older
     # gray-600/dark:gray-400 body pairs stay.
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert re.findall(r"(?<![\w:-])text-gray-500(?! dark:text-gray-400)", source) == []
     assert "text-gray-600 dark:text-gray-400" in source
 
@@ -3450,7 +3478,7 @@ def test_real_image_filter_porla_and_xcall_dims(app):
         assert real_image("qblog")["sizes"] == "(max-width: 767px) 100vw, 672px"
         assert real_image("no-such-slug") == {}
         assert real_image("../etc") == {}
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "_real_dims" not in source
     assert "real_image" in source
 
@@ -3474,7 +3502,7 @@ def test_accent_and_real_alt_per_slug():
     expected_cover_alts = {
         "aicom": "Diagram of a staged diff becoming a conventional commit message",
         "qblog": ("Illustration of the ollayor.uz blog homepage with essay list"),
-        "xcall": "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls",
+        "xcall": "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls",
         "porla": "Illustration of a phone showing a Telegram classroom chat with a Start button",
         "aimerge": "Illustration of a split diff view merging two branches with a proposed resolution",
     }
@@ -3703,7 +3731,7 @@ def test_real_wrapper_classes_per_slug_and_run_it_order_variant(app):
 
 
 def test_no_dimension_fallback_literals_in_template(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "or 800" not in source
     assert "or 500" not in source
     # Dialog img dims are derived via _dlg_dims (round39), never literals;
@@ -3730,7 +3758,7 @@ def test_no_dimension_fallback_literals_in_template(app):
 
 
 def test_focus_section_macros_and_order_loop(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     for name in (
         "sec_problem",
         "sec_process",
@@ -4024,7 +4052,7 @@ def test_real_width_per_slug_drives_sizes(app):
     # Focus figure display width comes from the injected global.
     with app.test_request_context("/projects"):
         assert app_module.inject_globals()["cover_display_px"] == 672
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     assert "{{ cover_display_px }}px" in template_source
 
 
@@ -4102,7 +4130,7 @@ def test_og_image_alt_is_cover_alt_for_focus_and_list(app):
 
 
 def test_real_figure_gate_is_real_image_presence(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     # Hard-coded slug allowlist is gone; presence of a real image gates it.
     assert (
         "_focus_slug in ['qblog', 'aimerge', 'porla', 'aicom', 'xcall']" not in source
@@ -4299,7 +4327,7 @@ def test_highlight_variants_per_slug_markers(app):
 
 
 def test_card_picture_dedupe_and_og_single_loop(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     # OG candidate selection is a single loop with one url assignment.
     assert source.count("{% for _p in _og_candidates %}") == 1
     assert source.count("page_image_ns.url =") == 1
@@ -4594,7 +4622,7 @@ def test_round24_porla_bubbles_speaker_prefixes_and_outcomes(app):
     assert "One deploy ships the whole site" not in qblog["outcome"]
     assert "Mentors check scores" not in porla_detail["outcome"]
     # No template override reintroduces the old outcome copy.
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "One deploy ships the whole site" not in source
     assert "Mentors check scores in the same thread" not in source
     assert (
@@ -4613,7 +4641,7 @@ def test_round24_dead_code_removed_and_real_figure_onerror(app, monkeypatch):
     assert aicom["highlights"]
 
     # list-disc fallback branch removed from the template source.
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "list-disc" not in source
 
     # Unknown style falls through to rows rendering.
@@ -4776,7 +4804,7 @@ def test_round25_slot_constants_centered(app):
     assert globals_["card_slot_px"] == 448
     assert globals_["cover_display_px"] == 672
 
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     assert "896px" not in template_source
     assert "448px" not in template_source
     assert "672px" not in template_source
@@ -4917,7 +4945,7 @@ def test_round26_section_variation_merges(app):
 
 
 def test_round26_spacing_unify_sec_wrappers(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     region = source[
         source.index("{% macro sec_problem") : source.index("{% macro link_labels")
     ]
@@ -5049,7 +5077,7 @@ def test_round27_width_truth_breakout_flag_and_template_literals(app):
         "aimerge",
     }
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     for literal in ("672px", "896px", "448px"):
         assert literal not in source, literal
     assert "else 672" not in source
@@ -5289,7 +5317,10 @@ def test_round28_copy_disjoint_qblog_xcall_aicom_aimerge():
     assert xcall["highlights"][2] == (
         "Mic and camera toggles stay visible during the call"
     )
-    assert xcall["outcome"] == "Two people, one tab each, talking."
+    assert (
+        xcall["outcome"]
+        == "Two people, one tab each, talking. Strangers stay strangers: no names, no profiles."
+    )
 
     # The replaced diff line was index 3 ("+ message format ...").
     assert details["aicom"]["highlights"] == [
@@ -5367,7 +5398,7 @@ def test_round28_width_truth_final(app):
 
     app_source = (Path(app.root_path) / "app.py").read_text()
     assert "figure_class" not in app_source
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     assert "figure_class" not in template_source
     assert "figure_variant" in template_source
     assert "real.figure_variant == 'framed'" in template_source
@@ -5540,7 +5571,7 @@ def test_round29_dialog_image_dims_json_and_js(app):
 def test_round29_constraints_wrapper_normalized(app):
     # Round52: sec_constraints wrapper is plain mt-10 like the stack
     # and next wrappers; the ruled-break comment is gone.
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     region = source.split("{% macro sec_constraints", 1)[1].split("{% endmacro %}", 1)[
         0
     ]
@@ -5791,7 +5822,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
     assert "millisecond" not in app_source
     assert "light enough" not in app_source
     assert "One deploy, millisecond pages" not in app_source
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     assert "millisecond" not in template_source
     assert "light enough" not in template_source
     # Disjoint vs problem/process/chips/highlights/constraints/next/learnings.
@@ -5834,7 +5865,7 @@ def test_round31_qblog_outcome_disjoint_no_fast_no_old_phrases(app):
 def test_round31_constraints_wrapper_no_ruled_break(app):
     # Round52: no ruled-break comment or border-t wrapper remains;
     # the constraints wrapper matches stack/next (mt-10 only).
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     region = source.split("{% macro sec_constraints", 1)[1].split("{% endmacro %}", 1)[
         0
     ]
@@ -6366,7 +6397,7 @@ def test_round35_real_width_aimerge_640_sizes(app):
     # Round52: aimerge width moves 464 -> 640; old literal is gone.
     assert '"real_width": 464' not in app_source
     assert '"real_width": 640' in app_source
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     assert "448px" not in template_source
     assert "512px" not in template_source
     assert "576px" not in template_source
@@ -6375,7 +6406,7 @@ def test_round35_real_width_aimerge_640_sizes(app):
 def test_round35_dialog_static_alt_literal_and_js_overwrite(app):
     import app as app_module
 
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     assert 'alt="{{ _dlg_alt }}"' in template_source
     assert "_dlg_alt" in template_source
     assert "_first_detail" not in template_source
@@ -6478,7 +6509,7 @@ def test_round36_aimerge_highlight3_interactive_disjoint(app):
 def test_round36_merged_h3_promoted_classes(app):
     # Round53: no merged h3 markup remains; aicom constraints are a
     # standalone text-xl h2 section after Stack.
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     for heading in ("Constraints", "Learnings"):
         assert f">{heading}</h3>" not in template_source, heading
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
@@ -6621,7 +6652,7 @@ def test_round37_cta_body_copy_disjoint():
 def test_round37_merged_h3_ruled_breaks(app):
     # Round53: no ruled break anywhere; aicom Constraints is a
     # standalone mt-10 wrapper section (plain, unruled).
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     for heading in ("Constraints", "Learnings"):
         assert f">{heading}</h3>" not in template_source, heading
     _, aicom = _slug_focus_html(app, "aicom", "aicom")
@@ -6648,7 +6679,7 @@ def test_round37_layout_comment_and_generic_essays_stat(app, monkeypatch):
     assert comment in app_source
     assert app_source.index(comment) < app_source.index("PROJECT_DETAILS = {")
 
-    template_source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    template_source = _both_template_source(app)
     outcome_region = template_source.split("{% macro sec_outcome", 1)[1].split(
         "{% endmacro %}", 1
     )[0]
@@ -6779,7 +6810,7 @@ def test_round38_unmerged_sections(app):
     _, xcall = _slug_focus_html(app, "xCall", "xcall")
     assert '<h2 class="font-serif text-2xl font-bold mb-3">Learnings</h2>' in xcall
     assert ">Learnings</h3>" not in xcall
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "merge_constraints" not in source
     assert "merge_learnings" not in source
 
@@ -6816,7 +6847,7 @@ def test_round38_outcome_style_variants(app):
 
 
 def test_round38_width_single_display_width_and_dialog_dims(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     # Round52: no template-side _display_w recompute anywhere; the
     # filter's display_width (from detail real_width) is the source.
     assert "_display_w" not in source
@@ -7042,7 +7073,7 @@ def test_round39_cta_style_per_slug_and_plain_fallbacks(app):
 
 
 def test_round39_dialog_static_dims_derived_and_absent_when_zero(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     # Dims are computed once at the top from the first project's -md
     # cover; the template carries no literal fallback dimensions.
     assert "_dlg_dims" in source
@@ -7201,7 +7232,7 @@ def test_round40_copy_motion_cta_contrast_heading_and_dialog_guard(app):
     # Reduced motion: the two pulse/fade classes stop animating.
     reduced_rule = ".step-pulse, .bubble-in { animation: none; }"
     assert reduced_rule in xhtml
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     reduce_block = source.split("@media (prefers-reduced-motion: reduce)", 1)[1].split(
         "</style>", 1
     )[0]
@@ -7461,7 +7492,7 @@ def test_round41_highlights_promotion_per_slug(app):
 def test_round41_dialog_static_alt_from_first_cover(app):
     import app as app_module
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "_dlg_alt" in source
     assert 'alt="{{ _dlg_alt }}"' in source
     assert "_dlg_dims[0] > 0" in source
@@ -7629,7 +7660,7 @@ def test_round42_figure_variant_enum_and_wrapper_classes(app):
         else:
             assert wrappers[slug] in section, slug
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "detail.breakout" not in source
     assert "detail.framed" not in source
     assert "figure_variant" in source
@@ -7676,7 +7707,7 @@ def test_round43_xcall_real_dropped_others_present(app):
     assert "real_alt" not in xcall
     assert (
         xcall["cover_alt"]
-        == "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls"
+        == "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"
     )
     _, xsection = _slug_focus_html(app, "xCall", "xcall")
     assert "/static/projects/xcall-real" not in xsection
@@ -7788,7 +7819,7 @@ def test_round43_copy_exact_and_disjoint(app):
 
 
 def test_round43_highlights_lead_and_cta_heading_scales(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     # Round66: lead branch removed; highlights always text-2xl.
     assert "{% macro sec_highlights(detail) %}" in source
     assert "_hl_lead" not in source
@@ -7902,7 +7933,7 @@ def test_round44_cover_and_real_alt_labels():
     details = app_module.PROJECT_DETAILS
     assert details["xcall"]["cover_alt"] == (
         "Illustration of an xCall call screen with two participant tiles "
-        "labelled YOU and STRANGER and Next and Stop controls"
+        "labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"
     )
     assert details["porla"]["cover_alt"] == (
         "Illustration of a phone showing a Telegram classroom chat with a Start button"
@@ -8593,7 +8624,7 @@ def test_round47_lightbox_caption_describedby_and_aria_label_js(app):
 
 
 def test_round47_code_single_sources(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
 
     # Round50: CTA heading classes live in app.py CTA_STYLE_CLASSES;
     # the template CTA region carries no size literal.
@@ -8760,13 +8791,13 @@ def test_round48_cta_native_single_source(app):
     }
     assert "cta_native" not in details["aimerge"]
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert source.count("$ npm install -g aicom") == 0
     assert source.count("xcall.ollayor.uz") == 0
     assert source.count("@porlabot") == 0
     # One sec_cta macro, one call site covering index fallback and slug.
     assert source.count("{% macro sec_cta") == 1
-    assert source.count("{{ sec_cta(") == 1
+    assert source.count("{{ pm.sec_cta(") == 1
     assert "detail.cta_native" in source
 
     titles = {slug: title for title, slug in KNOWN_SLUGS}
@@ -8869,7 +8900,7 @@ def test_round48_xcall_cover_figures_pixels(app):
     import app as app_module
 
     assert app_module.PROJECT_DETAILS["xcall"]["cover_alt"] == (
-        "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER and Next and Stop controls"
+        "Illustration of an xCall call screen with two participant tiles labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"
     )
 
 
@@ -9066,12 +9097,12 @@ def test_round49_copy_exact():
     ]
     assert details["xcall"]["cover_alt"] == (
         "Illustration of an xCall call screen with two participant tiles "
-        "labelled YOU and STRANGER and Next and Stop controls"
+        "labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"
     )
 
 
 def test_round49_cover_img_and_cta_native_single_sources(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert source.count("{% macro cover_img") == 1
     cover_macro = source.split("{% macro cover_img", 1)[1].split("{% endmacro %}", 1)[0]
     assert cover_macro.count("<img") == 1
@@ -9204,7 +9235,7 @@ def test_round52_xcall_cover_v4_faces_distinct(app):
     # Alt/caption copy unchanged.
     assert app_module.PROJECT_DETAILS["xcall"]["cover_alt"] == (
         "Illustration of an xCall call screen with two participant tiles "
-        "labelled YOU and STRANGER and Next and Stop controls"
+        "labelled YOU and STRANGER, microphone and camera toggle shapes, and Next and Stop controls"
     )
 
     root = Path(app.root_path) / "static" / "projects"
@@ -9445,7 +9476,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
         }, style
     assert app_module.inject_globals()["cta_styles"] is app_module.CTA_STYLE_CLASSES
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     region = source.split("{% macro sec_cta", 1)[1].split("{% macro link_labels", 1)[0]
     literals = [
         "bg-neutral-900 dark:bg-neutral-900 rounded-2xl p-6 text-left",
@@ -9486,7 +9517,7 @@ def test_round50_cta_styles_map_exact_and_template_literals_gone(app):
 
 
 def test_round50_sec_real_display_width_from_filter(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     macro = source.split("{% macro sec_real", 1)[1].split("{% endmacro %}", 1)[0]
     # Round52: display width and figure variant come straight from
     # the filter dict (display_width = detail real_width single
@@ -9512,7 +9543,7 @@ def test_round50_sec_real_display_width_from_filter(app):
 
 
 def test_round50_lightbox_gating_and_js_copy(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert (
         "{% set _has_real = (_focus_slug | real_image) if _focus_slug else {} %}"
         in source
@@ -9613,7 +9644,7 @@ def test_round51_qblog_outcome_rendered_at_source(app):
     assert combined.lower().count("fast") == 0
     # Render source is the dict outcome via _focus_outcome_text (no template
     # override): the rendered slug carries the new string, not the old one.
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert (
         "{% set _focus_outcome_text = (_focus_detail.outcome if _focus_detail else '') %}"
         in source
@@ -9708,7 +9739,7 @@ def test_round51_real_image_figure_variant_validation(app, monkeypatch):
 def test_round51_sec_cta_single_wrapper_no_slug_literals(app):
     import app as app_module
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     cta_region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     outcome_region = source.split("{% macro sec_outcome", 1)[1].split(
         "{% endmacro %}", 1
@@ -10001,7 +10032,7 @@ def test_round53_constraints_learnings_standalone_everywhere(app):
         assert order.index("constraints") == order.index("stack") + 1, slug
     assert details["xcall"]["order"][-1] == "learnings"
     # Template merge fallbacks removed from sec_stack/sec_next.
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "_stack_order" not in source
     assert "_next_order" not in source
     assert "merge_constraints" not in source
@@ -10046,20 +10077,22 @@ def test_round54_xcall_cover_v6_symmetric_grooves_no_pocket(app):
         return best - 1
 
     # Symmetric busts: equal head widths and equal torso widths.
-    # Head width is the total first-to-last skin span: eye and mouth
-    # strokes break the row into runs at different places per figure.
-    def head_span(y, x0, x1, col):
-        hits = [
-            x
-            for x in range(x0, x1)
-            if all(
-                abs(g - e) <= 24 for g, e in zip(img.getpixel((x, y)), col, strict=True)
-            )
-        ]
-        return hits[-1] - hits[0]
+    # Head width is the skin bbox width: single-row probes are brittle
+    # (eye/mouth strokes break rows; compression outliers extend one
+    # row's span). Bbox num: std skin scan, step 2.
+    def head_bbox_width(x0, x1, col):
+        xs_seen = []
+        for y in range(160, 880, 2):
+            for x in range(x0, x1, 2):
+                if all(
+                    abs(g - e) <= 24
+                    for g, e in zip(img.getpixel((x, y)), col, strict=True)
+                ):
+                    xs_seen.append(x)
+        return max(xs_seen) - min(xs_seen)
 
-    you_head = head_span(403, 56, 786, (242, 200, 160))
-    friend_head = head_span(429, 814, 1544, (184, 124, 84))
+    you_head = head_bbox_width(56, 786, (242, 200, 160))
+    friend_head = head_bbox_width(814, 1544, (184, 124, 84))
     assert abs(you_head - friend_head) <= 4, (you_head, friend_head)
     you_torso = span(700, 0, 800, (20, 148, 136), tol=20)
     friend_torso = span(700, 800, 1600, (30, 58, 138), tol=20)
@@ -10182,7 +10215,7 @@ def test_round54_spacing_by_tier_on_qblog(app):
         assert match.group(1).startswith(wrapper), (heading, match.group(1))
     # Run it stays primary (mt-10) and What's next secondary (mt-8)
     # at the macro level; qblog renders neither as its own section.
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     for macro, wrapper in (("sec_run", "mt-10"), ("sec_next", "mt-8")):
         body = source.split(f"{{% macro {macro}", 1)[1].split("{% endmacro %}", 1)[0]
         assert f'class="{wrapper}' in body, macro
@@ -10193,7 +10226,7 @@ def test_round54_motion_finite_pulse_and_native_single_block(app):
     assert ".step-pulse { animation: pu-pulse 2.2s ease-in-out 2; }" in html
     assert "pu-pulse 2.2s ease-in-out infinite" not in html
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     cta_region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     # Round65: substituted native passed as a namespace.
     assert cta_region.count("cta_native_line(namespace(text=_native_text") == 1
@@ -10327,8 +10360,7 @@ def test_round55_copy_bodies_highlights_aicom_native(app):
 def test_round55_index_cta_fallback_degeneric(app):
     import app as app_module
 
-    root = Path(app.root_path)
-    source = (root / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "Want the same for your product?" not in source
     assert "Let's talk" not in source
     assert "Have an idea that needs building?" in source
@@ -10354,8 +10386,7 @@ def test_round55_index_cta_fallback_degeneric(app):
 
 
 def test_round55_contrast_no_bare_text_gray_400(app):
-    root = Path(app.root_path)
-    source = (root / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     # No bare light-mode text-gray-400 token (dark:/dark:before: pairs only).
     assert re.findall(r"(?<![\w:-])text-gray-400", source) == []
     assert source.count("before:text-gray-400") == source.count(
@@ -10371,8 +10402,7 @@ def test_round55_contrast_no_bare_text_gray_400(app):
 
 
 def test_round55_no_dead_diff_branch_aicom_rows(app):
-    root = Path(app.root_path)
-    source = (root / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     assert "diff_lines" not in source
     assert "diff-line" not in source
     assert "highlights_style == 'diff'" not in source
@@ -10595,7 +10625,7 @@ def test_round56_porla_cta_body_exact_and_disjoint(app):
 def test_round56_sec_cta_single_anchor_source_and_rendered_classes(app):
     import app as app_module
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     # Round59: the anchor markup lives once in cta_button_link; sec_cta
     # carries no anchor itself, only three conditional calls placing
     # the single rendered button per style.
@@ -10761,7 +10791,7 @@ def test_round57_copy_outcomes_highlights_cta_bodies_disjoint(app):
 def test_round57_next_standalone_everywhere_no_merged_learnings(app):
     import app as app_module
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     learnings_macro = source.split("{% macro sec_learnings", 1)[1].split(
         "{% endmacro %}", 1
     )[0]
@@ -10792,7 +10822,7 @@ def test_round57_next_standalone_everywhere_no_merged_learnings(app):
 def test_round57_sec_cta_single_button_order_and_rendered_classes(app):
     import app as app_module
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     # Round61: one anchor total, in cta_button_link; sec_cta calls it
     # twice (token loop for stack/bubble, sibling for band).
@@ -11105,7 +11135,7 @@ def test_round58_cta_button_skins_per_slug(app):
 
 
 def test_round58_learnings_heading_text_2xl_all_slugs(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     learnings_macro = source.split("{% macro sec_learnings", 1)[1].split(
         "{% endmacro %}", 1
     )[0]
@@ -11163,7 +11193,7 @@ def test_round59_qblog_outcome_true_source_rendered_once_and_disjoint(app, monke
     assert qblog["outcome"] == outcome
     root = Path(app.root_path)
     app_source = (root / "app.py").read_text()
-    tpl_source = (root / "templates" / "projects.html").read_text()
+    tpl_source = _both_template_source(app)
     # True source is the PROJECT_DETAILS dict via _focus_outcome_text;
     # no competing hard-coded outcome string in app.py or the template.
     assert app_source.count(outcome) == 1
@@ -11286,7 +11316,7 @@ def test_round59_porla_learnings_exact_and_disjoint(app):
 
 
 def test_round59_constraints_wrapper_mt10_only(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     region = source.split("{% macro sec_constraints", 1)[1].split("{% endmacro %}", 1)[
         0
     ]
@@ -11305,7 +11335,7 @@ def test_round59_constraints_wrapper_mt10_only(app):
 def test_round61_sec_cta_dom_order_per_slug(app):
     import app as app_module
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     # Round61: anchor markup in cta_button_link; loop + band calls.
     assert sec_cta.count("<a") == 0
@@ -11414,7 +11444,7 @@ def test_muse59_aimerge_highlight3_and_constraints_key_sentence(app):
 
 
 def test_muse59_highlights_tiers(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _both_template_source(app)
     # Round66: no lead tier; highlights are always text-2xl.
     call_line = next(
         line for line in source.splitlines() if "sec_highlights(_focus_detail" in line
@@ -11680,7 +11710,7 @@ def test_round61_cta_placement_from_style_map_and_dom_order(app):
         style = detail["cta_style"]
         assert app_module.CTA_STYLE_CLASSES[style]["placement"] == placement, slug
     assert '"cta_placement"' not in (Path(app.root_path) / "app.py").read_text()
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     sec_cta = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     assert "detail.cta_placement" not in sec_cta
     assert "_cta_classes.placement" in sec_cta
@@ -12125,7 +12155,7 @@ def test_round62_sec_cta_native_gate_data_driven(app):
     # Round65: quote gains a native_wrap so the qblog count line renders.
     for style in ("terminal", "band", "bubble", "quote"):
         assert app_module.CTA_STYLE_CLASSES[style]["native_wrap"], style
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     assert "detail.cta_native and _cta_classes.native_wrap" in region
     assert "_cta_style in ['terminal', 'band', 'bubble']" not in region
@@ -12138,7 +12168,7 @@ def test_round62_sec_cta_native_gate_data_driven(app):
 
 
 def test_round62_sec_cta_region_lines_at_most_200(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     # Region: sec_cta macro only, by macro start/end markers.
     region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     assert region
@@ -12217,7 +12247,7 @@ def test_round64_stack_and_next_sublabels(app):
 def test_round64_sec_cta_id_single_anchor_and_rendered_order(app):
     import app as app_module
 
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     assert source.count('id="cta-section"') == 1
     btn_macro = source.split("{% macro cta_button_link", 1)[1].split(
         "{% endmacro %}", 1
@@ -12468,7 +12498,7 @@ def test_round65_qblog_cta_native_count_and_order(app):
         "button",
     ]
     # Generic placeholder substitution lives in the sec_cta native branch.
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     assert "replace('{essays}', essay_count | string)" in region
     assert "detail.cta_native and _cta_classes.native_wrap" in region
@@ -12498,7 +12528,7 @@ def test_round65_qblog_cta_native_count_and_order(app):
 
 
 def test_round65_sec_cta_region_lines_at_most_120(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     region = source.split("{% macro sec_cta", 1)[1].split("{% endmacro %}", 1)[0]
     assert region
     assert max(len(line) for line in region.splitlines()) <= 120
@@ -12565,6 +12595,37 @@ def test_round66_one_dominant_heading_peak_per_slug(app):
         peaks = [(cls, text) for cls, text in headings if is_peak(cls)]
         assert len(peaks) == 1, (slug, headings)
         assert peaks[0][1] == expected_peak_text[slug], (slug, peaks)
+
+        # Round67: stat values fold into the peak system via
+        # per-slug stat_scale. Metric: exactly one element (h2 peak
+        # or stat <p>) sits at the slug's maximum desktop size.
+        def _size_px(cls):
+            m = re.search(r"md:text-\[([0-9.]+)rem\]", cls)
+            if m:
+                return float(m.group(1)) * 16
+            for name, px in (
+                ("md:text-4xl", 36),
+                ("md:text-3xl", 30),
+                ("md:text-2xl", 24),
+            ):
+                if name in cls:
+                    return px
+            m = re.search(r"(?<![\w:-])text-(3xl|4xl|2xl)\b", cls)
+            return {"text-4xl": 36, "text-3xl": 30, "text-2xl": 24}.get(
+                m.group(0) if m else "", 0
+            )
+
+        stat_ps = [
+            cls
+            for cls, _text in re.findall(
+                r'<p class="(font-serif [^"]*font-bold)">([^<]+)</p>', main
+            )
+        ]
+        all_sizes = [peaks[0][0]] + stat_ps
+        _max = max(_size_px(c) for c in all_sizes)
+        _at_max = [c for c in all_sizes if _size_px(c) == _max]
+        assert len(_at_max) == 1, (slug, _max, _at_max)
+        assert _at_max[0] == peaks[0][0], (slug, _at_max)
         if slug == "aicom":
             assert "text-3xl md:text-4xl" in peaks[0][0], slug
         else:
@@ -12598,7 +12659,7 @@ def test_round66_outcome_scale_data_and_cta_heading_strings():
 
 
 def test_round66_sec_highlights_no_text_3xl_and_macro_line_lengths(app):
-    source = (Path(app.root_path) / "templates" / "projects.html").read_text()
+    source = _macros_source(app)
     highlights = source.split("{% macro sec_highlights", 1)[1].split(
         "{% endmacro %}", 1
     )[0]
@@ -12625,12 +12686,12 @@ def test_round66_verify_script_single_source_and_breadth(app):
     assert '"aimerge": ["prompt", "heading", "body", "button"]' not in script
     assert "expected_cta_order" in script
     # Breadth: CTA order at 360/768/1280, perf/dark/reduced-motion per slug.
-    assert "for width in (360, 768, 1280):" in script
+    assert "for width in (360, 768, 1024, 1280, 1440):" in script
     assert 'f"cta-visual-order {path} viewport={width} ' in script
     assert "for slug in SLUGS:" in script
     assert (
         'f"perf-budget {path} viewport=1280 bytes={perf_bytes} budget=500000"' in script
     )
     assert 'f"dark-overflow {path} viewport=1280 "' in script
-    assert 'f"dark-dialog-alt {path} alts={alts}"' in script
+    assert 'f"dark-dialog-alt {path} alts={alts} n={len(alts)}"' in script
     assert 'f"reduced-motion {path} "' in script
